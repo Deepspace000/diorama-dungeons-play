@@ -1,5 +1,5 @@
 {
- "version": "0.0.7",
+ "version": "0.0.8",
  "shell": 1,
  "files": {
   "boot.js": [
@@ -98,6 +98,10 @@
    "3988bb2afd7897d7d1bcd511d7091254e0aa4f2950b7add3b6f2e5c0603ab687",
    14325
   ],
+  "src/loading.js": [
+   "b8f3d9392e35265b0ee6f7093f37aec9e560c6e23438b511fcdd4967e2abb6a7",
+   4399
+  ],
   "src/masonry.js": [
    "51ece05f032695b4016a4668a7d9085c58ccbf64d3216511bfb7e917a5b2cddf",
    3044
@@ -167,12 +171,12 @@
    7297
   ],
   "src/title.html": [
-   "7fb1a750b204c671fffd8521a699ed138e01830da1af777f58cc3731e9fa9f87",
-   1010
+   "c83324f77305bf94cf6327911f3624799666274257c2e9e55fc60826f764ca15",
+   1012
   ],
   "src/title.js": [
-   "26c5643bf2e8e943e5ffd2c4cc63b950c13c30b4c446da61f533c3d5ee33f4f5",
-   12419
+   "6d7c0e804988db60fa96b4d53310d2db84596a4625689bd5ce6bfe3107a706c2",
+   12980
   ],
   "src/touch.js": [
    "94bfeccc17dfb51de1975c345130fa86fac994440274373cec4796ab960c7e89",
@@ -883,8 +887,8 @@
    740
   ],
   "assets/music/README.txt": [
-   "c37038adddafe0806710547f92e5bcc0e827427672a7ab3dd2c63946a94c173b",
-   366
+   "3bc49db585c934b18b9531ca1a60dd03e656fca8c72ebee44c9291f5024b2ff4",
+   356
   ],
   "assets/props/cap.png": [
    "a988ae95f756c7d3b80991087afd29e3d1b977cd24db4ad01cfc680b9aa93055",
@@ -2167,7 +2171,7 @@
    1081
   ],
   "package.json": [
-   "9753cc04efa7b8f8e120089dbf2273de76927105e560158cfceffd3b721c1792",
+   "704cc16050b629ee6f1a0049ba3a19ba7341cfb85db6ae83f1c9dc1553d28f19",
    189
   ]
  }

@@ -9,6 +9,7 @@ import { Governor } from './pace.js';
 import { Hud, drawText, textWidth, wrapText } from './hud.js';
 import { webDesk } from './webdesk.js';
 import { sfx, setMuted, isMuted } from './audio.js';
+import { progress, ready, painted } from './loading.js';
 
 window.addEventListener('error', (e) => console.error('page error:', e.message));
 window.addEventListener('unhandledrejection', (e) => console.error('page error:', e.reason && (e.reason.stack || e.reason)));
@@ -24,8 +25,13 @@ renderer.shadowMap.enabled = true;
 renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.15;
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0a0818);
 const FOV = 20, PITCH = rad(34), camera = new THREE.PerspectiveCamera(FOV, window.innerWidth / window.innerHeight, 5, 400);
+progress(60);
 await loadSprites(['door', 'window', 'sign', 'fire']);
+progress(68); await painted();
+// the town's pictures arrive on their own once it is built; the loading screen stays until they are in
+const pictures = new Promise((go) => { const m = THREE.DefaultLoadingManager; m.onProgress = (url, got, all) => progress(80 + 15 * got / all); m.onLoad = go; setTimeout(go, 15000); });
 const town = buildTown(); scene.add(town.group);
+progress(80); await painted();
 const lens = new Lens(renderer, { flat: true }), governor = new Governor(renderer, lens), hud = new Hud(document.getElementById('hud'));
 
 let state = await desk.state();
@@ -152,6 +158,7 @@ window.addEventListener('keydown', (e) => { if (e.key === 'Escape') panel = null
 function resize() { const w = window.innerWidth, h = window.innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); lens.setSize(); hud.resize(w, h); }
 window.addEventListener('resize', resize); resize();
 
+await pictures; progress(95); await painted();
 let last = performance.now(), t = 0;
 function frame(now) {
   governor.frame((now - last) / 1000);
@@ -164,6 +171,7 @@ function frame(now) {
   lens.render(scene, camera, 0.5, 0.2);
   draw(dt);
   window.__frames = (window.__frames || 0) + 1;
+  if (window.__frames === 2) ready();                  // the first picture is the slow one
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
