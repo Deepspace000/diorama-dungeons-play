@@ -3,54 +3,103 @@
 // Weapons. Each deals one kind of blow; creatures are weak to some kinds and shrug off others.
 // atk: added to their attack while it is in hand   swing: time between blows (lower is quicker)
 // need: the level they must have reached   like: the plain weapon it is a better sort of
+// tier: how good it is, from 1 to 5   shop: how far its maker's shop must have been built up (1 if not said)
+// needs: what has to be brought back from the dungeons to make it, on top of the gold
+export const TIERS = [null, { name: 'Plain', mark: 'I', color: '#8a744e' }, { name: 'Iron', mark: 'II', color: '#5c6478' }, { name: 'Steel', mark: 'III', color: '#2f6ab0' }, { name: 'Fire-steel', mark: 'IV', color: '#c8501c' }, { name: 'Citrine', mark: 'V', color: '#a88a00' }];
 export const WEAPONS = {
-  sword: { name: 'Rusty sword', short: 'Sword', blow: 'slash', cost: 0 },
-  club:  { name: 'Oak club', short: 'Club', blow: 'bash', cost: 55 },
-  spear: { name: 'Short spear', short: 'Spear', blow: 'stab', cost: 55 },
-  ironSword: { name: 'Iron sword', short: 'Iron sword', blow: 'slash', like: 'sword', atk: 1, cost: 120 },
-  mace:      { name: 'Iron mace', short: 'Mace', blow: 'bash', like: 'club', atk: 1, cost: 150 },
-  boarSpear: { name: 'Boar spear', short: 'Boar spear', blow: 'stab', like: 'spear', atk: 1, cost: 150 },
-  dagger:    { name: 'Quick dagger', short: 'Dagger', blow: 'stab', swing: 0.84, need: 2, cost: 200 },
-  steelSword: { name: 'Steel sword', short: 'Steel sword', blow: 'slash', like: 'sword', atk: 2, need: 3, cost: 340 },
-  hammer:    { name: 'War hammer', short: 'Hammer', blow: 'bash', like: 'club', atk: 2, need: 3, cost: 380 },
-  pike:      { name: 'Long pike', short: 'Pike', blow: 'stab', like: 'spear', atk: 2, need: 3, cost: 380 },
+  sword: { name: 'Rusty sword', short: 'Sword', blow: 'slash', tier: 1, cost: 0 },
+  club:  { name: 'Oak club', short: 'Club', blow: 'bash', tier: 1, cost: 55 },
+  spear: { name: 'Short spear', short: 'Spear', blow: 'stab', tier: 1, cost: 55 },
+  ironSword: { name: 'Iron sword', short: 'Iron sword', blow: 'slash', like: 'sword', tier: 2, atk: 1, cost: 120 },
+  mace:      { name: 'Iron mace', short: 'Mace', blow: 'bash', like: 'club', tier: 2, atk: 1, cost: 150 },
+  boarSpear: { name: 'Boar spear', short: 'Boar spear', blow: 'stab', like: 'spear', tier: 2, atk: 1, cost: 150 },
+  dagger:    { name: 'Quick dagger', short: 'Dagger', blow: 'stab', tier: 2, swing: 0.84, need: 2, cost: 200 },
+  steelSword: { name: 'Steel sword', short: 'Steel sword', blow: 'slash', like: 'sword', tier: 3, atk: 2, need: 3, cost: 340 },
+  hammer:    { name: 'War hammer', short: 'Hammer', blow: 'bash', like: 'club', tier: 3, atk: 2, need: 3, cost: 380 },
+  pike:      { name: 'Long pike', short: 'Pike', blow: 'stab', like: 'spear', tier: 3, atk: 2, need: 3, cost: 380 },
+  rapier:    { name: 'Steel rapier', short: 'Rapier', blow: 'stab', tier: 3, atk: 1, swing: 0.84, need: 4, cost: 480 },
+  fireSword: { name: 'Fire-steel sword', short: 'Fire sword', blow: 'slash', like: 'sword', tier: 4, atk: 3.5, need: 4, shop: 2, cost: 1350, needs: { 'fire scale': 2 } },
+  fireMaul:  { name: 'Fire-steel maul', short: 'Fire maul', blow: 'bash', like: 'club', tier: 4, atk: 3.5, need: 4, shop: 2, cost: 1450, needs: { 'crab claw': 3 } },
+  fireLance: { name: 'Fire-steel lance', short: 'Fire lance', blow: 'stab', like: 'spear', tier: 4, atk: 3.5, need: 4, shop: 2, cost: 1450, needs: { 'wasp wing': 4 } },
+  sunSword:  { name: 'Citrine sword', short: 'Citrine sword', blow: 'slash', like: 'sword', tier: 5, atk: 5.5, need: 5, shop: 3, cost: 4500, needs: { 'golem brick': 3, 'fire scale': 3 } },
+  sunHammer: { name: 'Citrine hammer', short: 'Citrine hammer', blow: 'bash', like: 'club', tier: 5, atk: 5.5, need: 5, shop: 3, cost: 4800, needs: { 'golem brick': 4 } },
+  sunLance:  { name: 'Citrine lance', short: 'Citrine lance', blow: 'stab', like: 'spear', tier: 5, atk: 5.5, need: 5, shop: 3, cost: 4800, needs: { 'golem brick': 3, 'lamp glass': 3 } },
 };
 export const plainOf = (w) => (WEAPONS[w] && WEAPONS[w].like) || w;
 
-// Things to wear. One for each place: head, hands, feet, and one charm. They take no room in the
+// Things to wear. One for each place: head, hands, feet, back, and one charm. They take no room in the
 // pack. Buying another for the same place trades the old one in at half price.
 //   hp, atk, def: added on   walk: speed on foot   swing: time between blows   web: how long webs hold them
 //   luck: added chance of a lucky blow   learn: how fast they come to know creatures   spots: notices cracked walls
+//   guard: the share of harm that gets through from some kinds of danger (see HARM_KIND)   mend: extra health back on each ladder, as a share
+//   rise: once a run they get up again with this share of their health   plain: nothing but a lesser version of the next one up
 //   fallFeel: how hard a bad run hits their morale   keep: share of the gold kept when carried home (usually half)
 export const WORN = {
-  cap:       { at: 'armourer', place: 'head', name: 'Leather cap', does: '+3 health', cost: 45, hp: 3 },
-  mask:      { at: 'armourer', place: 'head', name: 'Spore mask', does: 'spores do no harm', cost: 90, sporeProof: true },
-  helm:      { at: 'armourer', place: 'head', name: 'Iron helm', does: '+8 health', cost: 160, need: 2, hp: 8 },
-  gloves:    { at: 'armourer', place: 'hands', name: 'Grip gloves', does: 'swings 6% faster', cost: 80, swing: 0.94 },
-  gauntlets: { at: 'armourer', place: 'hands', name: 'Iron gauntlets', does: '+1 defence', cost: 170, need: 2, def: 1 },
-  boots:     { at: 'armourer', place: 'feet', name: 'Walking boots', does: 'walks 8% faster', cost: 60, walk: 1.08 },
-  studs:     { at: 'armourer', place: 'feet', name: 'Studded boots', does: 'webs hold half as long', cost: 75, web: 0.5 },
-  coin:      { at: 'trader', place: 'charm', name: 'Lucky coin', does: 'more lucky blows', cost: 110, luck: 0.06 },
-  spyglass:  { at: 'trader', place: 'charm', name: 'Spyglass', does: 'can spot cracked walls', cost: 90, spots: true },
-  scarf:     { at: 'trader', place: 'charm', name: 'Warm scarf', does: 'bad runs hurt mood less', cost: 70, fallFeel: 0.65 },
-  guide:     { at: 'trader', place: 'charm', name: 'Field guide', does: 'learns creatures faster', cost: 100, learn: 2 },
-  purse:     { at: 'trader', place: 'charm', name: 'Hidden purse', does: 'keeps 3/4 gold if beaten', cost: 85, keep: 0.75 },
+  cap:       { at: 'armourer', place: 'head', tier: 1, plain: true, name: 'Leather cap', does: '+3 health', cost: 45, hp: 3 },
+  mask:      { at: 'armourer', place: 'head', tier: 1, name: 'Spore mask', does: 'spores do no harm', cost: 90, sporeProof: true },
+  helm:      { at: 'armourer', place: 'head', tier: 2, plain: true, name: 'Iron helm', does: '+8 health', cost: 160, need: 2, hp: 8 },
+  steelHelm: { at: 'armourer', place: 'head', tier: 3, plain: true, name: 'Steel helm', does: '+14 health', cost: 300, need: 3, hp: 14 },
+  fireHelm:  { at: 'armourer', place: 'head', tier: 4, plain: true, name: 'Fire-steel helm', does: '+18 health, +1 defence', cost: 1200, need: 4, shop: 2, hp: 18, def: 1, needs: { 'beetle shell': 3, 'fire scale': 1 } },
+  sunHelm:   { at: 'armourer', place: 'head', tier: 5, name: 'Citrine helm', does: '+28 health, +2 defence', cost: 3750, need: 5, shop: 3, hp: 28, def: 2, needs: { 'golem brick': 3 } },
+  gloves:    { at: 'armourer', place: 'hands', tier: 1, plain: true, name: 'Grip gloves', does: 'swings 6% faster', cost: 80, swing: 0.94 },
+  gauntlets: { at: 'armourer', place: 'hands', tier: 2, plain: true, name: 'Iron gauntlets', does: '+1 defence', cost: 170, need: 2, def: 1 },
+  steelGrips: { at: 'armourer', place: 'hands', tier: 3, plain: true, name: 'Steel gauntlets', does: '+1 defence, quicker swings', cost: 330, need: 3, def: 1, swing: 0.94 },
+  fireGrips: { at: 'armourer', place: 'hands', tier: 4, plain: true, name: 'Fire-steel gauntlets', does: '+1 attack, +1 defence, quicker swings', cost: 1300, need: 4, shop: 2, def: 1, atk: 1, swing: 0.92, needs: { 'crab claw': 2, 'spider silk': 2 } },
+  sunGrips:  { at: 'armourer', place: 'hands', tier: 5, name: 'Citrine gauntlets', does: '+2 attack, +2 defence, quicker swings', cost: 3900, need: 5, shop: 3, def: 2, atk: 2, swing: 0.92, needs: { 'golem brick': 3 } },
+  boots:     { at: 'armourer', place: 'feet', tier: 1, plain: true, name: 'Walking boots', does: 'walks 8% faster', cost: 60, walk: 1.08 },
+  studs:     { at: 'armourer', place: 'feet', tier: 1, name: 'Studded boots', does: 'webs hold half as long', cost: 75, web: 0.5 },
+  softBoots: { at: 'armourer', place: 'feet', tier: 2, name: 'Soft-soled boots', does: 'falls hurt half, 8% faster', cost: 150, need: 2, walk: 1.08, guard: { fall: 0.5 } },
+  steelBoots: { at: 'armourer', place: 'feet', tier: 3, plain: true, name: 'Steel-capped boots', does: '+1 defence, walks 8% faster', cost: 310, need: 3, def: 1, walk: 1.08 },
+  fireBoots: { at: 'armourer', place: 'feet', tier: 4, plain: true, name: 'Fire-steel boots', does: '+1 defence, 12% faster, less fire harm', cost: 1200, need: 4, shop: 2, def: 1, walk: 1.12, guard: { fire: 0.75 }, needs: { 'frog skin': 3 } },
+  sunBoots:  { at: 'armourer', place: 'feet', tier: 5, name: 'Citrine boots', does: '+2 defence, 15% faster, falls hurt half', cost: 3600, need: 5, shop: 3, def: 2, walk: 1.15, guard: { fall: 0.5 }, needs: { 'golem brick': 2, 'frog skin': 3 } },
+  cloak:     { at: 'armourer', place: 'back', tier: 1, plain: true, name: 'Wool cloak', does: '+2 health, cold hurts less', cost: 50, hp: 2, guard: { cold: 0.75 } },
+  quilt:     { at: 'armourer', place: 'back', tier: 2, name: 'Quilted cloak', does: 'traps hurt 30% less', cost: 170, need: 2, guard: { trap: 0.7 } },
+  waxed:     { at: 'armourer', place: 'back', tier: 3, name: 'Waxed cloak', does: 'stings and spit hurt 40% less', cost: 310, need: 3, guard: { sting: 0.6 }, needs: { 'wasp wing': 2 } },
+  fireCloak: { at: 'armourer', place: 'back', tier: 4, name: 'Fire cloak', does: 'fire hurts half as much', cost: 1150, need: 4, shop: 2, guard: { fire: 0.5 }, hp: 6, needs: { 'fire scale': 2 } },
+  lampCloak: { at: 'armourer', place: 'back', tier: 4, name: 'Lamplit cloak', does: 'cold and traps hurt 40% less', cost: 1250, need: 4, shop: 2, guard: { cold: 0.6, trap: 0.6 }, needs: { 'lamp glass': 2 } },
+  sunCloak:  { at: 'armourer', place: 'back', tier: 5, name: 'Citrine cloak', does: 'traps, fire, cold, stings hurt 40% less', cost: 3900, need: 5, shop: 3, hp: 8, guard: { trap: 0.6, fire: 0.6, cold: 0.6, sting: 0.6 }, needs: { 'golem brick': 2, 'lamp glass': 2, 'fire scale': 2 } },
+  coin:      { at: 'trader', place: 'charm', tier: 1, name: 'Lucky coin', does: 'more lucky blows', cost: 110, luck: 0.06 },
+  spyglass:  { at: 'trader', place: 'charm', tier: 1, name: 'Spyglass', does: 'can spot cracked walls', cost: 90, spots: true },
+  scarf:     { at: 'trader', place: 'charm', tier: 1, name: 'Warm scarf', does: 'bad runs hurt mood less', cost: 70, fallFeel: 0.65 },
+  guide:     { at: 'trader', place: 'charm', tier: 1, name: 'Field guide', does: 'learns creatures faster', cost: 100, learn: 2 },
+  purse:     { at: 'trader', place: 'charm', tier: 1, name: 'Hidden purse', does: 'keeps 3/4 gold if beaten', cost: 85, keep: 0.75 },
+  horseshoe: { at: 'trader', place: 'charm', tier: 3, name: 'Silver horseshoe', does: 'many more lucky blows', cost: 320, need: 3, luck: 0.13 },
+  locket:    { at: 'trader', place: 'charm', tier: 3, name: "Healer's locket", does: 'heals 10% more on each ladder', cost: 360, need: 3, mend: 0.1, needs: { 'spore cap': 2 } },
+  lockbox:   { at: 'trader', place: 'charm', tier: 4, name: 'Iron lockbox', does: 'keeps all the gold if beaten', cost: 1050, need: 3, shop: 2, keep: 1, needs: { 'crab claw': 2 } },
+  compass:   { at: 'trader', place: 'charm', tier: 4, name: 'Brass compass', does: 'spots most cracked walls, 5% faster', cost: 1200, need: 4, shop: 2, spots: true, keen: 0.85, walk: 1.05, needs: { 'lamp glass': 2 } },
+  feather:   { at: 'trader', place: 'charm', tier: 5, name: 'Phoenix feather', does: 'if beaten, gets up again once a run', cost: 4200, need: 5, shop: 3, rise: 0.4, needs: { 'fire scale': 4, 'bat wing': 4 } },
+  // given as thanks for a quest, never sold (src/game/quests.js)
+  bell:      { gift: true, place: 'charm', tier: 3, name: 'Little brass bell', does: 'learns creatures fast, cold hurts less', cost: 300, learn: 2, guard: { cold: 0.7 } },
+  honeyCap:  { gift: true, place: 'head', tier: 3, name: "Beekeeper's hat", does: '+14 health, stings hurt half', cost: 320, hp: 14, guard: { sting: 0.5 } },
+  pathBoots: { gift: true, place: 'feet', tier: 4, name: "Wayfarer's boots", does: 'walks 20% faster, falls hurt half', cost: 560, walk: 1.2, guard: { fall: 0.5 } },
+  patchCloak: { gift: true, place: 'back', tier: 4, name: 'Patchwork cloak', does: '+12 health, traps hurt 40% less', cost: 560, hp: 12, guard: { trap: 0.6 } },
+  ring:      { gift: true, place: 'charm', tier: 5, name: 'Ring of the seven hills', does: '+2 attack, +1 defence, more lucky blows', cost: 1200, atk: 2, def: 1, luck: 0.08 },
 };
-export const PLACES = { head: 'Head', hands: 'Hands', feet: 'Feet', charm: 'Charm' };
+export const PLACES = { head: 'Head', hands: 'Hands', feet: 'Feet', back: 'Back', charm: 'Charm' };
+// What sort of danger each kind of harm comes from, for cloaks and boots that keep some of it out.
+export const HARM_KIND = { spikes: 'trap', blade: 'trap', rock: 'trap', dart: 'trap', flame: 'fire', embers: 'fire', ember: 'fire', fire: 'fire', fall: 'fall', chill: 'cold', sting: 'sting', tongue: 'sting' };
+export const HARM_NAMES = { trap: 'traps', fire: 'fire', cold: 'cold', sting: 'stings and spit', fall: 'falls' };
 // Tonics: one at a time, drunk on the way into the next dungeon, and gone when that run is over.
 export const TONICS = {
   stone: { name: 'Stone tonic', does: '+1 defence, next run', cost: 25, def: 1 },
   fire:  { name: 'Fire tonic', does: '+1 attack, next run', cost: 25, atk: 1 },
   bear:  { name: 'Bear tonic', does: '+8 health, next run', cost: 25, hp: 8 },
   swift: { name: 'Swift tonic', does: '12% faster, next run', cost: 15, walk: 1.12 },
+  cool:  { name: 'Cooling tonic', does: 'fire hurts half, next run', cost: 30, guard: { fire: 0.5 } },
+  rock:  { name: 'Strong stone tonic', does: '+2 defence, next run', cost: 70, shop: 2, def: 2 },
+  blaze: { name: 'Strong fire tonic', does: '+2 attack, next run', cost: 70, shop: 2, atk: 2 },
+  giant: { name: 'Strong bear tonic', does: '+20 health, next run', cost: 70, shop: 2, hp: 20 },
+  hero:  { name: "Hero's tonic", does: '+2 attack, +2 defence, +12 health', cost: 180, shop: 3, atk: 2, def: 2, hp: 12 },
 };
 // Everything worn, and any tonic waiting to be drunk, added up.
 export function gearOf(hero) {
-  const g = { hp: 0, atk: 0, def: 0, walk: 1, swing: 1, web: 1, luck: 0, learn: 1, fallFeel: 1, keep: 0.5, spots: false, sporeProof: false };
+  const g = { hp: 0, atk: 0, def: 0, walk: 1, swing: 1, web: 1, luck: 0, learn: 1, fallFeel: 1, keep: 0.5, spots: false, sporeProof: false, mend: 0, rise: 0, keen: 0, guard: {} };
   for (const it of [...Object.values(hero.worn || {}).map((id) => WORN[id]), TONICS[hero.tonic]]) {
     if (!it) continue;
     for (const k of ['hp', 'atk', 'def', 'luck']) g[k] += it[k] || 0;
     for (const k of ['walk', 'swing', 'web', 'learn', 'fallFeel']) g[k] *= it[k] || 1;
+    for (const k of ['mend', 'rise', 'keen']) g[k] = Math.max(g[k], it[k] || 0);
+    for (const [k, v] of Object.entries(it.guard || {})) g.guard[k] = (g.guard[k] ?? 1) * v;
     g.keep = Math.max(g.keep, it.keep || 0); g.spots ||= !!it.spots; g.sporeProof ||= !!it.sporeProof;
   }
   return g;
@@ -66,10 +115,15 @@ export const PACKS = [
   { name: 'Satchel', slots: 5, cost: 40 },
   { name: 'Backpack', slots: 8, cost: 110 },
   { name: "Explorer's pack", slots: 12, cost: 280 },
+  { name: 'Carrying frame', slots: 16, cost: 650, shop: 2, needs: { 'spider silk': 3 } },
+  { name: 'Travelling trunk', slots: 20, cost: 1300, shop: 3, needs: { 'frog skin': 5 } },
 ];
 export const STACK = { gold: 40, gems: 5, material: 5 };        // how much of each fits in one slot
 // In the Painted Hills gold comes in bars, so more fits in a slot: each dungeon there has its own goldStack (src/levels.js).
 export const POTION = { name: 'Healing draught', cost: 18, heals: 14 };
+// The better the herbatorium, the stronger every draught brewed there: what one heals and costs, by how far it has been built up.
+export const DRAUGHTS = [POTION, { heals: 14, cost: 12 }, { heals: 22, cost: 18 }, { heals: 32, cost: 26 }];
+export const draughtOf = (built) => DRAUGHTS[Number((built || {}).herbs) || 0];
 
 // Work done on an adventurer's own gear, a step at a time. Their level limits how many steps.
 export const KIT = {
@@ -78,6 +132,7 @@ export const KIT = {
   def: { name: 'Buckler', gives: '+1 defence', costs: [45, 80, 130, 200, 290, 400, 540] },
 };
 export const kitCap = (level) => level + 1;
+export const roman = (n) => (n >= 10 ? 'X' + roman(n - 10) : n === 9 ? 'IX' : n >= 5 ? 'V' + roman(n - 5) : n === 4 ? 'IV' : 'I'.repeat(n));
 
 // Skills: what an adventurer is good at. Each has two. The first four can turn up from the
 // start; the rest come to a town once its score has reached the number given (see state.js).

@@ -23,7 +23,7 @@ export function webDesk() {
   const copy = (v) => JSON.parse(JSON.stringify(v));
   const snapshot = () => copy({
     now: Date.now(), gold: game.gold, gems: game.gems, fame: game.fame, materials: game.materials, heroes: game.heroes, runs: game.runs,
-    clears: game.clears, settings: game.settings, away: game.away, hire: { cost: HIRE_COST, beds: game.beds(), ...game.canHire() }, watching: [], offers: game.offers || [], built: game.built, score: game.score(), newFaces: game.newFaces || 0,
+    clears: game.clears, settings: game.settings, away: game.away, hire: { cost: HIRE_COST, beds: game.beds(), ...game.canHire() }, watching: [], offers: game.offers || [], built: game.built, score: game.score(), newFaces: game.newFaces || 0, ...game.shared(),
   });
   const tell = (s) => { for (let i = listeners.length - 1; i >= 0; i--) { try { listeners[i](s); } catch { listeners.splice(i, 1); } } };      // a frame that has closed drops out
   const changed = () => { save(); tell(snapshot()); };

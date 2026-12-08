@@ -24,6 +24,34 @@ export const SHOPS = {
   trader:   { name: 'Trader', tab: 'Trader', face: 'keeper_trader', hello: 'Packs and charms. I buy finds, and take old charms in trade.', sold: 'A pleasure.' },
   herbs:    { name: 'Herbatorium', tab: 'Herbs', face: 'keeper_herbs', hello: 'Draughts, tonics and teas, all fresh.', sold: 'Drink it all. It tastes awful.' },
 };
+// Building a shop up: what it costs, what has to be brought back for it, and what it then sells. The first
+// entry is the second level. A shop's level is kept in "built": true or 1 is a plain one, 2 and 3 the better ones.
+export const UPGRADES = {
+  smith: [
+    { name: 'Bigger forge', cost: 1800, needs: { 'beetle shell': 4, 'crystal shard': 6 }, gives: 'sells fire-steel weapons' },
+    { name: 'Great forge', cost: 6000, needs: { 'golem brick': 4, 'fire scale': 4 }, gives: 'sells citrine weapons' },
+  ],
+  armourer: [
+    { name: 'Fitting room', cost: 1800, needs: { 'spider silk': 4, 'beetle shell': 4 }, gives: 'sells fire-steel armour' },
+    { name: 'Armour hall', cost: 6000, needs: { 'golem brick': 4, 'crab claw': 4 }, gives: 'sells citrine armour' },
+  ],
+  trader: [
+    { name: 'Back room', cost: 1600, needs: { 'bat wing': 4, 'wasp wing': 3 }, gives: 'sells a 16-slot pack, better charms' },
+    { name: 'Warehouse', cost: 5000, needs: { 'lamp glass': 3, 'frog skin': 4 }, gives: 'sells a 20-slot pack, best charm' },
+  ],
+  herbs: [
+    { name: 'Copper still', cost: 1600, needs: { 'spore cap': 4, glowcap: 8 }, gives: 'draughts heal 22, strong tonics' },
+    { name: 'Distillery', cost: 5000, needs: { 'lamp glass': 3, 'wasp wing': 4 }, gives: "draughts heal 32, hero's tonic" },
+  ],
+};
+export const levelOf = (built, id) => Number((built || {})[id]) || 0;
+export const upgradeOf = (built, id) => (levelOf(built, id) ? (UPGRADES[id] || [])[levelOf(built, id) - 1] || null : null);
+// Counting finds: "3 fire scales", "2 lamp glass"
+export const some = (n, k) => `${n} ${n === 1 || k.endsWith('glass') || k.endsWith('silk') ? k : k + 's'}`;
+export const lacking = (needs, have = {}) => Object.entries(needs || {}).find(([k, n]) => (have[k] || 0) < n) || null;
+export const needsList = (needs) => Object.entries(needs || {}).map(([k, n]) => some(n, k)).join(', ');
+export function spend(needs, have) { for (const [k, n] of Object.entries(needs || {})) { have[k] -= n; if (have[k] <= 0) delete have[k]; } }
+
 export const TEAS = {
   clear: { name: 'Clear-head tea', does: 'sobers them up at once', cost: 5 },
   calm:  { name: 'Calming tea', does: 'lifts a low mood to Steady', cost: 18 },
@@ -44,6 +72,7 @@ export const ACTIVITIES = {
   read:     { at: 'library', name: 'Reading up on creatures', doing: 'Reading', yes: 'Go and read', cost: 10, seconds: 300, morale: 4, learn: 2 },
 };
 export const MATERIAL_PRICE = { glowcap: 4, 'crystal shard': 8, 'beetle shell': 10, 'bat wing': 10, 'spider silk': 12, 'spore cap': 12, 'wasp wing': 16, 'frog skin': 18, 'crab claw': 20, 'fire scale': 24, 'lamp glass': 28, 'golem brick': 34 };      // what the trader pays
+export const FOUND_AT = { glowcap: [1, 5], 'crystal shard': [3, 4], 'beetle shell': [2], 'bat wing': [3], 'spider silk': [4], 'spore cap': [5], 'wasp wing': [6], 'frog skin': [7], 'crab claw': [8], 'fire scale': [9], 'lamp glass': [10], 'golem brick': [11] };      // the dungeons whose treasure holds it
 export const BREW = { item: 'glowcap', amount: 3 };              // what the herbatorium needs for one healing draught
 export const findsWorth = (materials) => Object.entries(materials || {}).reduce((a, [k, v]) => a + v * (MATERIAL_PRICE[k] || 3), 0);
 

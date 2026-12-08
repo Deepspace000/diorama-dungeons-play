@@ -1,5 +1,5 @@
 {
- "version": "0.0.5",
+ "version": "0.0.6",
  "shell": 1,
  "files": {
   "boot.js": [
@@ -7,8 +7,8 @@
    2511
   ],
   "main.js": [
-   "72033571516c4503304f6fd21ae688e750afc666bab0d162d8d25872ddeb5f31",
-   16344
+   "d55841d5048473bd72908a621a02ad06d952b0449113543b93ee3b56a74d1d70",
+   16362
   ],
   "preload.js": [
    "f81d2b2b139c9bab88296df2857830af54b9e9d2a6e5817c155f8b9a48669613",
@@ -34,21 +34,25 @@
    "e9aa4f28af0a069d6e01a20ac53930bba4099130b99d54a1a6f1796d3e61f0f5",
    8135
   ],
+  "src/country.js": [
+   "ff93667a84d1b5255597973dd0f798612d603a58a0d7f7664ffd766be53281a2",
+   17099
+  ],
   "src/dungeon.html": [
    "be8adf1df411aadb14866b769686301f751dd8148af7432b7f9a52d73b9e6027",
    1193
   ],
   "src/dungeon.js": [
-   "a3e00bef0fd2db865fb1cf26dc93b29ac913615a9b1742aba26845ce78b3a2dc",
-   29115
+   "970712b26f86ef955e3d0e74f1e251e46649187f864a53572897ed44786b5ba7",
+   29919
   ],
   "src/fx.js": [
    "84dface6006db8d065d83f2e43bd869395bbff0eda86e3be371c42c70a495e30",
    3644
   ],
   "src/game/buildings.js": [
-   "b5ef2363235e8dfffa25e1f5051eb9b1ea8478436cd141c6af4a6d8e4e76e29f",
-   6504
+   "9eae59edc7f4f858fcc5fb2359723e3dc0209f1840d8058849843fd77a4925af",
+   8836
   ],
   "src/game/conduct.js": [
    "4f6f596709e622188baccd389bdbfb085b02b8ffb8d92dc2968c448f0daf672e",
@@ -58,21 +62,25 @@
    "7b3334d5882dd36454c14938474037784fdce9bd4589616ebcd5815077b9fb00",
    3996
   ],
+  "src/game/quests.js": [
+   "088e2f75baea0e3e3ae3e43d86b1977368819836e44d4f356c7e02296d730013",
+   15481
+  ],
   "src/game/state.js": [
-   "0e3a121d8ec33ee8b7da4ad2f3435b6cf0438ed910c208c0fb1f36671d46772f",
-   38200
+   "3db7989cb301ee653117ba7790faa9babdd3336448e3b0abd93788de0d201c71",
+   43383
   ],
   "src/hillprops.js": [
    "e432d732de7048770a485a9be365818e3fd73f450d33e36fb00916fac2411b45",
    10985
   ],
   "src/hills.js": [
-   "8832fc29238562fda67831d4661a81b85fdd1909c702194385079370f18dcb7f",
-   19609
+   "0710c3081b016bbda21261578ca4bfaafb8687dc4489f5a29c0e246ed12cff58",
+   22420
   ],
   "src/hud.js": [
-   "f0cd42fb749e483b1439caf731ae376f73c74ecc2cefa30231457c60982c7ddf",
-   35278
+   "4e49721560eba9c0555f47d6c11666e6f7f96c10fedf62c671441496bb92fe61",
+   36060
   ],
   "src/index.html": [
    "2d36619b249dfd7c5e82a9adb73147617998f45aad58b357478190c3eb0e8b91",
@@ -83,8 +91,8 @@
    4999
   ],
   "src/levels.js": [
-   "a03f71e2a97d1b70369646aace1a07a0fa69e8d02d89f0d2de19324a515c7369",
-   13781
+   "e5cd95d2f9ccd99ad8bf607bd923465171de2e8d55049cf6369042f02dc9f01c",
+   14099
   ],
   "src/masonry.js": [
    "51ece05f032695b4016a4668a7d9085c58ccbf64d3216511bfb7e917a5b2cddf",
@@ -107,16 +115,20 @@
    6948
   ],
   "src/sim/barks.js": [
-   "cedb16f9edf429e8895c43fb0c279f0f0ccc5c8b878aa5ff072d862ed41a5499",
-   73079
+   "688094e8254a3ef6422a0f120468aa814271f40695d89fa79670bca40ad769e6",
+   73304
   ],
   "src/sim/barks2.js": [
    "29c8a65af66f7a62b158f565df0cd962b04481ca4048920271f836dd3c3014a0",
    42372
   ],
+  "src/sim/barks3.js": [
+   "82e9ca5c9c09553f3c005946a306e744dd9093fe9c4fd3be7f5db57f4f430b63",
+   7416
+  ],
   "src/sim/gear.js": [
-   "3b172b3d9f3e0cbe4880729f68ca8491f1f7287328bce67fd28756fed2b7f68b",
-   11720
+   "aecd8aa82c2227886d0820c75e7dea68e6c1ac686261d0476f0e94f559dec009",
+   20777
   ],
   "src/sim/gen.js": [
    "48a99e6169838208eeafd3f48220669d79f4b38b9dc7e07db16e0db24784225c",
@@ -135,8 +147,8 @@
    19954
   ],
   "src/sim/run.js": [
-   "ba64aa522dd7705961e24b4b05e56087378ea8a281c4644bb5b2b5b078a64612",
-   77433
+   "52648d5acaf9218daecc41fc6264aa25a1443b09e8f26e45e519602f6d58f3aa",
+   85020
   ],
   "src/sprite.js": [
    "4842cb3ad60e056b285dae4ee466d62d33c1af61fed835cad16276d07a4506fc",
@@ -167,24 +179,24 @@
    5334
   ],
   "src/town.js": [
-   "d1eb8cc9c3f72a56d0ce3b931ffb88395050015859939c084d5d470458f53ed1",
-   44547
+   "f68fe8f20e084811b558b4df5227dddf92f8f7865a600a973eb2be8d7190941d",
+   58676
   ],
   "src/townwin.js": [
-   "4d768724b401da2a9134b907aaab8dbdc3d38557eb725f800b2a5ba6f0c1e7bd",
-   97840
+   "738b6f2c09fec55e701c21af46dc318431503baca81267187b6a0bd113ce6ed4",
+   118920
   ],
   "src/trapview.js": [
    "c123618fe0bbedee4967bbc7a44abc0a312d686d6add6caf6c3e14edc3f6d945",
    7686
   ],
   "src/view.js": [
-   "517d67812621f9c2ce5f268d5faf0778b8415f9f83450d56f59eeb8564877743",
-   25253
+   "96d6ecbee74edfaa23956236b2afcce963901b840f8a27a3766d5c60017ccff8",
+   29278
   ],
   "src/webdesk.js": [
-   "a674f83e6ce181c4ca8fbe1ad7d6e37a2b0ba14a449bc8e32a8024873e74ede8",
-   4748
+   "d59bcdf69f63f5f5acc735ae8c7e837dc033e94fc9bf76d0dfc962649d8457a9",
+   4766
   ],
   "src/world.js": [
    "5aac5ba5d35e5c0beee6f9bee003648e78ee3ce538936fdd9aaa49b56cf1dbf7",
@@ -1150,6 +1162,138 @@
    "c39deba906251043ec4f5f24294e496b4d8eb6690b5615735b104c79cd40dd7e",
    191
   ],
+  "assets/sprites/folk_bees.json": [
+   "26c84b4aba8f332f2221f22689cebca26e4124899dfdc00124da27345aef8988",
+   225
+  ],
+  "assets/sprites/folk_bees.png": [
+   "b78bf85518032bfc793218b2a806e5ae31c6e6d518154c9d36c5eade193c3338",
+   505
+  ],
+  "assets/sprites/folk_bees_glow.png": [
+   "5ce7709d7ba6d83784c4cf406c276f04f06a49ca6c4c76c322aa3a53b6d01bd7",
+   168
+  ],
+  "assets/sprites/folk_brother.json": [
+   "26c84b4aba8f332f2221f22689cebca26e4124899dfdc00124da27345aef8988",
+   225
+  ],
+  "assets/sprites/folk_brother.png": [
+   "01d43ef9013867ea4ba2a820d3c32db90c9384426cd3004b6ee254661cef3e48",
+   475
+  ],
+  "assets/sprites/folk_brother_glow.png": [
+   "56560eea2bb590b9e6ec2d0ce7162b0ae51cbc834431acf1d1c0bcb9534307dd",
+   118
+  ],
+  "assets/sprites/folk_captain.json": [
+   "26c84b4aba8f332f2221f22689cebca26e4124899dfdc00124da27345aef8988",
+   225
+  ],
+  "assets/sprites/folk_captain.png": [
+   "e789f17db639e1ce6b3695e2cf7bb15fa6b989bd89066b06754d0385f7a4d0e2",
+   510
+  ],
+  "assets/sprites/folk_captain_glow.png": [
+   "6e89e973628026156ee9d5259d56aacd756cea82467012584991d39c64dcd9e8",
+   152
+  ],
+  "assets/sprites/folk_farmer.json": [
+   "26c84b4aba8f332f2221f22689cebca26e4124899dfdc00124da27345aef8988",
+   225
+  ],
+  "assets/sprites/folk_farmer.png": [
+   "d53044bb828264c5891efbac4a6217332e00b898503e17a8e601c94631f07c99",
+   489
+  ],
+  "assets/sprites/folk_farmer_glow.png": [
+   "83c31ee9b5b990fb02973724959b37b80b73325dee49b2343a7fcf8710eb6d6b",
+   137
+  ],
+  "assets/sprites/folk_hermit.json": [
+   "26c84b4aba8f332f2221f22689cebca26e4124899dfdc00124da27345aef8988",
+   225
+  ],
+  "assets/sprites/folk_hermit.png": [
+   "fe55917f73504380165f464078d2ea2e7b18402bf94db1e546b592097e4f84dd",
+   482
+  ],
+  "assets/sprites/folk_hermit_glow.png": [
+   "56560eea2bb590b9e6ec2d0ce7162b0ae51cbc834431acf1d1c0bcb9534307dd",
+   118
+  ],
+  "assets/sprites/folk_miller.json": [
+   "26c84b4aba8f332f2221f22689cebca26e4124899dfdc00124da27345aef8988",
+   225
+  ],
+  "assets/sprites/folk_miller.png": [
+   "cb5df5f657fdc6c16e23721068e9576d274bfac31d1ed27787fc2d6f8202fb1c",
+   501
+  ],
+  "assets/sprites/folk_miller_glow.png": [
+   "56560eea2bb590b9e6ec2d0ce7162b0ae51cbc834431acf1d1c0bcb9534307dd",
+   118
+  ],
+  "assets/sprites/folk_nan.json": [
+   "26c84b4aba8f332f2221f22689cebca26e4124899dfdc00124da27345aef8988",
+   225
+  ],
+  "assets/sprites/folk_nan.png": [
+   "49393eb044634fa51007be61655cd3f5b608a37aeb6b1c31471324fe60ffbc81",
+   476
+  ],
+  "assets/sprites/folk_nan_glow.png": [
+   "89feeccfe33f6936c815313125db5cfeb1ee56e36fe5ba658f9cb15aaa0484ae",
+   138
+  ],
+  "assets/sprites/folk_orchard.json": [
+   "26c84b4aba8f332f2221f22689cebca26e4124899dfdc00124da27345aef8988",
+   225
+  ],
+  "assets/sprites/folk_orchard.png": [
+   "b8e59c18440e1514c119e5f3814e3598c88438224ed8fed97893a6c7cba2c6ad",
+   523
+  ],
+  "assets/sprites/folk_orchard_glow.png": [
+   "3a4520077022f9cd24d5489bb3d303793460cf6b66aad5e1b9fce526161a1780",
+   136
+  ],
+  "assets/sprites/folk_painter.json": [
+   "26c84b4aba8f332f2221f22689cebca26e4124899dfdc00124da27345aef8988",
+   225
+  ],
+  "assets/sprites/folk_painter.png": [
+   "745abedbf2b4446665a8129e8eefbfd482bc197ea1373e431e0b806611159b24",
+   504
+  ],
+  "assets/sprites/folk_painter_glow.png": [
+   "56560eea2bb590b9e6ec2d0ce7162b0ae51cbc834431acf1d1c0bcb9534307dd",
+   118
+  ],
+  "assets/sprites/folk_post.json": [
+   "26c84b4aba8f332f2221f22689cebca26e4124899dfdc00124da27345aef8988",
+   225
+  ],
+  "assets/sprites/folk_post.png": [
+   "1631f6460e725df2207d4a48cb797859a864934e7fa11d148d438f4037b26117",
+   488
+  ],
+  "assets/sprites/folk_post_glow.png": [
+   "577426dd6abd4a436e0aa954699ef6d11a207bf76239e6867d4a3cb4db160f09",
+   149
+  ],
+  "assets/sprites/folk_stones.json": [
+   "26c84b4aba8f332f2221f22689cebca26e4124899dfdc00124da27345aef8988",
+   225
+  ],
+  "assets/sprites/folk_stones.png": [
+   "313c639b64198836479a45082ea1c07cac85be0b418c0575a05f31de718f68cc",
+   473
+  ],
+  "assets/sprites/folk_stones_glow.png": [
+   "56560eea2bb590b9e6ec2d0ce7162b0ae51cbc834431acf1d1c0bcb9534307dd",
+   118
+  ],
   "assets/sprites/frog.json": [
    "f1e530c56ea5f76b90e854bc64e0e11bfd60bd11b091891d15d2fc9638d68c84",
    414
@@ -1187,12 +1331,12 @@
    188
   ],
   "assets/sprites/goods.json": [
-   "796060157b149298e7c8156df30cecf80437d705a5eeb4416465ed71e6dd1a95",
-   465
+   "75dfd78be06024beed3bdd65a0585f900b39325a2aa126af596b90e19b2528d5",
+   1569
   ],
   "assets/sprites/goods.png": [
-   "d5ea3967037df770f103ed8b9ce82d364aad2e08e966471fc61ea5f717fbbaa6",
-   2935
+   "ddba327591d5bfca934cbde782d80e804cd267a32be815ae72cc761364cee4ca",
+   8785
   ],
   "assets/sprites/hero.json": [
    "0445bf2537b0bf430847d51d1e666bbdc032c82e9d9c18d33e3021438e147389",
@@ -2019,7 +2163,7 @@
    1081
   ],
   "package.json": [
-   "b1182355ff13ae0861dda14bb04fc0221e5f608d08158bb396b2defc28fea6ed",
+   "fd932d370936ccd11431fe034ac265d2e8c1312a0280101ae7c879bef7378e39",
    189
   ]
  }

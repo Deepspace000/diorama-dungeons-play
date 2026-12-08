@@ -4,6 +4,7 @@
 // works through everything they could say at a given moment before any of it is heard again.
 import { rng } from './rng.js';
 import { HILL_BARKS, HILL_VOICES, HILL_KIN, HILL_RULES, addLines } from './barks2.js';
+import { QUEST_BARKS, QUEST_VOICES, QUEST_RULES } from './barks3.js';
 
 // How each kind of weakness is talked about. "fits" is said when the adventurer's own weapon
 // matches the weakness, "lacks" when it does not.
@@ -523,8 +524,9 @@ export function tongue(kin, text, name = 'Me') {
 
 // The lines for the Painted Hills are kept in their own file.
 addLines(BARKS, HILL_BARKS); addLines(VOICE_LINES, HILL_VOICES); addLines(KIN_LINES, HILL_KIN); Object.assign(RULES, HILL_RULES);
+addLines(BARKS, QUEST_BARKS); addLines(VOICE_LINES, QUEST_VOICES); Object.assign(RULES, QUEST_RULES);
 
-const ALWAYS_SAID = { tooHard: 1, retreat: 1, see: 1, treasure: 1 };      // even the quiet ones say these
+const ALWAYS_SAID = { tooHard: 1, retreat: 1, see: 1, treasure: 1, questFind: 1, questRescue: 1, questHunt: 1, rise: 1 };      // even the quiet ones say these
 // A line is remembered as a short number worked out from its words, so the memory stays small
 // and lines can be added or reworded freely.
 const mark = (text) => { let h = 2166136261; for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); } h >>>= 0; return (h ^ (h >>> 20)) & 0xfffff; };

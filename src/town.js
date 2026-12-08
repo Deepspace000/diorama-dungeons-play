@@ -1,5 +1,6 @@
-// Builds the town: a wooded island at dusk. The tavern stands in a clearing, and thin trails wind
-// out from it past ponds and over low hills to the mouth of each dungeon. There are empty plots
+// Builds the town: a big island at dusk. The tavern and the houses stand in the middle, fields run
+// outwards from them, and beyond the fields are woods. Thin trails wind out through all of it, past
+// ponds and over low hills, to the mouth of each dungeon. Some places are hidden behind the trees. There are empty plots
 // for buildings to come, a boarded-up mine, a fire to sit round.
 // Same bevelled bricks and pixel surfaces as the dungeons, seen from above at an angle.
 import * as THREE from 'three';
@@ -9,6 +10,7 @@ import { bevelBoxTris, takesBakedLight } from './world.js';
 import { PixelSprite } from './sprite.js';
 import { BUILDINGS, PLOTS } from './game/buildings.js';
 import { buildHills } from './hills.js';
+import { CROPS, SOIL, plant, scarecrow, cottage, well, windmill, sails, SAILS, barn, hives, HIDDEN } from './country.js';
 
 export const YAW = Math.PI / 4;              // the camera looks along the diagonal of the island
 const TEX_UNITS = 4, px = (n) => n / PX;
@@ -51,8 +53,9 @@ export class Bricks {
   }
   // o.plain: a simple box with square edges, a quarter of the work, for blocks nobody sees closely
   add(mat, cx, cy, cz, w, h, d, o = {}) {
-    const tint = o.tint || [1, 1, 1], [uo, vo] = o.uv || [Math.floor(this.rand() * 64) / 64, Math.floor(this.rand() * 64) / 64];
+    const low = -h / 2 + (o.bevel ?? 0.07) * 1.5, tint = o.tint || [1, 1, 1], [uo, vo] = o.uv || [Math.floor(this.rand() * 64) / 64, Math.floor(this.rand() * 64) / 64];
     for (const tri of o.plain ? plainBoxTris(w - 0.035, h - 0.035, d - 0.035) : bevelBoxTris(w - (o.gap ?? 0.035), h - (o.gap ?? 0.035), d - (o.gap ?? 0.035), o.bevel ?? 0.07)) {
+      if (o.lid && (tri.n[1] < 0.1 || tri.p[0][1] < low)) continue;        // ground with more ground all round it: only the top can be seen
       const n = tri.n, ax = Math.abs(n[0]), ay = Math.abs(n[1]), az = Math.abs(n[2]), name = n[1] > 0.9 && o.top ? o.top : mat;
       if (!this.buckets.has(name)) this.buckets.set(name, []);
       const b = this.buckets.get(name);
@@ -83,23 +86,43 @@ export class Bricks {
   }
 }
 
+// All the still water there is, as one flat mesh.
+function sheetOfWater(cells, mat) {
+  const pos = new Float32Array(cells.length * 18), nor = new Float32Array(cells.length * 18);
+  cells.forEach(([x, z], i) => { const a = x - 0.01, b = x + 1.01, c = z - 0.01, d = z + 1.01, y = -0.14; pos.set([a, y, c, a, y, d, b, y, d, a, y, c, b, y, d, b, y, c], i * 18); for (let k = 0; k < 6; k++) nor[i * 18 + k * 3 + 1] = 1; });
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; return m;
+}
+// Every soft glow in the air as one mesh: squares that always face the camera.
+function manyHalos(list, tex) {
+  const geo = new THREE.InstancedBufferGeometry(), at = new Float32Array(list.length * 4), tint = new Float32Array(list.length * 3);
+  list.forEach((h, i) => { at.set(h.slice(0, 4), i * 4); tint.set(h.slice(4), i * 3); });
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0]), 3));
+  geo.setAttribute('at', new THREE.InstancedBufferAttribute(at, 4)); geo.setAttribute('tint', new THREE.InstancedBufferAttribute(tint, 3)); geo.instanceCount = list.length;
+  const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: { map: { value: tex } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: 'attribute vec4 at; attribute vec3 tint; varying vec2 vUv; varying vec3 vT; void main() { vUv = position.xy + 0.5; vT = tint; vec4 mv = modelViewMatrix * vec4(at.xyz, 1.0); mv.xy += position.xy * at.w; gl_Position = projectionMatrix * mv; }',
+    fragmentShader: 'uniform sampler2D map; varying vec2 vUv; varying vec3 vT; void main() { vec4 c = texture2D(map, vUv); gl_FragColor = vec4(c.rgb * c.a * vT, 1.0); }' }));
+  m.frustumCulled = false; return m;
+}
+
 export function buildTown() {
-  const W = 78, D = 48, group = new THREE.Group(), rand = rng(4242), B = new Bricks(rand);
+  const X0 = -21, Z0 = -34, W = 120, D = 82, X1 = X0 + W, Z1 = Z0 + D, group = new THREE.Group(), rand = rng(4242), B = new Bricks(rand);
   const shade = (lo = 0.86) => { const k = lo + rand() * (1 - lo); return [k, k, k]; };
   const key = (x, z) => x + ',' + z;
 
   // ── where things are ──
-  // The tavern sits in a clearing in the middle of a wooded island. A thin trail of its own winds
-  // out from the clearing to each way underground, and they lie far apart: one to each corner of
-  // the island. Ponds and low grassy hills fill the woods between.
-  const tavern = { x: 36, z: 19, w: 6, d: 5 }, hub = [39.5, 26.5], fire = { x: 34.5, z: 29.6 };
-  const hollow = { x: 9, z: 10 };              // Glowcap Hollow: the block its mouth is cut into, facing east
-  const mine = { x: 30, z: 4 };                // the boarded mine: the block its door is in, facing south
+  // The tavern sits on a square in the middle of the island, with houses round it. A thin trail of
+  // its own winds out from the square to each way underground, and they lie far apart: one to each
+  // side of the island. First come fields, then woods with ponds and low grassy hills.
+  const tavern = { x: 36, z: 1, w: 6, d: 5 }, hub = [39.5, 8.5], fire = { x: 34.5, z: 11.6 };
+  const out = (x, z) => Math.hypot((x - hub[0]) / 1.35, z - hub[1]), FIELDS = [14.5, 25.5];        // how far out somewhere is; the fields lie between these two
+  const hollow = { x: 1, z: -6 };              // Glowcap Hollow: the block its mouth is cut into, facing east
+  const mine = { x: 21, z: -27 };               // the boarded mine: the block its door is in, facing south
   const field = [                              // four more ways underground, each a mound with a mouth facing south
-    { dungeon: 2, name: 'Mossback Burrow', x: 54, z: 5, rx: 2.6, rz: 2.3, high: 2.6, glow: '#ffa23a' },
-    { dungeon: 3, name: 'Dusk Depths', x: 69, z: 19, rx: 2.4, rz: 2.4, high: 4.2, glow: '#9a5cff' },
-    { dungeon: 4, name: "Spinner's Deep", x: 58, z: 36, rx: 2.8, rz: 2.2, high: 3.0, glow: '#ff4fa3' },
-    { dungeon: 5, name: 'Sporefall', x: 16, z: 36, rx: 2.8, rz: 2.4, high: 3.4, glow: '#93cf6e' },
+    { dungeon: 2, name: 'Mossback Burrow', x: 60, z: -27, rx: 2.6, rz: 2.3, high: 2.6, glow: '#ffa23a' },
+    { dungeon: 3, name: 'Dusk Depths', x: 88, z: -5, rx: 2.4, rz: 2.4, high: 4.2, glow: '#9a5cff' },
+    { dungeon: 4, name: "Spinner's Deep", x: 80, z: 32, rx: 2.8, rz: 2.2, high: 3.0, glow: '#ff4fa3' },
+    { dungeon: 5, name: 'Sporefall', x: -3, z: 32, rx: 2.8, rz: 2.4, high: 3.4, glow: '#93cf6e' },
   ];
   // A thin winding line of points from one place to another: it swings from side to side and comes back to true at each end.
   const wander = (from, to, seed, sway = 3) => {
@@ -114,15 +137,15 @@ export function buildTown() {
   const through = (points, seed, sway) => { const out = [points[0]]; for (let i = 1; i < points.length; i++) out.push(...wander(points[i - 1], points[i], seed + i * 7, sway)); return out; };
   const mouth = (f) => [[f.x + 0.5, f.z + 5.5], [f.x + 0.5, f.z + 2.6]];        // come up to a mound from the south, then to its door
   const ways = {
-    1: [...through([hub, [31.5, 25.5], [hollow.x + 4.5, hollow.z + 0.5]], 11), [hollow.x + 1.6, hollow.z + 0.5]],
-    2: [...through([hub, [45.5, 24.5], mouth(field[0])[0]], 23), mouth(field[0])[1]],
-    3: [...through([hub, [47.5, 27.5], mouth(field[1])[0]], 31), mouth(field[1])[1]],
-    4: [...through([hub, [44.5, 31.5], mouth(field[2])[0]], 43), mouth(field[2])[1]],
-    5: [...through([hub, [33.5, 32.5], mouth(field[3])[0]], 59), mouth(field[3])[1]],
+    1: [...through([hub, [31.5, 7.5], [17.5, 3.5], [hollow.x + 4.5, hollow.z + 0.5]], 11), [hollow.x + 1.6, hollow.z + 0.5]],
+    2: [...through([hub, [45.5, 6.5], [54.5, -9.5], mouth(field[0])[0]], 23), mouth(field[0])[1]],
+    3: [...through([hub, [47.5, 9.5], [67.5, 7.5], mouth(field[1])[0]], 31), mouth(field[1])[1]],
+    4: [...through([hub, [44.5, 13.5], [62.5, 25.5], mouth(field[2])[0]], 43), mouth(field[2])[1]],
+    5: [...through([hub, [33.5, 14.5], [16.5, 24.5], mouth(field[3])[0]], 59), mouth(field[3])[1]],
   };
-  const roadOut = through([hub, [39.5, 36.5], [39.5, D - 0.6]], 67, 1.6);
-  const others = [roadOut, [...through([[31.5, 25.5], [30.5, 15.5], [mine.x + 0.5, mine.z + 3.5]], 71, 2), [mine.x + 0.5, mine.z + 1.6]], [hub, [38.5, 24.6]], [hub, [36.5, 28.5], [fire.x + 1.1, fire.z - 0.6]]];
-  const pathCells = new Set();
+  const roadOut = through([hub, [39.5, 22.5], [39.5, 36.5], [39.5, Z1 - 0.6]], 67, 1.6);
+  const others = [roadOut, [...through([[31.5, 7.5], [29.5, -5.5], [mine.x + 0.5, mine.z + 3.5]], 71, 2), [mine.x + 0.5, mine.z + 1.6]], [hub, [38.5, 6.6]], [hub, [36.5, 10.5], [fire.x + 1.1, fire.z - 0.6]]];
+  const mounds0 = [[hollow.x, hollow.z], [mine.x, mine.z], ...field.map((f) => [f.x, f.z])], pathCells = new Set();
   const trail = (pts) => {                                 // one block wide, and never joined only at a corner
     for (let i = 0; i + 1 < pts.length; i++) {
       const [x0, z0] = pts[i], [x1, z1] = pts[i + 1], n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) * 3);
@@ -135,35 +158,65 @@ export function buildTown() {
     }
   };
   for (const w of [...Object.values(ways), ...others]) trail(w);
+  // farms in the fields, each in a yard of its own with a path to it
+  const yards = [{ id: 'mill', x: 40.5, z: -12.5, r: 4.4, from: [[45.5, 6.5], [45.5, -3.5]] }, { id: 'barn', x: 67.5, z: -4.5, r: 4.6, from: [[62.5, 8.5]] }, { id: 'hives', x: 25.5, z: 27.5, r: 4.2, from: [[26.5, 19.5]] }];
+  const nearestTo = (x, z) => { let best = null, bd = 1e9; for (const w of Object.values(ways)) for (let i = 1; i < w.length - 1; i++) { const d = Math.hypot(w[i][0] - x, w[i][1] - z); if (d < bd) { bd = d; best = [w, i]; } } return [...best, bd]; };
+  for (const y of yards) { const [w, i] = nearestTo(...y.from[0]); y.way = [...w.slice(0, i + 1), ...through([w[i], ...y.from.slice(1), [y.x + 0.5, y.z + y.r - 1.4]], 83 + y.x, 1).slice(1)]; trail(y.way.slice(i)); }
+  const yardAt = (x, z, pad = 0) => yards.some((y) => Math.hypot(x - y.x, z - y.z) < y.r + pad);
+  // ── the land itself ──
+  const at = (x, z) => (z - Z0) * W + x - X0, isle = new Uint8Array(W * D), rim = new Uint8Array(W * D);
+  for (let z = Z0; z < Z1; z++) for (let x = X0; x < X1; x++) {
+    const u = (x + 0.5 - X0 - W / 2) / (W / 2), v = (z + 0.5 - Z0 - D / 2) / (D / 2), a = Math.atan2(v, u), jag = ((x * 7 + z * 13) % 5 + 5) % 5 < 2 ? 0.014 : 0;
+    isle[at(x, z)] = (Math.abs(x - 39) < 4 && z > 20) || Math.pow(Math.abs(u) ** 3.6 + Math.abs(v) ** 3.6, 1 / 3.6) < 0.97 + 0.02 * Math.sin(a * 5 + 1) + 0.012 * Math.sin(a * 11) - jag ? 1 : 0;
+  }
+  const land = (x, z) => x >= X0 && z >= Z0 && x < X1 && z < Z1 && isle[at(x, z)] === 1;
+  for (let z = Z0; z < Z1; z++) for (let x = X0; x < X1; x++) if (land(x, z)) rim[at(x, z)] = Math.min(x > X0 ? rim[at(x - 1, z)] : 0, z > Z0 ? rim[at(x, z - 1)] : 0, 40) + 1;
+  for (let z = Z1 - 1; z >= Z0; z--) for (let x = X1 - 1; x >= X0; x--) if (land(x, z)) rim[at(x, z)] = Math.min(rim[at(x, z)], (x < X1 - 1 ? rim[at(x + 1, z)] : 0) + 1, (z < Z1 - 1 ? rim[at(x, z + 1)] : 0) + 1);
+  const edge = (x, z) => (land(x, z) ? rim[at(x, z)] - 1 : -1);            // how many blocks in from the edge
+  // places behind the trees, each as far from any trail as it can be near where it is wanted, with a lane through the woods to it
+  const laneCells = new Set(), secrets = [['orchard', -10, 16], ['shrine', 40, -27], ['cove', 92, 15], ['circle', 78, -24], ['meadow', -2, -24]].map(([id, wx, wz], n) => {
+    let best = null, bs = -1e9;
+    if (id === 'cove') { let x = X1; while (!land(x, wz) || !land(x, wz + 1)) x--; best = [x - 4.5, wz + 0.5]; }
+    else for (let dz = -4; dz <= 4; dz++) for (let dx = -5; dx <= 5; dx++) { const x = wx + dx + 0.5, z = wz + dz + 0.5, d = Math.min(nearestTo(x, z)[2], 9), e = Math.min(edge(wx + dx, wz + dz), 8), s = Math.min(d - 6.5, e - 6) * 3 - Math.hypot(dx, dz) * 0.3 - (mounds0.some((m) => Math.hypot(x - m[0], z - m[1]) < 10) ? 40 : 0); if (s > bs) { bs = s; best = [x, z]; } }
+    const [x, z] = best, [w, i] = nearestTo(x, z), lane = through([w[i], [x, z]], 131 + n * 17, 1.4);
+    for (const [cx, cz] of lane) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) laneCells.add(key(Math.floor(cx) + a, Math.floor(cz) + b));
+    return { id, x, z, r: 5.3, lane, way: [...w.slice(0, i + 1), ...lane.slice(1)] };
+  });
+  const secretAt = (x, z, pad = 0) => secrets.some((s) => Math.hypot(x - s.x, z - s.z) < s.r + pad);
   const nearTrail = (x, z, r) => { for (let dz = -Math.ceil(r); dz <= Math.ceil(r); dz++) for (let dx = -Math.ceil(r); dx <= Math.ceil(r); dx++) if (pathCells.has(key(Math.floor(x) + dx, Math.floor(z) + dz)) && Math.hypot(Math.floor(x) + dx + 0.5 - x, Math.floor(z) + dz + 0.5 - z) < r) return true; return false; };
   const inTavern = (x, z, pad = 0) => x >= tavern.x - pad && x < tavern.x + tavern.w + pad && z >= tavern.z - pad && z < tavern.z + tavern.d + pad;
   const mounds = [[hollow.x - 1.5, hollow.z, 4.6], [mine.x + 0.5, mine.z, 3.6], ...field.map((f) => [f.x + 0.5, f.z + 0.5, 4.4])];
   // empty plots for buildings to come, staked out round the clearing wherever no trail runs
-  const plots = [];
+  const plots = [], lots = [];
   for (let a = 0; a < 80 && plots.length < PLOTS.length; a++) {
     const ang = a * 2.4, dist = 7 + (a % 7) * 1.5, x = Math.round(hub[0] + Math.cos(ang) * dist * 1.25 - 1.5), z = Math.round(hub[1] - 2 + Math.sin(ang) * dist - 1.5);
     let ok = !inTavern(x + 1.5, z + 1.5, 3.2) && Math.hypot(x + 1.5 - fire.x, z + 1.5 - fire.z) > 4.5 && !plots.some((p) => Math.abs(p.x - x) < 5 && Math.abs(p.z - z) < 5);
     for (let dz = -1; dz <= 3 && ok; dz++) for (let dx = -1; dx <= 3; dx++) if (pathCells.has(key(x + dx, z + dz))) ok = false;
     if (ok) plots.push({ id: 'plot:' + PLOTS[plots.length], building: PLOTS[plots.length], name: BUILDINGS[PLOTS[plots.length]].name, x, z });
   }
-  const inPlot = (x, z, pad = 0) => plots.some((p) => x >= p.x - pad && x < p.x + 3 + pad && z >= p.z - pad && z < p.z + 3 + pad);
+  for (let a = 0; a < 900 && lots.length < 13; a++) {        // and houses, wherever there is room left between the plots and the fields
+    const ang = a * 2.4 + 0.7, dist = 6.5 + (a % 19) * 0.45, x = Math.round(hub[0] + Math.cos(ang) * dist * 1.35 - 1.5), z = Math.round(hub[1] - 1 + Math.sin(ang) * dist - 1);
+    let ok = !inTavern(x + 1.5, z + 1, 3) && Math.hypot(x + 1.5 - fire.x, z + 1 - fire.z) > 5 && ![...plots, ...lots].some((p) => Math.abs(p.x - x) < 4.4 && Math.abs(p.z - z) < 4);
+    for (let dz = 0; dz <= 2 && ok; dz++) for (let dx = 0; dx <= 3; dx++) if (pathCells.has(key(x + dx, z + dz))) ok = false;
+    if (ok) lots.push({ x, z });
+  }
+  const inPlot = (x, z, pad = 0) => plots.concat(lots).some((p) => x >= p.x - pad && x < p.x + 3 + pad && z >= p.z - pad && z < p.z + 3 + pad);
   // ponds and hills, scattered through the woods clear of everything else (a hill may sit across a trail, which then cuts through it)
   const prand = rng(977), blobs = [];
   const scatter = (count, small, large, off) => {
-    const out = [];
-    for (let tries = 0; tries < 900 && out.length < count; tries++) {
-      const rx = small + prand() * (large - small), rz = rx * (0.7 + prand() * 0.3), x = 7 + prand() * (W - 14), z = 7 + prand() * (D - 14), r = Math.max(rx, rz);
+    const found = [];
+    for (let tries = 0; tries < 2600 && found.length < count; tries++) {
+      const rx = small + prand() * (large - small), rz = rx * (0.7 + prand() * 0.3), x = X0 + 7 + prand() * (W - 14), z = Z0 + 7 + prand() * (D - 14), r = Math.max(rx, rz);
+      if (out(x, z) < FIELDS[1] + 1.5 + r || secretAt(x, z, r + 0.5) || edge(Math.floor(x), Math.floor(z)) < r + 1 || laneCells.has(key(Math.floor(x), Math.floor(z)))) continue;
       if ((off >= 0 && nearTrail(x, z, r + off)) || inTavern(x, z, r + 2.5) || inPlot(x, z, r + 1) || Math.hypot(x - fire.x, z - fire.z) < r + 3.5 || Math.hypot(x - hub[0], z - hub[1]) < r + 3) continue;
       if (mounds.some((m) => Math.hypot(x - m[0], z - m[1]) < r + m[2]) || blobs.some((q) => Math.hypot(x - q.x, z - q.z) < r + Math.max(q.rx, q.rz) + 1.5)) continue;
-      const o = { x, z, rx, rz, high: 1.4 + prand() * 1.5 }; out.push(o); blobs.push(o);
+      const o = { x, z, rx, rz, high: 1.4 + prand() * 1.7 }; found.push(o); blobs.push(o);
     }
-    return out;
+    return found;
   };
-  const ponds = scatter(8, 1.8, 2.9, 1.3), hills = scatter(15, 2.3, 3.8, -1);
+  const ponds = scatter(10, 2.0, 3.4, 1.3), hills = scatter(24, 2.4, 4.4, -1);
   const within = (o, x, z, pad = 0) => ((x - o.x) / (o.rx + pad)) ** 2 + ((z - o.z) / (o.rz + pad)) ** 2 < 1;
   const pondAt = (x, z) => !pathCells.has(key(x, z)) && ponds.some((p) => within(p, x + 0.5, z + 0.5));
-  const edge = (x, z) => Math.min(x, W - 1 - x, z, D - 1 - z);
-  const land = (x, z) => x >= 0 && z >= 0 && x < W && z < D && !(Math.min(x, W - 1 - x) + Math.min(z, D - 1 - z) < 5 + ((x * 7 + z * 13) % 5 < 2 ? 1 : 0) + ((x * 3 + z * 11) % 7 === 0 ? 1 : 0));
   const bump = (o, x, z) => Math.round(o.high * (1 - ((x + 0.5 - o.x) / o.rx) ** 2 - ((z + 0.5 - o.z) / o.rz) ** 2));
   // rock: the mounds the caves are cut into
   const rockAt = (x, z) => {
@@ -180,17 +233,28 @@ export function buildTown() {
     return Math.max(0, c);
   };
   // grass: low hills, cut through wherever a trail crosses them
-  const hillAt = (x, z) => (pathCells.has(key(x, z)) || inTavern(x, z, 1) || inPlot(x, z) || pondAt(x, z) ? 0 : Math.max(0, ...hills.map((o) => bump(o, x, z))));
+  const hillAt = (x, z) => (pathCells.has(key(x, z)) || inTavern(x, z, 1) || inPlot(x, z) || pondAt(x, z) || laneCells.has(key(x, z)) ? 0 : Math.max(0, ...hills.map((o) => bump(o, x, z))));
   const height = (x, z) => Math.max(rockAt(x, z), hillAt(x, z));
+  // the fields: wedges that run outwards from the town, with the rows running out as well, and a grass strip between one and the next
+  const N_FIELDS = CROPS.length, fieldAt = (x, z) => {
+    const d = out(x + 0.5, z + 0.5); if (d < FIELDS[0] || d > FIELDS[1] || pathCells.has(key(x, z)) || laneCells.has(key(x, z)) || nearTrail(x + 0.5, z + 0.5, 1.6) || yardAt(x + 0.5, z + 0.5) || inPlot(x + 0.5, z + 0.5, 1.2)) return null;
+    const a = (Math.atan2((z + 0.5 - hub[1]), (x + 0.5 - hub[0]) / 1.35) / 6.2832 + 1) % 1 * N_FIELDS, n = Math.floor(a), off = a - n; if (Math.min(off, 1 - off) / N_FIELDS * 6.2832 * d < 0.8) return null;
+    const mid = (n + 0.5) / N_FIELDS * 6.2832, along = Math.abs(Math.cos(mid)) * 1.35 > Math.abs(Math.sin(mid)); return { n, crop: CROPS[n], along, row: along ? z : x };
+  };
+  const crops = new Map(); for (let z = Z0; z < Z1; z++) for (let x = X0; x < X1; x++) { const f = fieldAt(x, z); if (f) crops.set(key(x, z), f); }
+  const square = (x, z) => Math.hypot(x + 0.5 - hub[0] + 0.4, (z + 0.5 - hub[1] - 0.8) * 1.15) < 4.6 && !inTavern(x, z);
   const kind = (x, z) => {
     if (inTavern(x, z) || inPlot(x, z)) return 'dirt';
+    if (square(x, z)) return 'rock_top';
+    if (crops.has(key(x, z))) return 'soil' + (crops.get(key(x, z)).crop === 'hay' ? 'hay' : '');
     if (pondAt(x, z) && !rockAt(x, z)) return 'water';
     return pathCells.has(key(x, z)) ? 'dirt' : 'grass';
   };
 
   // ── the ground: an island of tiles, ragged underneath ──
   const used = new Set(), water = [];
-  for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) {
+  const level = (x, z) => [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => land(x + a, z + b) && kind(x + a, z + b) !== 'water');
+  for (let z = Z0; z < Z1; z++) for (let x = X0; x < X1; x++) {
     if (!land(x, z) || used.has(key(x, z))) continue;
     const k = kind(x, z);
     if (k === 'water') { used.add(key(x, z)); B.add('dirt', x + 0.5, -0.95, z + 0.5, 1, 1, 1, { tint: shade(0.6) }); water.push([x, z]); continue; }      // the bed of a pond
@@ -198,19 +262,25 @@ export function buildTown() {
     const free = (qx, qz) => land(qx, qz) && !used.has(key(qx, qz)) && kind(qx, qz) === k && height(qx, qz) === height(x, z);
     if (r < 0.3 && free(x + 1, z)) w = 2; else if (r < 0.6 && free(x, z + 1)) d = 2;
     for (let dz = 0; dz < d; dz++) for (let dx = 0; dx < w; dx++) used.add(key(x + dx, z + dz));
-    const pale = pathCells.has(key(x, z)) && !rockAt(x, z) ? [1.55, 1.42, 1.12] : null, sh = shade();      // trails are of paler, trodden earth, so they show among the trees
-    B.add('dirt', x + w / 2, -0.5, z + d / 2, w, 1, d, { top: rockAt(x, z) ? 'rock' : k, tint: pale ? [sh[0] * pale[0], sh[1] * pale[1], sh[2] * pale[2]] : sh });
+    const pale = k === 'rock_top' ? [1.25, 1.12, 1.05] : k === 'soilhay' ? SOIL.hay : k === 'soil' ? [0.86, 0.66, 0.6] : pathCells.has(key(x, z)) && !rockAt(x, z) ? [1.55, 1.42, 1.12] : null, sh = shade();      // trails are of paler, trodden earth, so they show among the trees
+    B.add('dirt', x + w / 2, -0.5, z + d / 2, w, 1, d, { gap: 0.02, bevel: 0.045, lid: level(x, z) && (w === 1 || level(x + 1, z)) && (d === 1 || level(x, z + 1)), top: rockAt(x, z) ? 'rock' : k.startsWith('soil') ? 'dirt' : k, tint: pale ? [sh[0] * pale[0], sh[1] * pale[1], sh[2] * pale[2]] : sh });
   }
   const doorway = (x, z, y) => (x === hollow.x && z === hollow.z && y < 2) || (x === mine.x && z === mine.z && y < 1) || field.some((f) => x === f.x && z === f.z + 1 && y < 2);
-  for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) {
+  const deep = (x, z) => edge(x, z) > 7;
+  for (let z = Z0; z < Z1; z += 4) for (let x = X0; x < X1; x += 4) {      // under the middle, where nobody can see: just enough that no light comes through the cracks
+    let all = true; for (let b = 0; b < 4; b++) for (let a = 0; a < 4; a++) if (!deep(x + a, z + b)) all = false;
+    if (all) B.add('dirt', x + 2, -1.6, z + 2, 4.1, 0.6, 4.1, { plain: true, tint: [0.4, 0.4, 0.4] });
+    else for (let b = 0; b < 4; b++) for (let a = 0; a < 4; a++) if (deep(x + a, z + b)) B.add('dirt', x + a + 0.5, -1.6, z + b + 0.5, 1.1, 0.6, 1.1, { plain: true, tint: [0.4, 0.4, 0.4] });
+  }
+  for (let z = Z0; z < Z1; z++) for (let x = X0; x < X1; x++) {
     if (!land(x, z)) continue;
     const e = edge(x, z);
     const under = (mat, y, lo) => B.add(mat, x + 0.5, y, z + 0.5, 1, 1, 1, { tint: shade(lo), plain: e > 2 });      // only the rim of the underside is ever seen closely
-    if (e >= 1 || rand() < 0.5) under('dirt', -1.5, 0.7);
-    if (e >= 2 && rand() < 0.75) under('rock', -2.5, 0.7);
-    if (e >= 4 && rand() < 0.5) under('rock', -3.5, 0.6);
-    if (e >= 6 && rand() < 0.4) under('rock', -4.5, 0.6);
-    if (e >= 9 && rand() < 0.35) under('rock', -5.5, 0.55);
+    if (e <= 7 && (e >= 1 || rand() < 0.5)) under('dirt', -1.5, 0.7);
+    if (e <= 7 && e >= 2 && rand() < 0.75) under('rock', -2.5, 0.7);
+    if (e <= 9 && e >= 4 && rand() < 0.5) under('rock', -3.5, 0.6);
+    if (e <= 11 && e >= 6 && rand() < 0.4) under('rock', -4.5, 0.6);
+    if (e <= 14 && e >= 9 && rand() < 0.3) under('rock', -5.5, 0.55);
     // the mounds, except where a cave mouth is cut into them; and the hills, which are earth with grass on top
     const stone = rockAt(x, z), top = height(x, z);
     for (let y = 0; y < top; y++) {
@@ -222,8 +292,8 @@ export function buildTown() {
   // the ponds: still water that catches the light, lily pads, reeds at the rim
   const waterMat = new THREE.MeshStandardMaterial({ color: 0x1f6a96, emissive: 0x0c4a6a, emissiveIntensity: 0.55, roughness: 0.06, metalness: 0.35, transparent: true, opacity: 0.86 });
   const waterGroup = new THREE.Group(); group.add(waterGroup);
+  waterGroup.add(sheetOfWater(water, waterMat));
   for (const [x, z] of water) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(1.02, 1.02), waterMat); m.rotation.x = -Math.PI / 2; m.position.set(x + 0.5, -0.14, z + 0.5); m.receiveShadow = true; waterGroup.add(m);
     if (rand() < 0.22) B.add('#5aa84e', x + 0.2 + rand() * 0.6, -0.11, z + 0.2 + rand() * 0.6, 0.34, 0.04, 0.34, { gap: 0, bevel: 0.02 });
     const rim = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => !pondAt(x + dx, z + dz));
     if (rim && rand() < 0.5) for (let i = 0; i < 2 + Math.floor(rand() * 3); i++) { const rx = x + 0.15 + rand() * 0.7, rz = z + 0.15 + rand() * 0.7, tall = 0.5 + rand() * 0.6; B.add('#6f9a44', rx, tall / 2 - 0.2, rz, 0.05, tall, 0.05, { gap: 0, bevel: 0.01 }); if (rand() < 0.5) B.add('#8a5c38', rx, tall - 0.14, rz, 0.09, 0.2, 0.09, { gap: 0, bevel: 0.02 }); }
@@ -261,14 +331,14 @@ export function buildTown() {
   const spinner = field[2];
   for (let i = 0; i < 5; i++) B.add('#e8e6f2', spinner.x + 0.5 + (i - 2) * 0.22, 1.0 + (i % 2) * 0.3, spinner.z + 2.06, 0.04, 1.9, 0.02, { gap: 0, bevel: 0 });       // webs across the mouth of Spinner's Deep
   const signpost = (x, z) => { B.add(wood2, x, 0.5, z, 0.12, 1.0, 0.12, o); B.add('planks', x, 0.95, z + 0.02, 0.9, 0.5, 0.08, { gap: 0, bevel: 0.02 }); };
-  signpost(hx + 2.3, hz + 2.0); signpost(mx - 0.8, mz + 1.6); signpost(roadOut[roadOut.length - 1][0] + 1.3, D - 2.2);
+  signpost(hx + 2.3, hz + 2.0); signpost(mx - 0.8, mz + 1.6); signpost(roadOut[roadOut.length - 1][0] + 1.3, Z1 - 2.2);
   for (const f of field) signpost(f.x + 1.7, f.z + 2.6);
   // notice board by the door, logs round the fire, lamp posts where trails part
   B.add(wood2, tx + 4.1, 0.6, tz + 5.55, 0.12, 1.2, 0.12, o); B.add(wood2, tx + 5.3, 0.6, tz + 5.55, 0.12, 1.2, 0.12, o); B.add('planks', tx + 4.7, 0.95, tz + 5.57, 1.3, 0.8, 0.08, { gap: 0, bevel: 0.02 });
   B.add('#f1e8cf', tx + 4.45, 1.02, tz + 5.63, 0.3, 0.38, 0.02, o); B.add('#e8dcba', tx + 4.95, 0.9, tz + 5.63, 0.28, 0.34, 0.02, o);
   for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; B.add('rock', fire.x + Math.cos(a) * 0.5, 0.1, fire.z + Math.sin(a) * 0.5, 0.26, 0.2, 0.26, { bevel: 0.04, tint: shade(0.8) }); }
   B.add('bark', fire.x - 1.3, 0.2, fire.z + 0.3, 0.4, 0.4, 1.3, { bevel: 0.08 }); B.add('bark', fire.x + 0.5, 0.2, fire.z + 1.4, 1.3, 0.4, 0.4, { bevel: 0.08 }); B.add('bark', fire.x + 1.4, 0.2, fire.z - 0.4, 0.4, 0.4, 1.2, { bevel: 0.08 });
-  const posts = [[hub[0] + 1.2, hub[1] - 0.9], ...Object.values(ways).flatMap((w) => [w[Math.floor(w.length * 0.36)], w[Math.floor(w.length * 0.7)]]).map(([px0, pz0]) => [px0 + 0.9, pz0 + 0.7])];      // a lamp post by the door, and two along each trail
+  const posts = [[hub[0] + 1.2, hub[1] - 0.9], ...Object.values(ways).flatMap((w) => [w[Math.floor(w.length * 0.2)], w[Math.floor(w.length * 0.45)], w[Math.floor(w.length * 0.75)]]).map(([px0, pz0]) => [px0 + 0.9, pz0 + 0.7])];      // a lamp post by the door, and three along each trail
   for (const [lx, lz] of posts) { B.add(wood2, lx, 1.2, lz, 0.14, 2.4, 0.14, o); B.add(wood2, lx + 0.25, 2.3, lz, 0.6, 0.1, 0.1, o); B.add('#ffd27a', lx + 0.5, 2.05, lz, 0.26, 0.34, 0.26, { gap: 0, bevel: 0.04 }); }
   B.add('#ffd27a', tx + 1.72, 1.72, tz + 5.62, 0.22, 0.3, 0.22, { gap: 0, bevel: 0.04 });
   // the pot by the tavern door, where everything the adventurers bring home ends up
@@ -277,34 +347,50 @@ export function buildTown() {
   for (const [dx, dz] of [[-0.3, -0.3], [0.3, -0.3], [0, 0.34]]) B.add('#2c2733', pot.x + dx, 0.07, pot.z + dz, 0.16, 0.14, 0.16, { gap: 0, bevel: 0.03 });
   // small lanterns on stones along every trail, so each one shows as a winding string of lights
   const lanterns = [];
-  for (const w of Object.values(ways)) for (let i = 2; i < w.length - 1; i += 2) { const [px0, pz0] = w[i], side = i % 4 ? 0.8 : -0.8, lx = px0 + side, lz = pz0 + side * 0.6; if (pathCells.has(key(Math.floor(lx), Math.floor(lz)))) continue; B.add('rock', lx, 0.14, lz, 0.3, 0.28, 0.3, { bevel: 0.05, tint: shade(0.8) }); B.add('#ffd27a', lx, 0.37, lz, 0.16, 0.18, 0.16, { gap: 0, bevel: 0.03 }); lanterns.push([lx, lz]); }
+  for (const w of [...Object.values(ways), ...yards.map((y) => y.way.slice(-5))]) for (let i = 2; i < w.length - 1; i += 2) { const [px0, pz0] = w[i], side = i % 4 ? 0.8 : -0.8, lx = px0 + side, lz = pz0 + side * 0.6; if (pathCells.has(key(Math.floor(lx), Math.floor(lz)))) continue; B.add('rock', lx, 0.14, lz, 0.3, 0.28, 0.3, { bevel: 0.05, tint: shade(0.8) }); B.add('#ffd27a', lx, 0.37, lz, 0.16, 0.18, 0.16, { gap: 0, bevel: 0.03 }); lanterns.push([lx, lz]); }
 
   // ── the woods: broad trees and dark pines everywhere but the trails, the clearing and the water ──
+  const walls = (P, x, z, w, d, high, mat, tint) => { for (let i = 0; i < w; i++) for (let k = 0; k < d; k++) { if (i > 0 && i < w - 1 && k > 0 && k < d - 1) continue; for (let y = 0; y < high; y++) P.add(mat, x + i + 0.5, y + 0.5, z + k + 0.5, 1, 1, 1, { tint: tint || shade(0.86) }); } };
+  const roof = (P, x, z, w, d, y, tint) => { for (let k = 0; k < 3; k++) P.add('shingles', x + w / 2, y + 0.22 + k * 0.42, z + d / 2, w + 0.7, 0.42, d + 0.8 - k * 1.1, { tint, gap: 0.01 }); };
+  // houses, farms and everything growing in the fields
+  const bake = (...a) => B.glow(...a);
+  lots.forEach((p, i) => cottage(B, rand, p.x, p.z, i, bake));
+  { let spot = [hub[0] + 3.4, hub[1] + 3.6]; for (const s of [[3.4, 3.6], [-3.2, -1.2], [2.6, 4.2], [0.4, 4.6], [-1.4, 4.4]]) if (!pathCells.has(key(Math.floor(hub[0] + s[0]), Math.floor(hub[1] + s[1]))) && Math.hypot(hub[0] + s[0] - fire.x, hub[1] + s[1] - fire.z) > 2.6) { spot = [hub[0] + s[0], hub[1] + s[1]]; break; } well(B, ...spot); }
+  const yard = Object.fromEntries(yards.map((y) => [y.id, y]));
+  windmill(B, rand, yard.mill.x, yard.mill.z, bake); barn(B, rand, yard.barn.x, yard.barn.z, bake); hives(B, rand, yard.hives.x, yard.hives.z, bake);
+  const guards = new Set();
+  for (const [k, f] of crops) { const [x, z] = k.split(',').map(Number); if ((f.crop === 'cabbage' || f.crop === 'pumpkin') && !guards.has(f.n) && Math.abs(out(x, z) - 20) < 1 && f.row % 2) { guards.add(f.n); scarecrow(B, x + 0.5, z + 0.5); } else plant(B, rand, f.crop, x, z, f.row, f.along); }
+  for (let z = Z0; z < Z1; z++) for (let x = X0; x < X1; x++) {           // a low hedge round the outside of them all, open where a trail goes through
+    const d = out(x + 0.5, z + 0.5); if (d < FIELDS[1] + 0.2 || d > FIELDS[1] + 1.25 || nearTrail(x + 0.5, z + 0.5, 1.5) || laneCells.has(key(x, z)) || height(x, z)) continue;
+    B.add('leaves', x + 0.5, 0.3, z + 0.5, 1.02, 0.6, 1.02, { bevel: 0.12, tint: shade(0.75) });
+  }
+
+  // the woods proper
   const groundAt = (x, z) => height(Math.floor(x), Math.floor(z));
-  const tree = (x, z, s) => {
+  const tree = (x, z, s, P = B) => {
     const lean = shade(0.8), y = groundAt(x, z);
-    B.add('bark', x, y + 0.6 * s, z, 0.36 * s, 1.2 * s, 0.36 * s, { bevel: 0.06 });
-    B.add('leaves', x, y + 1.55 * s, z, 1.9 * s, 0.9 * s, 1.9 * s, { bevel: 0.14, tint: lean });
-    B.add('leaves', x + 0.1 * s, y + 2.3 * s, z - 0.05 * s, 1.4 * s, 0.8 * s, 1.4 * s, { bevel: 0.14, tint: lean });
-    B.add('leaves', x, y + 2.95 * s, z, 0.8 * s, 0.6 * s, 0.8 * s, { bevel: 0.12, tint: lean });
+    P.add('bark', x, y + 0.6 * s, z, 0.36 * s, 1.2 * s, 0.36 * s, { bevel: 0.06 });
+    P.add('leaves', x, y + 1.55 * s, z, 1.9 * s, 0.9 * s, 1.9 * s, { bevel: 0.14, tint: lean });
+    P.add('leaves', x + 0.1 * s, y + 2.3 * s, z - 0.05 * s, 1.4 * s, 0.8 * s, 1.4 * s, { bevel: 0.14, tint: lean });
+    P.add('leaves', x, y + 2.95 * s, z, 0.8 * s, 0.6 * s, 0.8 * s, { bevel: 0.12, tint: lean });
   };
-  const pine = (x, z, s) => {
+  const pine = (x, z, s, P = B) => {
     const k = 0.5 + rand() * 0.14, dark = [k * 0.72, k, k * 0.95], y = groundAt(x, z);
-    B.add('bark', x, y + 0.5 * s, z, 0.28 * s, 1.0 * s, 0.28 * s, { bevel: 0.05 });
-    for (let i = 0; i < 4; i++) B.add('leaves', x, y + (1.1 + i * 0.62) * s, z, (1.5 - i * 0.34) * s, 0.66 * s, (1.5 - i * 0.34) * s, { bevel: 0.12, tint: dark });
+    P.add('bark', x, y + 0.5 * s, z, 0.28 * s, 1.0 * s, 0.28 * s, { bevel: 0.05 });
+    for (let i = 0; i < 4; i++) P.add('leaves', x, y + (1.1 + i * 0.62) * s, z, (1.5 - i * 0.34) * s, 0.66 * s, (1.5 - i * 0.34) * s, { bevel: 0.12, tint: dark });
   };
-  const roomFor = (x, z, r) => land(Math.floor(x), Math.floor(z)) && edge(Math.floor(x), Math.floor(z)) >= 1 && !nearTrail(x, z, r) && !inTavern(x, z, 1.4) && !inPlot(x, z, 0.6) && !rockAt(Math.floor(x), Math.floor(z))
+  const roomFor = (x, z, r) => land(Math.floor(x), Math.floor(z)) && edge(Math.floor(x), Math.floor(z)) >= 1 && !nearTrail(x, z, r) && !inTavern(x, z, 1.4) && !inPlot(x, z, 0.6) && !yardAt(x, z, 0.4) && !secretAt(x, z, 0.9) && !laneCells.has(key(Math.floor(x), Math.floor(z))) && (out(x, z) < FIELDS[0] - 1 || out(x, z) > FIELDS[1] + 1.6) && !rockAt(Math.floor(x), Math.floor(z))
     && !ponds.some((p) => within(p, x, z, 0.5)) && Math.hypot(x - fire.x, z - fire.z) > 3.4 && Math.hypot(x - hub[0], z - hub[1]) > 2.6
     && !field.some((f) => Math.abs(x - f.x - 0.5) < 1.6 && z > f.z + 1 && z < f.z + 5) && !(Math.abs(z - hollow.z - 0.5) < 1.8 && x > hollow.x && x < hollow.x + 4);
   const trunks = [];
-  for (let tries = 0; tries < 9000 && trunks.length < 300; tries++) {
-    const x = 1.5 + rand() * (W - 3), z = 1.5 + rand() * (D - 3), s = 0.7 + rand() * 0.6;
+  for (let tries = 0; tries < 26000 && trunks.length < 620; tries++) {
+    const x = X0 + 1.5 + rand() * (W - 3), z = Z0 + 1.5 + rand() * (D - 3), s = 0.7 + rand() * 0.6;
     if (!roomFor(x, z, 2.1) || trunks.some((q) => Math.hypot(q[0] - x, q[1] - z) < 1.55)) continue;
-    if (Math.hypot(x - hub[0], z - hub[1]) < 7 && rand() < 0.6) continue;              // the clearing round the tavern stays open
+    if (out(x, z) < FIELDS[0] && rand() < 0.8) continue;              // only a few among the houses
     trunks.push([x, z]); if (rand() < 0.38) pine(x, z, s); else tree(x, z, s);
   }
-  for (let tries = 0, made = 0; tries < 1500 && made < 90; tries++) {                   // bushes, thickest along the trails
-    const x = 1.5 + rand() * (W - 3), z = 1.5 + rand() * (D - 3);
+  for (let tries = 0, made = 0; tries < 5000 && made < 150; tries++) {                   // bushes, thickest along the trails
+    const x = X0 + 1.5 + rand() * (W - 3), z = Z0 + 1.5 + rand() * (D - 3);
     if (!roomFor(x, z, 0.8) || !nearTrail(x, z, 2.2) || trunks.some((q) => Math.hypot(q[0] - x, q[1] - z) < 1.1)) continue;
     B.add('leaves', x, groundAt(x, z) + 0.3, z, 0.8, 0.6, 0.8, { bevel: 0.14, tint: shade(0.8) }); made++;
   }
@@ -319,9 +405,10 @@ export function buildTown() {
   for (const [dx, dz, c, s] of [[1.7, -0.8, TEAL, 1], [2.1, -0.4, VIOLET, 0.7], [1.8, 1.8, VIOLET, 1.1], [2.4, 1.4, TEAL, 0.6], [3.1, -0.9, TEAL, 0.5]]) mushroom(hx + dx, hz + dz, c, s);
   // patches of glowing mushrooms beside the trails, each one a small coloured lamp
   const patches = [];
-  for (let tries = 0; tries < 2000 && patches.length < 34; tries++) {
-    const x = 2 + rand() * (W - 4), z = 2 + rand() * (D - 4);
+  for (let tries = 0; tries < 6000 && patches.length < 48; tries++) {
+    const x = X0 + 2 + rand() * (W - 4), z = Z0 + 2 + rand() * (D - 4);
     if (!roomFor(x, z, 0.9) || !nearTrail(x, z, 2.0) || patches.some((q) => Math.hypot(q[0] - x, q[1] - z) < 5)) continue;
+    if (out(x, z) < FIELDS[0] && rand() < 0.75) continue;                       // the houses have light enough of their own
     patches.push([x, z, [TEAL, VIOLET, PINK, CYAN][patches.length % 4]]);
   }
   const sporefall = field[3], gallery = field[1];
@@ -341,10 +428,10 @@ export function buildTown() {
 
   // ── light: a low sun, a cool sky, and small warm and cold lamps ──
   const sun = new THREE.DirectionalLight(0xffb27a, 3.0);
-  sun.position.set(W / 2 - 16, 22, D / 2 + 23); sun.target.position.set(W / 2, 0, D / 2);
+  const MX = X0 + W / 2, MZ = Z0 + D / 2; sun.position.set(MX - 24, 33, MZ + 34.5); sun.target.position.set(MX, 0, MZ);
   sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0015; sun.shadow.normalBias = 0.05;
   sun.shadow.autoUpdate = false; sun.shadow.needsUpdate = true;      // nothing that casts a shadow here moves: draw the shadows once
-  Object.assign(sun.shadow.camera, { left: -56, right: 56, top: 42, bottom: -42, near: 1, far: 130 });
+  Object.assign(sun.shadow.camera, { left: -72, right: 72, top: 50, bottom: -50, near: 1, far: 170 });
   group.add(sun, sun.target, new THREE.HemisphereLight(0x9aa6ff, 0x4a3668, 1.5));
   // Only the fire is a live light (it flickers). Every other lamp is stored in the bricks.
   const lamp = (hex, x, y, z, power, reach) => B.glow(hex, x, y, z, power, reach);
@@ -355,7 +442,7 @@ export function buildTown() {
   const fireLight = live(0xff9a40, fire.x, 0.9, fire.z, 14, 10);
   // the mushroom patches, crystals, lamp posts and ponds light the ground around them
   const haloTex = softTex('fx/halo.png');
-  const halo = (hex, x, y, z, size, strength = 0.055) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, color: hex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: strength })); s.position.set(x, y, z); s.scale.setScalar(size); group.add(s); };
+  const halos = [], halo = (hex, x, y, z, size, strength = 0.055) => { const c = new THREE.Color(hex); halos.push([x, y, z, size, c.r * strength, c.g * strength, c.b * strength]); };      // gathered up and drawn all at once
   for (const [x, z, c] of patches) halo(c, x, 0.6, z, 3.2);
   for (const [x, z, c] of patches) lamp(c, x, 0.7, z, 7, 6.5);
   for (const [lx, lz] of posts.slice(1)) { halo(0xffb060, lx + 0.5, 2.0, lz, 3.4, 0.07); lamp(0xffc070, lx + 0.5, 2.0, lz + 0.3, 6, 7); }
@@ -364,14 +451,14 @@ export function buildTown() {
   for (const p of ponds) lamp(0x49c8ff, p.x, 0.8, p.z, 7, 7);
   lamp(0x49c8ff, hx - 1.6, 4.4, hz, 9, 8); halo(0x49c8ff, hx - 1.6, 4.0, hz, 4); halo(0x2dffc8, hx + 1.6, 1.0, hz + 0.5, 4.5); halo(0xffb060, tx + 3, 1.4, tz + T.d + 0.8, 6); halo(0xff9a40, fire.x, 0.8, fire.z, 4);
   // broad washes of colour from beyond the edges, as the dungeons have
-  lamp(0x7a5cff, -4, 9, D / 2, 150, 60); lamp(0xff4f9a, W + 4, 9, D / 2 - 4, 140, 60); lamp(0x22e0c8, W * 0.3, 8, D + 6, 120, 56); lamp(0x49a8ff, W * 0.72, 8, D + 6, 110, 56);
+  lamp(0x7a5cff, X0 - 4, 11, MZ, 190, 76); lamp(0xff4f9a, X1 + 4, 11, MZ - 4, 180, 76); lamp(0x22e0c8, X0 + W * 0.25, 10, Z1 + 6, 150, 64); lamp(0x49a8ff, X0 + W * 0.76, 10, Z1 + 6, 140, 64);
+  for (const s of secrets) lamp({ orchard: 0xffb060, shrine: 0x3af0e0, cove: 0xffb060, circle: 0x7ce8ff, meadow: 0xff9ac0 }[s.id], s.x, 1.6, s.z + 0.5, 11, 8);
   for (const f of field) { lamp(f.glow, f.x + 0.5, 0.9, f.z + 2.5, 11, 7); halo(f.glow, f.x + 0.5, 1.0, f.z + 2.4, 3.6); }
   B.build(group, glow);
+  const mill = new THREE.Group(), M = new Bricks(rand); M.glows = B.glows; M.near = B.near; M.far = B.far; sails(M); M.build(mill, glow); mill.position.set(yard.mill.x, SAILS.y, yard.mill.z + SAILS.dz); for (const m of mill.children) m.castShadow = false; group.add(mill);
   // ── the plots: staked out and empty, or with their building standing ──
   const FORGE = '#ff9a40', GLASS = '#9fe8d8', flat = { gap: 0, bevel: 0.02 };
   glow[FORGE] = { emissive: new THREE.Color(0xff7a20), emissiveIntensity: 2.6 }; glow[GLASS] = { emissive: new THREE.Color(0x2dffc8), emissiveIntensity: 0.5 };
-  const walls = (P, x, z, w, d, high, mat, tint) => { for (let i = 0; i < w; i++) for (let k = 0; k < d; k++) { if (i > 0 && i < w - 1 && k > 0 && k < d - 1) continue; for (let y = 0; y < high; y++) P.add(mat, x + i + 0.5, y + 0.5, z + k + 0.5, 1, 1, 1, { tint: tint || shade(0.86) }); } };
-  const roof = (P, x, z, w, d, y, tint) => { for (let k = 0; k < 3; k++) P.add('shingles', x + w / 2, y + 0.22 + k * 0.42, z + d / 2, w + 0.7, 0.42, d + 0.8 - k * 1.1, { tint, gap: 0.01 }); };
   const MODELS = {
     // a stone forge with a glowing mouth, a chimney, an anvil outside
     smith(P, x, z) { walls(P, x, z, 3, 2, 2, 'rock'); roof(P, x, z, 3, 2, 2, [0.55, 0.55, 0.66]); P.add('rock', x + 2.5, 3.4, z + 0.6, 0.7, 1.6, 0.7, { tint: shade(0.7) });
@@ -413,6 +500,16 @@ export function buildTown() {
     S.build(staked, glow); H.build(built, glow); built.visible = false; group.add(staked, built);
     return { building: p.building, staked, built };
   });
+  // ── the hidden places: a thicket over each until somebody looks behind it ──
+  const secretViews = secrets.map((s) => {
+    const cover = new THREE.Group(), open = new THREE.Group(), K = new Bricks(rand), H = new Bricks(rand), glowing = (hex, k = 1.1) => { glow[hex] = { emissive: new THREE.Color(hex), emissiveIntensity: k }; return hex; }, parts = {};
+    for (const P of [K, H]) { P.glows = B.glows; P.near = B.near; P.far = B.far; }
+    for (let i = 0; i < 46; i++) { const a = i * 2.4, r = 0.4 + Math.sqrt(i / 46) * s.r, x = s.x + Math.cos(a) * r, z = s.z + Math.sin(a) * r; if (!land(Math.floor(x), Math.floor(z))) continue; if (i % 4 === 3) K.add('leaves', x, 0.4, z, 1.2, 0.8, 1.2, { bevel: 0.14, tint: shade(0.75) }); else if ((i + s.id.length) % 3) pine(x, z, 0.8 + rand() * 0.4, K); else tree(x, z, 0.8 + rand() * 0.4, K); }
+    s.lane.slice(1, -1).forEach(([x, z], i) => { if (Math.hypot(x - s.x, z - s.z) > 2.6) for (const k of [0, 0.5]) { const n = s.lane[i + 2] || [s.x, s.z]; H.add('rock', x + (n[0] - x) * k, 0.03, z + (n[1] - z) * k, 0.6, 0.1, 0.5, { bevel: 0.04, tint: [1.2, 1.12, 1.05] }); } });
+    HIDDEN[s.id](H, rand, s.x, s.z, glowing); K.build(cover, glow); H.build(open, glow); open.visible = false; group.add(cover, open);
+    if (s.id === 'circle') [1, 4, 7].forEach((i, n) => { const g = new THREE.Group(), P = new Bricks(rand); P.glows = B.glows; P.near = B.near; P.far = B.far; HIDDEN.stone(P, rand, s.x, s.z, i, '#7ce8ff'); P.build(g, glow); g.visible = false; open.add(g); parts['stone' + (n + 1)] = g; });
+    return { id: s.id, cover, open, parts };
+  });
   let hillLand = null; const lightHere = (...a) => B.lightAt(...a);
   // sprites take the same stored light, softened as the lantern's is in the dungeons
   const spriteLight = (x, y, z, out) => { (hillLand && z > hillLand.edge ? hillLand.lightAt : lightHere)(x, y, z, 0, 0, 1, out, true); const k = 0.7 / (1 + 0.3 * Math.max(out[0], out[1], out[2])); out[0] *= k; out[1] *= k; out[2] *= k; return out; };
@@ -424,14 +521,14 @@ export function buildTown() {
   halo(0xffcb52, pot.x, 1.0, pot.z, 2.4, 0.07);
   // walks an adventurer might take when left to themselves: each a line of points out from the clearing
   const nearestOn = (way, x, z) => way.reduce((best, p, i) => (Math.hypot(p[0] - x, p[1] - z) < Math.hypot(way[best][0] - x, way[best][1] - z) ? i : best), 0);
-  const strolls = { road: roadOut.slice(0, -1), mine: [hub, ...others[1].slice(0, -1)] };
+  const strolls = { road: roadOut.slice(0, -1), mine: [hub, ...others[1].slice(0, -1)], ...Object.fromEntries(yards.map((y) => [y.id, y.way])), ...Object.fromEntries(secrets.map((s) => [s.id, s.way.slice(0, -1).concat([[s.x - 1.2, s.z + 2.4]])])) };
   for (const [n, w] of Object.entries(ways)) strolls['trail' + n] = w.slice(0, Math.floor(w.length * 0.68));
   { let best = null; for (const p of ponds) for (const w of Object.values(ways)) { const i = nearestOn(w, p.x, p.z), d = Math.hypot(w[i][0] - p.x, w[i][1] - p.z); if (!best || d < best.d) best = { d, w, i, p }; }
     if (best) { const k = (best.p.rx + 0.9) / Math.max(0.01, best.d); strolls.pond = [...best.w.slice(0, best.i + 1), [best.p.x + (best.w[best.i][0] - best.p.x) * k, best.p.z + (best.w[best.i][1] - best.p.z) * k]]; } }
 
   // fireflies
-  const N = 260, pos = new Float32Array(N * 3), seed = new Float32Array(N * 3);
-  for (let i = 0; i < N; i++) { pos.set([rand() * W, 0.3 + rand() * 2.6, rand() * D], i * 3); seed.set([rand(), 0.5 + rand(), 0.07 + rand() * 0.08], i * 3); }
+  const N = 420, pos = new Float32Array(N * 3), seed = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) { pos.set([X0 + rand() * W, 0.3 + rand() * 2.6, Z0 + rand() * D], i * 3); seed.set([rand(), 0.5 + rand(), 0.07 + rand() * 0.08], i * 3); }
   const flyGeo = new THREE.BufferGeometry();
   flyGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); flyGeo.setAttribute('seed', new THREE.BufferAttribute(seed, 3));
   const flies = new THREE.ShaderMaterial({
@@ -444,34 +541,40 @@ export function buildTown() {
   const points = new THREE.Points(flyGeo, flies); points.frustumCulled = false; group.add(points);
 
   // ── area two, over the bridge at the end of the road ──
-  hillLand = buildHills({ Bricks, through, road: roadOut, group, halo, flies }); strolls.bridge = hillLand.stroll;
+  hillLand = buildHills({ Bricks, through, road: roadOut, group, halo, flies, sheetOfWater }); strolls.bridge = hillLand.stroll; for (const s of hillLand.secrets) strolls[s.id] = s.way;
+  group.add(manyHalos(halos, haloTex));
   // The sun's shadows reach over one island at a time: whichever is being looked at.
   let shadowed = 1; const sunAt = sun.position.clone(), aimAt = sun.target.position.clone();
-  const lookAt = (z) => { const area = z > hillLand.edge ? 2 : 1; if (area !== shadowed) { shadowed = area; const off = area === 2 ? hillLand.centre.z - 2 - D / 2 : 0; sun.position.set(sunAt.x, sunAt.y, sunAt.z + off); sun.target.position.set(aimAt.x, 0, aimAt.z + off); sun.shadow.needsUpdate = true; } return area; };
+  const lookAt = (z) => { const area = z > hillLand.edge ? 2 : 1; if (area !== shadowed) { shadowed = area; const off = area === 2 ? hillLand.centre.z - 2 - MZ : 0; sun.position.set(sunAt.x, sunAt.y, sunAt.z + off); sun.target.position.set(aimAt.x, 0, aimAt.z + off); sun.shadow.needsUpdate = true; } return area; };
 
   return {
-    group, size: { w: W, d: D }, view: 56, centre: new THREE.Vector3(W / 2 + 1.5, 0, D / 2 + 2), home: new THREE.Vector3(hub[0], 0, hub[1] - 1), chimney: new THREE.Vector3(tx + 4.6, 5.7, tz + 1.5),
+    group, size: { w: W, d: D }, bounds: { x0: X0, x1: X1, z0: Z0 }, view: 56, centre: new THREE.Vector3(hub[0] + 1, 0, hub[1] + 1.5), home: new THREE.Vector3(hub[0], 0, hub[1] - 1), chimney: new THREE.Vector3(tx + 4.6, 5.7, tz + 1.5),
     // things the player can point at
     sites: [
       { id: 'tavern', name: 'The tavern', at: new THREE.Vector3(tx + 3, 2.2, tz + 3.2), reach: 3.4 },
       { id: 'cave', name: 'Glowcap Hollow', at: new THREE.Vector3(hx + 1.4, 1.4, hz + 0.5), reach: 2.2, level: 1, dungeon: 1 },
       { id: 'boarded', name: 'Boarded-up mine', at: new THREE.Vector3(mx + 0.5, 1.0, mz + 1.2), reach: 1.8 },
       { id: 'pot', name: 'Gold pot', at: new THREE.Vector3(pot.x, 0.9, pot.z), reach: 0.9 },
-      { id: 'road', name: 'The road out', area: 1, at: new THREE.Vector3(roadOut[roadOut.length - 1][0], 0.6, D - 1.6), reach: 1.7 },
+      { id: 'road', name: 'The road out', area: 1, at: new THREE.Vector3(roadOut[roadOut.length - 1][0], 0.6, Z1 - 1.6), reach: 1.7 },
       ...field.map((f) => ({ id: 'cave' + f.dungeon, name: f.name, at: new THREE.Vector3(f.x + 0.5, 1.4, f.z + 2.2), reach: 2.0, level: 1, dungeon: f.dungeon })),
       ...plots.map((p) => ({ id: p.id, name: p.name, at: new THREE.Vector3(p.x + 1.5, 0.5, p.z + 1.5), reach: 1.9, plot: true, building: p.building })),
+      ...secrets.map((s) => ({ id: 'secret:' + s.id, secret: s.id, area: 1, at: new THREE.Vector3(s.x, 1.2, s.z), reach: 4.2 })),
       ...hillLand.sites,
     ],
     // where adventurers stand about, the way to each dungeon's mouth by dungeon number, and the way in from the road
     spots: [[fire.x - 1.1, fire.z - 0.9], [fire.x + 1.2, fire.z - 1.0], [fire.x - 0.9, fire.z + 1.2], [fire.x + 1.4, fire.z + 0.8], [hub[0] + 0.3, hub[1] - 1.2]],
     hills: hillLand, lookAt,
+    // where the people with something to ask stand
+    folk: { jory: [tx + T.w + 1.5, tz + T.d + 1.4], agnes: [yard.mill.x + 1.6, yard.mill.z + 2.0], dill: [yard.barn.x + 1.2, yard.barn.z + 2.6], hettie: [yard.hives.x + 1.0, yard.hives.z + 1.6],
+      ...Object.fromEntries(secrets.map((s) => [{ orchard: 'orla', shrine: 'moss', cove: 'nan', circle: 'ivo' }[s.id], [s.x + (s.id === 'cove' ? 0.2 : 2.5), s.z + (s.id === 'cove' ? 1.2 : 2.6)]]).filter(([k]) => k)), ...hillLand.folk },
+    setFound(found = [], done = {}) { let changed = false; for (const v of [...secretViews, ...hillLand.secrets]) { const open = found.includes(v.id); if (v.open.visible !== open) { v.open.visible = open; v.cover.visible = !open; changed = true; } for (const [q, g] of Object.entries(v.parts || {})) if (g.visible !== !!done[q]) { g.visible = !!done[q]; changed = true; } } if (changed) sun.shadow.needsUpdate = true; },
     wayToCave: ways[1], ways: { ...ways, ...hillLand.ways }, roadIn: roadOut.slice().reverse(), spriteLight, strolls, hub, door: [tx + 2.5, tz + T.d + 0.6],
     pot: new THREE.Vector3(pot.x, 1.0, pot.z), setGold(n) { const high = 0.04 + 0.5 * Math.min(1, n / 800); heap.scale.y = high; heap.position.y = 0.8 + high / 2; },
     // where someone stands when they are at a building, and which buildings are standing
     places: Object.fromEntries(plots.map((p) => [p.building, [p.x + 1.5 + (p.building === 'park' || p.building === 'green' ? 0 : 0), p.building === 'park' || p.building === 'green' ? p.z + 1.9 : p.z + 3.5]])),
     setBuilt(built = {}) { let changed = false; for (const v of plotViews) { const up = !!built[v.building]; if (v.built.visible !== up) { v.built.visible = up; v.staked.visible = !up; changed = true; } } if (changed) sun.shadow.needsUpdate = true; },
     update(t, dt, viewHeightPx, fovDeg) {
-      flame.update(dt);
+      flame.update(dt); mill.rotation.z = -t * 0.35;
       fireLight.intensity = 11 * (1 + 0.08 * Math.sin(t * 12.1) + 0.06 * Math.sin(t * 19.3 + 1) + 0.05 * Math.sin(t * 5.3));
       waterGroup.position.y = Math.sin(t * 0.7) * 0.015;
       flies.uniforms.uTime.value = t; flies.uniforms.uScale.value = viewHeightPx / (2 * Math.tan(THREE.MathUtils.degToRad(fovDeg) / 2));

@@ -24,17 +24,18 @@ const cycle = (list, n, from = 0) => Array.from({ length: n }, (_, i) => list[(f
 // home; at the second they should get through. tough: how much hardier the creatures here are
 // than the plain kind. Both are set from tools/calibrate.mjs, not by guesswork.
 // walk: seconds on the trail between the dungeon's mouth and the gold pot in town
+// dangers: what hurts there besides teeth and claws, for choosing cloaks and boots (HARM_NAMES in src/sim/gear.js)
 // area: 1 is the island the town stands on, 2 the Painted Hills, over the bridge at the end of the road
 export const AREAS = { 1: 'Around the town', 2: 'The Painted Hills' };
 export const DUNGEONS = {
   1: {
-    id: 1, level: 1, name: 'Glowcap Hollow', walk: 26, par: 75, clearXp: 0, power: [5, 7], tough: 1.9, theme: 'glowcap',
+    id: 1, level: 1, name: 'Glowcap Hollow', walk: 29, par: 75, clearXp: 0, power: [5, 7], tough: 1.9, theme: 'glowcap',
     blurb: 'A cave mouth that breathes cool, damp air. Pale lights drift somewhere inside.',
     build: level1,
   },
   // Long, low and level: a tunnel worn smooth by shells. In from the right, and from the middle.
   2: {
-    id: 2, level: 1, name: 'Mossback Burrow', walk: 21, par: 125, clearXp: 3, power: [6, 8], tough: 1.75, theme: 'burrow',
+    id: 2, level: 1, name: 'Mossback Burrow', walk: 26, par: 125, clearXp: 3, power: [6, 8], tough: 1.75, theme: 'burrow',
     blurb: 'A low tunnel scraped smooth by something with a hard shell. The moss is worn in tracks.',
     build: () => floors(2100, 2, (i, last) => ({
       shape: 'zigzag', bands: 1, length: last ? 46 : 50, entry: last ? 0 : 0.42, flip: !last ? false : true, roof: 0,
@@ -44,7 +45,7 @@ export const DUNGEONS = {
   },
   // Straight down: one long ladder with ledges off to either side.
   3: {
-    id: 3, level: 1, name: 'Dusk Depths', walk: 22, par: 300, clearXp: 6, power: [7, 9], tough: 2.0, theme: 'gallery',
+    id: 3, level: 1, name: 'Dusk Depths', walk: 32, par: 300, clearXp: 6, power: [7, 9], tough: 2.0, theme: 'gallery',
     blurb: 'Tall, narrow halls. The roof is too dark to see, and it rustles.',
     build: () => floors(3100, 4, (i, last) => ({
       shape: 'shaft', ledges: last ? 4 : 6 + (i % 2), reach: 8 + (i % 2), gap: 5, flip: i % 2 === 1,
@@ -54,7 +55,7 @@ export const DUNGEONS = {
   },
   // Round and round: loops with a room at the heart, hung with web, and now and then a funnel.
   4: {
-    id: 4, level: 1, name: "Spinner's Deep", walk: 21, par: 600, clearXp: 12, power: [8, 10], tough: 1.9, theme: 'web',
+    id: 4, level: 1, name: "Spinner's Deep", walk: 36, par: 600, clearXp: 12, power: [8, 10], tough: 1.9, theme: 'web',
     blurb: 'Threads across the entrance, thick as rope. Deep inside, something plucks them.',
     build: () => floors(4100, 8, (i, last) => ({
       ...(i % 3 === 2 && !last ? { shape: 'zigzag', lengths: i === 2 ? [28, 20, 12] : [12, 20, 28], entry: i === 2 ? 0 : 0.5 } : { shape: 'ring' }), flip: i % 2 === 1,
@@ -64,7 +65,7 @@ export const DUNGEONS = {
   },
   // Always downhill: long stairs and sheer drops, first one way and then the other, with the odd shaft and hall between.
   5: {
-    id: 5, level: 1, name: 'Sporefall', walk: 26, par: 900, clearXp: 20, power: [8, 11], tough: 2.45, theme: 'spore',
+    id: 5, dangers: ['spores'], level: 1, name: 'Sporefall', walk: 40, par: 900, clearXp: 20, power: [8, 11], tough: 2.45, theme: 'spore',
     blurb: 'A crack in the hillside, breathing out slow green dust. It goes down a very long way.',
     build: () => floors(5100, 12, (i, last) => ({
       ...(i % 4 === 2 ? { shape: 'zigzag', lengths: [36, 28], entry: 0.5 } : i % 4 === 3 && !last ? { shape: 'shaft', ledges: 6, reach: 9 } : { shape: 'stair', length: last ? 52 : 48 + (i % 3) * 4, fall: 8 + (i % 3) * 2, drops: i % 2 ? 0.45 : 0.15 }), flip: i % 2 === 1,
@@ -78,7 +79,7 @@ export const DUNGEONS = {
   // close to the stone and one from across the colour wheel.
   // Rose and blush, lit with mint. Cellars under cellars, wasps in the roof.
   6: {
-    id: 6, area: 2, goldStack: 60, level: 2, name: 'Rosestone Cellars', walk: 44, par: 330, clearXp: 14, power: [9, 12], tough: 2.2, theme: 'rose',
+    id: 6, area: 2, dangers: ['trap', 'sting'], goldStack: 60, level: 2, name: 'Rosestone Cellars', walk: 58, par: 330, clearXp: 14, power: [9, 12], tough: 2.2, theme: 'rose',
     blurb: 'Old wine cellars cut in pink stone. The barrels are gone. Wasps have moved in, and somebody left spikes in the floor.',
     build: () => roomFloors(6100, 3, (i, last) => ({
       storeys: last ? [30, 18] : [40, 36], rooms: { hall: 2, cellar: 4, balcony: 2, pit: 3, stairs: 2, trapped: 3, climb: 2, platforms: 3, stones: 1 }, traps: ['spikes', 'spikes', 'dart'], pit: 'spikes',
@@ -88,7 +89,7 @@ export const DUNGEONS = {
   },
   // Peach and apricot, lit with sky blue. Up ledges and down drops, frogs on the landings.
   7: {
-    id: 7, area: 2, goldStack: 70, level: 2, name: 'Peachstone Steps', walk: 50, par: 480, clearXp: 20, power: [10, 13], tough: 2.3, theme: 'peach',
+    id: 7, area: 2, dangers: ['trap', 'fall', 'sting'], goldStack: 70, level: 2, name: 'Peachstone Steps', walk: 55, par: 480, clearXp: 20, power: [10, 13], tough: 2.3, theme: 'peach',
     blurb: 'Huge peach-coloured blocks, stacked like steps for a giant. There is a lot of climbing, and more jumping.',
     build: () => roomFloors(7100, 4, (i, last) => ({
       storeys: last ? [26, 16] : [28, 26, 26], rooms: { climb: 4, drop: 3, stairs: 1, platforms: 3, stones: 2, hall: 1, trapped: 2, balcony: 1 }, traps: ['rock', 'rock', 'spikes'], pit: 'spikes',
@@ -98,7 +99,7 @@ export const DUNGEONS = {
   },
   // Turquoise and sea green, lit with coral. Water under everything, crabs, long jumps.
   8: {
-    id: 8, area: 2, goldStack: 85, level: 2, name: 'Turquoise Cistern', walk: 56, par: 660, clearXp: 28, power: [11, 14], tough: 2.5, theme: 'cistern',
+    id: 8, area: 2, dangers: ['trap', 'sting'], goldStack: 85, level: 2, name: 'Turquoise Cistern', walk: 72, par: 660, clearXp: 28, power: [11, 14], tough: 2.5, theme: 'cistern',
     blurb: 'Deep water tanks lined with narrow turquoise tiles. The walkways are broken, so the way across is by platform.',
     build: () => roomFloors(8100, 5, (i, last) => ({
       storeys: last ? [34, 16] : [46, 42], rooms: { platforms: 5, stones: 3, bridge: 3, pit: 2, hall: 2, cellar: 1, balcony: 2, trapped: 2 }, traps: ['dart', 'blade', 'spikes'], pit: 'water',
@@ -108,7 +109,7 @@ export const DUNGEONS = {
   },
   // Burnt orange and amber, lit with deep blue. Fire from the floor, lizards that spit it.
   9: {
-    id: 9, area: 2, goldStack: 105, level: 3, name: 'Orange Kilns', walk: 58, par: 840, clearXp: 38, power: [12, 15], tough: 2.75, theme: 'kiln',
+    id: 9, area: 2, dangers: ['fire', 'trap'], goldStack: 105, level: 3, name: 'Orange Kilns', walk: 72, par: 840, clearXp: 38, power: [12, 15], tough: 2.75, theme: 'kiln',
     blurb: 'Brick kilns built in long rows, and still hot. Flames come up through the floor every few seconds.',
     build: () => roomFloors(9100, 6, (i, last) => ({
       storeys: last ? [28, 16] : [36, 34, 28], rooms: { trapped: 5, pit: 3, tunnel: 2, hall: 2, stones: 2, stairs: 1, cellar: 2, climb: 2, platforms: 4, drop: 1 }, traps: ['flame', 'flame', 'rock', 'dart'], pit: 'embers',
@@ -118,7 +119,7 @@ export const DUNGEONS = {
   },
   // Lilac and plum, lit with lemon. Swinging blades, high galleries, lights that are not lamps.
   10: {
-    id: 10, area: 2, goldStack: 135, level: 3, name: 'Lilac Vaults', walk: 54, par: 1080, clearXp: 50, power: [13, 17], tough: 2.95, theme: 'lilac',
+    id: 10, area: 2, dangers: ['trap', 'cold'], goldStack: 135, level: 3, name: 'Lilac Vaults', walk: 66, par: 1080, clearXp: 50, power: [13, 17], tough: 2.95, theme: 'lilac',
     blurb: 'Tall vaults of lilac stone with galleries along the top. Some of the lamps are not lamps. Plenty of the walls are false.',
     build: () => roomFloors(10100, 7, (i, last) => ({
       storeys: last ? [34, 18] : [42, 40], rooms: { balcony: 5, bridge: 2, trapped: 4, pit: 2, cellar: 2, platforms: 2, climb: 1, stairs: 1, hall: 1 }, traps: ['blade', 'blade', 'dart', 'spikes'], pit: 'spikes',
@@ -128,7 +129,7 @@ export const DUNGEONS = {
   },
   // Citrine yellow and moss green, lit with violet. Everything at once, and walls that get up and walk.
   11: {
-    id: 11, area: 2, goldStack: 190, level: 3, name: 'Citrine Keep', walk: 47, par: 1500, clearXp: 75, power: [14, 18], tough: 3.2, theme: 'citrine',
+    id: 11, area: 2, dangers: ['trap', 'fire', 'cold'], goldStack: 190, level: 3, name: 'Citrine Keep', walk: 67, par: 1500, clearXp: 75, power: [14, 18], tough: 3.2, theme: 'citrine',
     blurb: 'A buried keep of yellow stone, with every trap still working. Some of the walls stand up when you walk past.',
     build: () => roomFloors(11100, 9, (i, last) => ({
       storeys: last ? [34, 22] : i % 3 === 2 ? [28, 26, 26, 24] : [46, 42, 30].slice(0, 2 + (i % 2)), rooms: { trapped: 4, platforms: 3, climb: 2, drop: 2, balcony: 2, cellar: 2, pit: 2, stones: 2, bridge: 1, stairs: 1, hall: 1 }, traps: ['spikes', 'dart', 'rock', 'flame', 'blade'], pit: i % 2 ? 'embers' : 'spikes',

@@ -113,7 +113,7 @@ function openRun(id) {
 function snapshot() {
   return {
     now: Date.now(), gold: game.gold, gems: game.gems, fame: game.fame, materials: game.materials, heroes: game.heroes, runs: game.runs,
-    clears: game.clears, settings: game.settings, away: game.away, hire: { cost: stateModule.HIRE_COST, beds: game.beds(), ...game.canHire() }, offers: game.offers, built: game.built, score: game.score(), newFaces: game.newFaces || 0,
+    clears: game.clears, settings: game.settings, away: game.away, hire: { cost: stateModule.HIRE_COST, beds: game.beds(), ...game.canHire() }, offers: game.offers, built: game.built, score: game.score(), newFaces: game.newFaces || 0, ...game.shared(),
     watching: [...runWins.keys()],
   };
 }

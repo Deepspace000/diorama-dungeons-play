@@ -2,7 +2,7 @@
 // the simulation's events into sparks, sounds, numbers and speech.
 import * as THREE from 'three';
 import { PixelSprite } from './sprite.js';
-import { softTex, PX } from './assets.js';
+import { softTex, PX, ASSETS } from './assets.js';
 import { sfx, playMusic } from './audio.js';
 import { WEAPONS, CREATURE } from './sim/gear.js';
 import { secretsOf } from './sim/run.js';
@@ -18,6 +18,18 @@ const SPARK = {            // spark colours; values above 1 glow
   spores: [0.7, 1.6, 0.5], teal: [0.4, 2.0, 1.6], cyan: [0.6, 1.6, 2.4],
 };
 const LAMP = 22;
+// Small pictures of the things people ask for, cut from the sheet the shops use.
+const goods = { img: new Image(), meta: null, cut: new Map() };
+export async function loadGoods() { goods.img.src = `${ASSETS}sprites/goods.png`; [goods.meta] = await Promise.all([fetch(`${ASSETS}sprites/goods.json`).then((r) => r.json()), goods.img.decode()]); }
+export function goodsCanvas(id) {
+  if (!goods.meta) return null;
+  if (!goods.cut.has(id)) {
+    const n = goods.meta.ids.indexOf(id), w = goods.meta.size, cv = document.createElement('canvas'); cv.width = cv.height = w;
+    if (n >= 0) cv.getContext('2d').drawImage(goods.img, n * w, 0, w, w, 0, 0, w, w);
+    goods.cut.set(id, cv);
+  }
+  return goods.cut.get(id);
+}
 // A curtain of web across a passage, as a little picture made on the spot: threads from a point
 // near the top fanning out, tied together by sagging cross-threads.
 function webTexture(blocksHigh) {
@@ -79,8 +91,10 @@ export class RunView {
     for (const v of this.mobs.values()) this.dropMob(v);
     this.mobs.clear();
     for (const p of this.props) this.root.remove(p.sprite.group);
+    for (const p of this.wanted || []) this.dropWanted(p);
     for (const w of this.webs || []) { this.root.remove(w.mesh); w.mesh.geometry.dispose(); w.mesh.material.map.dispose(); w.mesh.material.dispose(); }
-    this.props = []; this.webs = [];
+    this.props = []; this.webs = []; this.wanted = [];
+    for (const e of run.errands || []) if (e.type !== 'hunt' && e.state !== 'done') this.addWanted(e);
     f.stops.forEach((s, i) => {
       if (s.type === 'web') {                                // a curtain from floor to roof
         const tall = Math.max(2, (s.roof ?? s.y + 2) + 1 - s.y), light = world.spriteLight(s.x, s.y + tall / 2, this.tmp), k = 0.35 + 0.25 * Math.min(2, Math.max(light[0], light[1], light[2]));
@@ -107,12 +121,27 @@ export class RunView {
     this.traps.setFloor(world, run);
     for (const m of run.mobs) this.addMob(m);
   }
+  // Something somebody in town has asked for: a picture that bobs in a soft light, or a person who waits.
+  addWanted(e) {
+    const p = { id: e.id, x: e.x, y: e.y, halo: new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex('fx/halo.png'), color: 0xffe08a, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.4 })) };
+    p.halo.scale.setScalar(2.2); p.halo.position.set(e.x, e.y + 0.6, -0.1); this.root.add(p.halo);
+    if (e.q.icon.startsWith('who:')) {
+      p.sprite = new PixelSprite(e.q.icon.slice(4), { glow: 2 }); p.sprite.group.position.set(e.x, e.y, 0.02); p.sprite.setLight(this.world.spriteLight(e.x, e.y + 0.8, this.tmp)); this.root.add(p.sprite.group);
+    } else {
+      const cv = goodsCanvas(e.q.icon); if (!cv) { this.wanted.push(p); return; }
+      const tex = new THREE.CanvasTexture(cv), size = cv.width / PX * 0.85; tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.colorSpace = THREE.SRGBColorSpace;
+      p.mesh = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5, side: THREE.DoubleSide })); p.mesh.position.set(e.x, e.y + 0.55, 0.05); this.root.add(p.mesh);
+    }
+    this.wanted.push(p);
+  }
+  dropWanted(p) { this.root.remove(p.halo); p.halo.material.dispose(); if (p.sprite) this.root.remove(p.sprite.group); if (p.mesh) { this.root.remove(p.mesh); p.mesh.geometry.dispose(); p.mesh.material.map.dispose(); p.mesh.material.dispose(); } }
   propFor(stop) { return this.props.find((p) => p.stop === stop); }
   addMob(m) {
     if (this.mobs.has(m.id)) return;
     const big = m.rank === 'boss';
     const sprite = new PixelSprite(m.kind, { glow: m.mind === 'bat' || m.mind === 'spider' ? 3 : m.kind === 'boss' ? 1.6 : m.mind === 'slime' ? 1.0 : m.kind === 'bossWisp' ? 0.8 : m.mind === 'wisp' ? 1.8 : 1.4 });
-    const v = { sprite, kind: m.kind, shadow: null, thread: null };
+    const v = { sprite, kind: m.kind, shadow: null, thread: null, errand: !!m.errand };
+    if (m.big) sprite.group.scale.setScalar(m.big);            // the one creature a quest is about is larger than its kind
     if (m.span) { v.shadow = this.shadow(m.r * 2.6, m.r * 1.3); this.root.add(v.shadow); }
     if (m.mind === 'spider') {
       v.thread = new THREE.Mesh(new THREE.BoxGeometry((big ? 2 : 1) / PX, 1, 1 / PX), new THREE.MeshBasicMaterial({ color: 0x8a86a0 }));
@@ -203,6 +232,13 @@ export class RunView {
       p.sprite.update(dt);
       if (p.type === 'fountain' && Math.random() < dt * 5) this.sparks.burst(p.x, p.y + 0.75, -0.5, SPARK.heal, { count: 1, speed: 0.3, up: 0.9, gravity: -0.5, life: 0.9, spread: 0.5 });
     }
+    for (const p of this.wanted || []) {
+      p.halo.material.opacity = 0.34 + 0.1 * Math.sin(t * 2.6 + p.x);
+      if (p.mesh) p.mesh.position.y = p.y + 0.55 + Math.round(Math.sin(t * 2.2 + p.x) * 1.4) / PX;
+      if (p.sprite) { p.sprite.update(dt); p.sprite.face(hx < p.x ? -1 : 1); }
+      if (Math.random() < dt * 2.5) this.sparks.burst(p.x, p.y + 0.6, 0.2, SPARK.gold, { count: 1, speed: 0.3, up: 0.6, gravity: -0.3, life: 0.9, spread: 0.6 });
+    }
+    for (const m of run.mobs) if (m.errand && Math.random() < dt * 5) this.sparks.burst(m.x, m.y + m.r, 0.25, SPARK.gold, { count: 1, speed: 0.4, up: 0.5, gravity: -0.3, life: 0.8, spread: m.r });
     this.traps.frame(run, mix, alpha, dt, t);
     // spore clouds hang in the air while they last
     for (const c of run.clouds) if (Math.random() < dt * 26) this.sparks.burst(c.x + (Math.random() - 0.5) * c.r * 1.6, c.y + (Math.random() - 0.5) * 1.6, 0.3, SPARK.spores, { count: 1, speed: 0.3, up: 0.25, gravity: -0.2, life: 1.0, spread: 0.2, size: 2 });
@@ -217,6 +253,7 @@ export class RunView {
       case 'spawn': { const m = run.mobs.find((q) => q.id === e.id); if (m) this.addMob(m); break; }
       case 'die': { const v = this.mobs.get(e.id); if (v) { this.dropMob(v); this.mobs.delete(e.id); } break; }
       case 'crumble': this.world.secretWalls[e.which || 0].visible = false; break;
+      case 'quest': { const p = (this.wanted || []).find((q) => q.id === e.errand); if (p) { this.dropWanted(p); this.wanted.splice(this.wanted.indexOf(p), 1); } break; }
       case 'chest': { const p = e.which === 'secret' ? { sprite: this.secretChests[e.secret || 0] } : this.propFor(e.stop); if (p && p.sprite) p.sprite.play('open'); break; }
       case 'freed': { const p = this.propFor(e.stop); if (p) p.sprite.play('empty'); break; }
       case 'gather': { const p = this.propFor(e.stop); if (p) p.sprite.play('picked'); break; }
@@ -296,6 +333,12 @@ export class RunView {
       }
       case 'gather': sp.burst(e.x, e.y + 0.4, 0.2, e.item === 'glowcap' ? SPARK.teal : SPARK.cyan, { count: 12, speed: 2.4, up: 3, life: 1.6, home }); hud.float(`+${e.amount} ${e.item}`, e.x, e.y + 1.1, '#9fe8d8'); sfx('coin'); break;
       case 'freed': sp.burst(e.x, e.y, -0.2, SPARK.moth, { count: 10, speed: 0.8, up: 1.8, gravity: -1.5, life: 2.2, spread: 0.3 }); sfx('chime'); break;
+      case 'quest': {
+        sp.burst(e.x, e.y + 0.7, 0.3, SPARK.gold, { count: 26, speed: 2.4, up: 2.4, life: 1.1, spread: 0.4 });
+        hud.float(e.kind === 'hunt' ? `${e.thing} beaten` : e.kind === 'rescue' ? `Found the ${e.thing}` : `${e.thing}${e.n > 1 ? ` ${e.got}/${e.n}` : ''}`, e.x, e.y + 1.9, '#ffe36a', true); sfx('chime'); setTimeout(() => sfx('coin'), 160);
+        break;
+      }
+      case 'rise': sp.burst(e.x, e.y + 0.9, 0.3, SPARK.fire, { count: 40, speed: 2.6, up: 2.6, gravity: -1, life: 1.2, spread: 0.5 }); hud.float(`Back on their feet, +${e.amount} ♥`, e.x, e.y + 2.0, '#ffcb52', true); sfx('levelup'); this.shake = 0.2; break;
       case 'warn': hud.warn(); sfx('warn'); break;
       case 'equip': hud.float(WEAPONS[e.weapon].short, e.x, e.y + 2.0, '#8fd0ff'); sp.burst(e.x, e.y + 1.0, 0.2, SPARK.white, { count: 5, speed: 1.4, life: 0.3 }); sfx('click'); break;
       case 'learned': hud.float(`Knows ${CREATURE[e.kind] || e.kind} now`, e.x, e.y + 2.3, '#b6f08a'); sp.burst(e.x, e.y + 1.4, 0.2, SPARK.teal, { count: 16, speed: 1.6, up: 1.6, gravity: -0.5, life: 1.0 }); sfx('chime'); break;

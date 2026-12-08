@@ -8,13 +8,14 @@
 import * as THREE from 'three';
 import { getLevel } from './levels.js';
 import { webDesk } from './webdesk.js';
-import { DungeonRun, TICK, MOBS, heroStats, secretsOf } from './sim/run.js';
+import { DungeonRun, TICK, MOBS, heroStats, secretsOf, ratedOf, HARD } from './sim/run.js';
 import { CREATURE, CAST, KNOW_AT } from './sim/gear.js';
-import { moraleChange, LOOKS } from './game/state.js';
+import { moraleChange, LOOKS, runOptions } from './game/state.js';
 import { conduct } from './game/conduct.js';
 import { buildWorld } from './world.js';
 import { loadSprites } from './sprite.js';
-import { RunView } from './view.js';
+import { RunView, loadGoods } from './view.js';
+import { QUESTS, GIVERS } from './game/quests.js';
 import { Sparks } from './fx.js';
 import { Lens } from './post.js';
 import { Governor } from './pace.js';
@@ -55,7 +56,8 @@ const levelId = record ? record.levelId : Number(params.get('dungeon') || 1);
 const level = getLevel(levelId);
 await loadSprites([...Array.from({ length: LOOKS }, (_, i) => (i ? 'hero' + (i + 1) : 'hero')), 'slime', 'slimelet', 'bat', 'spider', 'boss', 'beetle', 'sporeling', 'bossBeetle', 'bossBat', 'bossSpider', 'bossSpore',
   ...(level.area === 2 ? ['wasp', 'frog', 'crab', 'mimic', 'salamander', 'wisp', 'golem', 'bossWasp', 'bossFrog', 'bossCrab', 'bossSalamander', 'bossWisp', 'bossGolem', 'jet', 'blade', 'boulder', 'dart', 'ember', 'brickbat'] : []),
-  'chest', 'cocoon', 'spring', 'slash', 'glowcap', 'vein', 'fire']);
+  'chest', 'cocoon', 'spring', 'slash', 'glowcap', 'vein', 'fire', 'folk_brother']);
+await loadGoods();
 const lens = new Lens(renderer), governor = new Governor(renderer, lens);
 const hud = new Hud(document.getElementById('hud'), { bigger: 0.4 });
 const sparks = new Sparks(scene);
@@ -132,7 +134,7 @@ function attach(rec) {
   record = rec;
   firstRun = rec.levelId === 1 && !rec.repeat && game.heroes.length <= 1 && !game.settings.toldFirst;       // the first adventurer's first time down
   if (framed) window.parent.__frameRun(window.frameElement, rec);
-  begin(new DungeonRun(getLevel(rec.levelId), rec.hero, rec.seed, { nudges, repeat: rec.repeat, mates: rec.mates || [] }));
+  begin(new DungeonRun(getLevel(rec.levelId), rec.hero, rec.seed, { nudges, ...runOptions(rec) }));
   run.drain();
   keepPace(true);
 }
@@ -159,7 +161,7 @@ function startSolo() {
     kit: { atk: kit[0] || 0, hp: kit[1] || 0, def: kit[2] || 0 }, weapons: list('weapons'), potions: Number(params.get('potions') || 0), slots: Number(params.get('slots') || 0) || undefined,
     knows: params.get('knows') === 'all' ? Object.fromEntries(Object.keys(MOBS).map((k) => [k, 9])) : {}, auto: !params.has('byhand'), ...(params.has('traits') ? { traits: list('traits') } : {}) };
   const mates = list('mates').map((look, i) => ({ name: ['Morg', 'Hester', 'Pim', 'Rook'][i % 4], level: save.level, look: Number(look) || 2, kin: (CAST[Number(look)] || {}).kin || null, weapons: ['sword'], health: params.has('matehurt') ? 0.2 : 1 }));
-  begin(new DungeonRun(getLevel(levelId), hero, seed, { nudges, repeat: !!save.clears[levelId] || params.has('repeat'), weak: params.has('weak'), mates }));
+  begin(new DungeonRun(getLevel(levelId), hero, seed, { nudges, repeat: !!save.clears[levelId] || params.has('repeat'), weak: params.has('weak'), mates, hard: Number(params.get('hard') || 0), quests: list('quests').map((id) => QUESTS[id]).filter(Boolean) }));
   run.drain();
   const skip = Number(params.get('ff') || 0);                     // jump ahead this many seconds
   for (let i = 0; i < skip / TICK && !run.finished; i++) {
@@ -209,8 +211,10 @@ function finishRun(result) {
   const learning = Object.keys(result.learned || {}).filter((k) => CREATURE[k] && !(result.nowKnown || []).includes(k) && (result.knows[k] || 0) < need(k)).map((k) => `${CREATURE[k]} ${result.knows[k]}/${need(k)}`);
   if (learning.length) notes.push({ text: `Learning what hurts: ${learning.join(', ')}.`, color: '#3d7a3a' });
   if (things.length) notes.push({ text: `Left behind, no room in the pack: ${things.join(', ')}`, color: '#a8322a' });
-  if (result.kind === 'failed' && level.power && result.hero.power < level.power[1]) notes.push({ text: `This place is rated power ${level.power[0]} to ${level.power[1]}; ${result.hero.name} has ${result.hero.power}.`, color: '#a8322a' });
+  const rated = level.power && ratedOf(level, result.hard || 0);
+  if (result.kind === 'failed' && rated && result.hero.power < rated[1]) notes.push({ text: `This place is rated power ${rated[0]} to ${rated[1]}${result.hard ? ` on ${HARD[result.hard].name.toLowerCase()}` : ''}; ${result.hero.name} has ${result.hero.power}.`, color: '#a8322a' });
   if (result.nowKnown && result.nowKnown.length) notes.push({ text: `Now knows what hurts ${result.nowKnown.map((k) => CREATURE[k] || k).join(', ')}.`, color: '#3d7a3a' });
+  for (const q of result.quests || []) { const Q = QUESTS[q.id]; if (Q) notes.push(q.got >= q.n ? { text: `Quest done: ${Q.title}. Hand it in to ${GIVERS[Q.by].name.split(',')[0]}.`, color: '#3d7a3a' } : { text: `Quest not finished: ${Q.title}.`, color: '#a8322a' }); }
   if (result.form < 0.93) notes.push({ text: 'An off day: nothing landed right.' }); else if (result.form > 1.07) notes.push({ text: 'On fine form today.' });
   // those who went along
   for (const m of result.mates || []) notes.push({ text: `${m.name}: ${m.out ? 'dropped out hurt' : result.kind === 'won' ? 'came through' : 'walked out'}` + (m.gained ? `, ${m.gained} experience` : '') + (m.levelsGained ? `, now level ${m.level}` : '') + '.', color: m.out ? '#a8322a' : '#3d7a3a' });
@@ -386,7 +390,7 @@ function frame(now) {
 
   veil = Math.max(0, veil - dt * 2.2);
   hud.draw(dt, { project, running: !!run && mode !== 'naming', hero: run && run.hero, mobs: run ? run.mobs : [], level, time: run ? run.t : 0, speed: desk ? null : speed, nudges, muted: isMuted(),
-    floor: run ? run.floorIndex + 1 : 1, floors: level.floors.length, veil, drunk: !!run && mode === 'run' && run.drunk(), mates: run ? run.mates : [], power: run ? run.power : 0, minimap: run && mode !== 'naming' ? { floors: maps, hero: run.hero, mobs: run.mobs, total: level.floors.length } : null });
+    floor: run ? run.floorIndex + 1 : 1, floors: level.floors.length, rated: run && level.power ? ratedOf(level, run.hardness) : level.power, hard: run ? HARD[run.hardness].name : '', quests: run ? run.quests : [], veil, drunk: !!run && mode === 'run' && run.drunk(), mates: run ? run.mates : [], power: run ? run.power : 0, minimap: run && mode !== 'naming' ? { floors: maps, hero: run.hero, mobs: run.mobs, wanted: run.errands.filter((e) => e.state === 'wanted' && e.type !== 'hunt'), total: level.floors.length } : null });
   if (hud.hint && hud.hint.floating && hud.hint.typed > (hud.hint.ticked || 0) + 2) { hud.hint.ticked = hud.hint.typed; sfx('talk'); }
   if (hud.bubble && hud.bubble.typed > talked + 2) { talked = hud.bubble.typed; sfx('talk'); } else if (!hud.bubble || hud.bubble.typed < talked) talked = 0;
   placeNameBox();

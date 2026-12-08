@@ -72,7 +72,7 @@ const ICONS = Object.fromEntries(Object.entries(ICON_ART).map(([k, v]) => [k, v.
 export const ICON_COLOR = { sword: '#c9d4e8', club: '#c99a5e', spear: '#e2dfc6', potion: '#ff6e8a', coin: '#ffcb52', gem: '#62d8ff', sack: '#9fe8d8' };
 export function drawIcon(ctx, name, x, y, color) {
   const g = ICONS[name] || ICONS[plainOf(name)]; if (!g) return;
-  ctx.fillStyle = color || ICON_COLOR[name] || ['', '#e4e8f8', '#8fd0ff'][(WEAPONS[name] || {}).atk || 1];      // iron shines, steel is blue
+  ctx.fillStyle = color || ICON_COLOR[name] || ['#c9d4e8', '#c9d4e8', '#e4e8f8', '#8fd0ff', '#ff9a5a', '#ffe04a'][(WEAPONS[name] || {}).tier || 1];      // iron shines, steel is blue, then red and yellow
   for (let r = 0; r < g.length; r++) for (let c = 0; c < g[r].length; c++) if (g[r][c] === '#') ctx.fillRect(x + c, y + r, 1, 1);
 }
 // One slot of a pack: a small box, with a picture if something is in it.
@@ -295,7 +295,7 @@ export class Hud {
         const title = `Level ${L.level}`;
         drawText(c, title, Math.round((W - textWidth(title, 2)) / 2), 22, '#f4f0ff', 2);
         drawText(c, L.name, Math.round((W - textWidth(L.name)) / 2), 42, '#9fe8d8');
-        if (L.power) { const mine = view.power || h.power, rated = `Rated power ${L.power[0]} to ${L.power[1]}. ${(view.mates || []).length ? 'The party' : h.name} has ${mine}.`; drawText(c, rated, Math.round((W - textWidth(rated)) / 2), 54, mine < L.power[0] ? '#ff8a8a' : mine < L.power[1] ? '#ffcb52' : '#92e56c'); }
+        if (L.power) { const P = view.rated || L.power, mine = view.power || h.power, rated = `${view.hard && view.hard !== 'Normal' ? `${view.hard}. ` : ''}Rated power ${P[0]} to ${P[1]}. ${(view.mates || []).length ? 'The party' : h.name} has ${mine}.`; drawText(c, rated, Math.round((W - textWidth(rated)) / 2), 54, mine < P[0] ? '#ff8a8a' : mine < P[1] ? '#ffcb52' : '#92e56c'); }
         c.globalAlpha = 1;
       }
       // buttons, right to left along the top
@@ -308,6 +308,8 @@ export class Hud {
       // where and when, shortened if the window is too narrow to fit it beside the buttons
       const long = `Level ${L.level}  ${L.name}  ${view.floors > 1 ? `Floor ${view.floor}/${view.floors}  ` : ''}${mm}:${ss}`;
       drawText(c, textWidth(long) < bx - 12 ? long : `${mm}:${ss}`, 8, textWidth(long) < bx - 12 || bx > 40 ? 8 : 22, '#cfc8e8');
+      // what they have been asked to see to down here
+      (view.quests || []).forEach((q, i) => { const done = q.got >= q.n; drawText(c, `★ ${q.title}${q.n > 1 ? ` ${q.got}/${q.n}` : ''}${done ? ': done' : ''}`, 8, (textWidth(long) < bx - 12 || bx > 40 ? 20 : 34) + i * 11, done ? '#92e56c' : '#ffe36a'); });
     }
     if (view.veil > 0) { c.fillStyle = `rgba(4,2,10,${Math.min(1, view.veil)})`; c.fillRect(0, 0, W, H); if (view.floors > 1 && view.veil > 0.25) { const text = `Floor ${view.floor}`; drawText(c, text, Math.round((W - textWidth(text, 2)) / 2), Math.round(H / 2) - 8, '#cfc8e8', 2); } }
     if (this.naming) this.drawNaming(dt, W, H);
@@ -324,13 +326,13 @@ export class Hud {
     const bar = h.goldStack || STACK.gold; for (let g = h.gold; g > 0; g -= bar) items.push({ icon: 'coin', tip: `${Math.min(g, bar)} gold` });
     for (let g = h.gems; g > 0; g -= STACK.gems) items.push({ icon: 'gem', tip: `${Math.min(g, STACK.gems)} gem${Math.min(g, STACK.gems) > 1 ? 's' : ''}` });
     for (const [k, v] of Object.entries(h.materials)) for (let g = v; g > 0; g -= STACK.material) items.push({ icon: 'sack', tip: `${Math.min(g, STACK.material)} ${k}` });
-    const n = Math.max(h.slots, items.length), x0 = W - 8 - n * 13, y = W < 560 && view.mobs.some((m) => m.rank === 'boss' && m.awake) ? H - 50 : H - 21, can = view.nudges && !this.report;
+    const n = Math.max(h.slots, items.length), row = Math.min(n, Math.max(5, Math.floor((W - 190) / 13))), rows = Math.ceil(n / row), x0 = W - 8 - row * 13, y = (W < 560 && view.mobs.some((m) => m.rank === 'boss' && m.awake) ? H - 50 : H - 21) - (rows - 1) * 14, can = view.nudges && !this.report;
     let tip = null;
     for (let i = 0; i < n; i++) {
-      const it = items[i], x = x0 + i * 13, hot = this.mouse.x >= x && this.mouse.x < x + 13 && this.mouse.y >= y && this.mouse.y < y + 13;
-      drawSlot(c, x, y, it && it.icon, { lit: (it && it.lit) || (hot && can && it && it.id) });
+      const it = items[i], x = x0 + (i % row) * 13, sy = y + Math.floor(i / row) * 14, hot = this.mouse.x >= x && this.mouse.x < x + 13 && this.mouse.y >= sy && this.mouse.y < sy + 13;
+      drawSlot(c, x, sy, it && it.icon, { lit: (it && it.lit) || (hot && can && it && it.id) });
       if (it && hot) tip = it.tip + (can && it.id ? `: ${touch.on ? 'tap again' : 'click'} to ${it.icon === 'potion' ? 'drink' : 'use'}` : '');
-      if (it && it.id && can) this.buttons.push({ id: it.id, x, y, w: 13, h: 13 });
+      if (it && it.id && can) this.buttons.push({ id: it.id, x, y: sy, w: 13, h: 13 });
     }
     const full = items.length >= h.slots, label = `Pack ${Math.min(items.length, h.slots)}/${h.slots}`;
     drawText(c, label, x0, y - 10, full ? '#ff8a6a' : '#cfc8e8');
@@ -356,6 +358,7 @@ export class Hud {
     c.drawImage(cur.canvas, x, y, w, h);
     const dot = (wx, wy, color, size = scale) => { c.fillStyle = color; c.fillRect(x + Math.floor(wx) * scale, y + (cur.h - 1 - Math.floor(wy)) * scale, size, size); };
     for (const m of mm.mobs) if (m.awake && cur.seen[Math.floor(m.y) * cur.w + Math.floor(m.x)]) dot(m.x, m.y, m.rank === 'boss' ? '#ff3ad0' : '#ff5a6e');
+    for (const e of mm.wanted || []) if (Math.floor(this.time * 2) % 2) dot(e.x, e.y, '#fff26a', scale + 1);                 // what somebody asked for shows even before it is found
     if (Math.floor(this.time * 3) % 2) dot(mm.hero.x, Math.min(cur.h - 1, mm.hero.y + 0.5), '#ffffff', scale + (scale === 1 ? 1 : 0));
     if (mm.total > 1) { const text = `${mm.floors.length}/${mm.total}`; drawText(c, text, x - 4 - textWidth(text), y, '#8f88aa'); }
   }
