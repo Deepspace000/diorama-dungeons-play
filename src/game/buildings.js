@@ -1,17 +1,18 @@
 // The buildings a town can grow, what each costs, and what each gives adventurers to do with
 // their time off. The tavern is there from the start; the rest go up on the staked plots.
+// They are dear on purpose: each is several good runs' worth of gold (docs/progression.md has the chart).
 import { DRUNK } from '../sim/gear.js';
 
 export const BUILDINGS = {
   tavern:   { name: 'The tavern', cost: 0, blurb: 'Socialise, booze, sleep.' },
-  park:     { name: 'Park', cost: 220, blurb: 'Somewhere to walk and to exercise, and a cat to make friends with.' },
-  trader:   { name: 'Trader', cost: 260, blurb: 'Buys what your adventurers find, and sells bigger packs. Shopping cheers people up, too.' },
-  smith:    { name: 'Blacksmith', cost: 320, blurb: 'A finer edge than the innkeeper can put on a blade, and weapons bought and sold.' },
-  armourer: { name: 'Armourer', cost: 320, blurb: 'Better jerkins and bucklers than the innkeeper keeps.' },
-  green:    { name: 'Outdoor area', cost: 180, blurb: 'A quiet corner for drawing and other restful skills, which get better with practice.' },
-  library:  { name: 'Library', cost: 380, blurb: 'Reading up on creatures: knowledge without the bruises.' },
-  herbs:    { name: 'Herbatorium', cost: 380, blurb: 'Healing draughts brewed from glowcaps, and sold for less than the bar asks.' },
-  loft:     { name: 'Tavern loft', cost: 300, blurb: 'Two more beds under the roof, so room for two more adventurers.' },
+  park:     { name: 'Park', cost: 400, blurb: 'Somewhere to walk and to exercise, and a cat to make friends with.' },
+  trader:   { name: 'Trader', cost: 500, blurb: 'Buys what your adventurers find, and sells bigger packs. Shopping cheers people up, too.' },
+  smith:    { name: 'Blacksmith', cost: 650, blurb: 'A finer edge than the innkeeper can put on a blade, and weapons bought and sold.' },
+  armourer: { name: 'Armourer', cost: 650, blurb: 'Better jerkins and bucklers than the innkeeper keeps.' },
+  green:    { name: 'Outdoor area', cost: 300, blurb: 'A quiet corner for drawing and other restful skills, which get better with practice.' },
+  library:  { name: 'Library', cost: 900, blurb: 'Reading up on creatures: knowledge without the bruises.' },
+  herbs:    { name: 'Herbatorium', cost: 800, blurb: 'Healing draughts brewed from glowcaps, and sold for less than the bar asks.' },
+  loft:     { name: 'Tavern loft', cost: 1000, blurb: 'Two more beds under the roof, so room for two more adventurers.' },
 };
 export const PLOTS = ['park', 'trader', 'smith', 'armourer', 'green', 'library', 'herbs'];      // one staked plot for each, in this order
 

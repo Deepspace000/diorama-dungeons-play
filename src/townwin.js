@@ -523,6 +523,8 @@ class TownHud extends Hud {
       if (!buttons.length) lines.push('Nobody is free to go.');
     } else if (site.id === 'pot') {
       lines.push(...wrapText(`The pot holds ${view.pot} gold. Everything your adventurers bring home goes in here, and only what is in the pot can be spent. What they are carrying down in a dungeon does not count until they are back.`, w - 20));
+      lines.push('', 'What building costs:');
+      for (const [id, B] of Object.entries(BUILDINGS).sort((p, q) => p[1].cost - q[1].cost)) if (B.cost) lines.push([B.name, (s.built || {})[id] ? 'built' : `${B.cost} ●`]);      // a pair is set out in two columns
     } else if (site.id === 'keeper') {
       lines.push(...wrapText('"A bed, a bowl and a fair share. That is the deal for anyone you take on. The posters are on the board."', w - 20));
     } else if (site.id === 'boarded') lines.push(...wrapText('Nailed shut, and for good reason. Whatever is down there is beyond your adventurers for now.', w - 20));
@@ -543,7 +545,10 @@ class TownHud extends Hud {
     const h = 26 + lines.length * 10 + (buttons.length ? 20 : 4), x = Math.round((W - w) / 2), y = H - h - 10;
     this.panel(x, y, w, h);
     drawText(c, site.level ? `${site.name}   Level ${site.level}` : site.name, x + 10, y + 8, '#3d2c22', 1, false);
-    lines.forEach((l, i) => drawText(c, l, x + 10, y + 22 + i * 10, '#7a5a3a', 1, false));
+    lines.forEach((l, i) => {
+      if (!Array.isArray(l)) { drawText(c, l, x + 10, y + 22 + i * 10, '#7a5a3a', 1, false); return; }
+      drawText(c, l[0], x + 18, y + 22 + i * 10, '#3d2c22', 1, false); drawText(c, l[1], x + 170 - textWidth(l[1]), y + 22 + i * 10, l[1] === 'built' ? '#3d7a3a' : '#7a5a3a', 1, false);
+    });
     let bx = x + 10;
     for (const [id, label] of buttons) bx += this.button(id, label, bx, y + h - 19, { fill: '#3d2c22', edge: '#8a744e', color: '#f6f0df' }) + 5;
   }
@@ -680,6 +685,7 @@ desk.onChange((s) => {
   else if (state.gold > was && ![...actors.values()].some((a) => a.carrying)) potGold = state.gold;       // sold something: nobody has to carry it in
 });
 town.setBuilt(state.built); sync(true);
+window.__town = town;                                   // testing aid
 
 let last = performance.now(), t = 0, smoke = 0;
 let turn = 0;
