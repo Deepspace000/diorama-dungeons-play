@@ -24,8 +24,8 @@ try { watch.observe({ type: 'resource', buffered: true }); } catch { /* an old b
 for (const type of ['pointerdown', 'keydown']) window.addEventListener(type, (e) => { if (!over) e.stopImmediatePropagation(); }, true);
 
 function draw(now) {
-  const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  shown = Math.min(target, shown + Math.max(12, (target - shown) * 7) * dt);
+  const dt = Math.max(0, now - last) / 1000; last = now;      // true time, however few frames there are: a slow computer must not wait longer for the bar than for the game
+  shown = Math.min(target, shown + Math.max(done ? 100 : 12, (target - shown) * 7) * Math.min(dt, done ? 1 : 0.1));
   const cssW = window.innerWidth, cssH = window.innerHeight, zoom = clamp(Math.round(Math.min(cssH / 330, cssW / 300)), 1, 3), W = Math.ceil(cssW / zoom), H = Math.ceil(cssH / zoom);
   if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
   c.fillStyle = '#0a0818'; c.fillRect(0, 0, W, H);

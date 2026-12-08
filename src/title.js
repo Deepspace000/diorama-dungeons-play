@@ -90,7 +90,7 @@ function drawUpdate(c, W, H, dt) {
 // ── lettering ──
 function draw(dt) {
   const c = hud.ctx, W = hud.canvas.width, H = hud.canvas.height, ink = '#3d2c22', faint = '#8a744e', dark = { fill: '#3d2c22', edge: '#8a744e', color: '#f6f0df' };
-  hud.time += dt; c.clearRect(0, 0, W, H); hud.buttons = [];
+  hud.time += dt; c.clearRect(0, 0, W, H); hud.buttons = []; hud.dialog = null;
   const veil = c.createLinearGradient(0, 0, 0, H);
   veil.addColorStop(0, 'rgba(6,4,14,0.78)'); veil.addColorStop(0.5, 'rgba(6,4,14,0.36)'); veil.addColorStop(1, 'rgba(6,4,14,0.8)');
   c.fillStyle = veil; c.fillRect(0, 0, W, H);
@@ -139,7 +139,7 @@ function draw(dt) {
       if (desktop) rows.push(['Notices when they come home', ink, ['notify', state.settings.notify === true ? 'On' : 'Off']]);
     } else if (panel === 'bye') { heading = 'Exit'; rows.push(...wrapText('This is a browser tab, so there is no desktop to go back to: just close the tab. Your game is saved.', w - 24).map((t) => [t])); }
     const h = 34 + rows.length * 15 + 22, x = Math.round((W - w) / 2), py = Math.max(4, Math.round((H - h) / 2));
-    hud.panel(x, py, w, h);
+    hud.panel(x, py, w, h, 'back');
     drawText(c, heading, x + Math.round((w - textWidth(heading)) / 2), py + 10, ink, 1, false);
     rows.forEach(([text, color, button], i) => {
       const ry = py + 30 + i * 15;

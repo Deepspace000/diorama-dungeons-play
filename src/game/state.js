@@ -42,6 +42,19 @@ export const HEALTH = { carried: 0.08, idlePerMin: 0.2, bedPerMin: 0.55, drink: 
 // A purse of gold pressed into their hand: spirits up at once, but not again until a while has passed.
 export const REWARD = { cost: 25, morale: 15, every: 600 };
 export const rewardWait = (hero, now) => Math.max(0, (hero.rewardedAt ?? -Infinity) + REWARD.every * 1000 - now) / 1000;
+// Straight back down from the report card, without going home first: only with more than AGAIN of their
+// health left. Returns what stands in the way, in a word or two for the button, or '' if they can go.
+export const AGAIN = 0.25;
+export function againWhy(heroes, levelId, now) {
+  for (const h of heroes) {
+    if (!h) return 'gone';
+    if (h.runId) return 'out';
+    if ((h.health ?? 1) <= AGAIN || h.morale < MORALE.spent) return 'needs rest';
+    if (h.haul && h.haul.from !== levelId) return 'on the way home';
+    if (h.doing && h.doing.until > now && h.doing.what !== 'rest') return 'busy';
+  }
+  return '';
+}
 export const isDrunk = (hero, now) => (hero.drunkUntil || 0) > now;
 // The kind of talker they are colours how hard a fall hits and where their spirits settle.
 const FALL_FEEL = { optimistic: 0.7, angry: 0.75, rigid: 0.85, dark: 0.9, scared: 1.25, depressed: 1.15, neurotic: 1.15 };
@@ -62,7 +75,7 @@ export function moraleChange(hero, result, firstClear) {
 // ── what to do when a run goes badly, with nobody there to ask ──
 // Rest, any pastime the town has a building for, or patch up and go straight back for a while.
 export function plansFor(built = { tavern: true }) {
-  const out = [{ fall: 'rest', label: 'Rest', hint: 'To bed until their spirits are back.' }];
+  const out = [{ fall: 'rest', label: 'Rest: to bed!', hint: 'To bed until their spirits are back.' }];
   for (const [id, A] of Object.entries(ACTIVITIES)) if (id !== 'rest' && !A.company && built[A.at]) out.push({ fall: 'do', activity: id, label: A.name, hint: `${A.name}${A.cost ? ` (${A.cost} gold)` : ''}, then wait for you.` });
   for (const [minutes, words] of [[15, '15 min'], [60, '1 hour'], [240, '4 hours']]) out.push({ fall: 'retry', minutes, label: `Try again for ${words}`, hint: `Patch up and go straight back, for ${words === '15 min' ? 'a quarter of an hour' : words === '1 hour' ? 'an hour' : 'four hours'}.` });
   return out;
@@ -363,7 +376,7 @@ export class Game {
   canSend(hero, levelId, now) {
     if (!hero || !DUNGEONS[levelId]) return { ok: false, why: 'No such place.' };
     if (hero.runId) return { ok: false, why: `${hero.name} is already out.` };
-    if (hero.haul) return { ok: false, why: `${hero.name} is still on the way to the pot.` };
+    if (hero.haul && againWhy([hero], levelId, now)) return { ok: false, why: `${hero.name} is still on the way to the pot.` };      // but they may turn round and go back down the same dungeon
     const d = hero.doing;
     if (d && d.until > now && d.what !== 'rest') return { ok: false, why: `${hero.name} is busy: ${ACTIVITIES[d.what].doing.toLowerCase()}.` };
     if (hero.morale < MORALE.spent) return { ok: false, why: `${hero.name} is worn out and needs rest.` };
@@ -387,7 +400,10 @@ export class Game {
       repeat: !!this.clears[levelId] && (this.clears[levelId].hard || 0) >= (this.hard[levelId] || 0), hero: snap(hero), mates: mates.map(snap),
     };
     if (this.hard[levelId]) rec.hard = this.hard[levelId];
-    const errands = questsFor(levelId, this.quests, this.runs); if (errands.length) rec.quests = errands;
+    // someone going straight back down leaves what they found at the mouth, and picks it up on the way home
+    for (const h of crew) if (h.haul) { h.stash = h.haul; h.haul = null; }
+    const held = (id) => crew.reduce((n, h) => n + ((h.stash && h.stash.quests && h.stash.quests[id]) || 0), 0);
+    const errands = questsFor(levelId, { ...this.quests, active: this.quests.active.map((e) => ({ ...e, got: e.got + held(e.id) })) }, this.runs); if (errands.length) rec.quests = errands;
     this.runs.push(rec); for (const h of crew) { h.runId = rec.id; h.tonic = null; }      // any tonic is drunk on the way in
     return rec;
   }
@@ -522,6 +538,10 @@ export class Game {
       const gold = lead ? result.loot.gold - each * (there - 1) : each; given += gold;
       hero.haul = { gold, gems: lead ? result.loot.gems : 0, materials: lead ? { ...result.loot.materials } : {}, from: L, since: at, until: at + walk };
       if (lead && result.quests) { const got = Object.fromEntries(result.quests.filter((q) => q.got).map((q) => [q.id, q.got])); if (Object.keys(got).length) hero.haul.quests = got; }
+      if (hero.stash) {                                     // and what was left at the mouth the last time
+        const s = hero.stash, add = (to, from) => { for (const [k, v] of Object.entries(from || {})) to[k] = (to[k] || 0) + v; return to; }; hero.stash = null;
+        hero.haul.gold += s.gold || 0; hero.haul.gems += s.gems || 0; add(hero.haul.materials, s.materials); if (s.quests) hero.haul.quests = add(hero.haul.quests || {}, s.quests);
+      }
       hero.banked = null;
       if (fell) hero.doing = { what: 'rest', until: at + walk + PATCH_UP * 1000, why: 'patch', retry: solo ? L : null };
       else if (solo && hero.repeat && result.kind === 'won') {     // a standing order: rest until fit, then out again

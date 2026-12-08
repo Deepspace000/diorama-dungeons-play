@@ -60,7 +60,7 @@ export const TEAS = {
 // What an adventurer can do with time off. at: the building it needs. seconds: how long it takes.
 // morale and health (a share of full health) come in steadily over that time; the rest happen as noted.
 export const ACTIVITIES = {
-  rest:     { at: 'tavern', name: 'To bed', doing: 'In bed', yes: 'To bed' },
+  rest:     { at: 'tavern', name: 'Rest: to bed!', doing: 'In bed', yes: 'To bed!' },
   drink:    { at: 'tavern', name: 'A drink at the bar', doing: 'Having a drink', yes: 'Buy the drink', cost: 6, seconds: 120, morale: 15, health: 0.15, drunk: true, heard: true },
   meal:     { at: 'tavern', name: 'A hot meal', doing: 'Eating', yes: 'Order the meal', cost: 8, seconds: 60, morale: 4, health: 0.35 },
   chat:     { at: 'tavern', name: 'An evening of talk', doing: 'Talking by the fire', yes: 'Pull up a chair', cost: 0, seconds: 180, morale: 10, heard: true, company: true },

@@ -145,7 +145,7 @@ function wire() {
     if (!rec) return null;
     const from = BrowserWindow.fromWebContents(e.sender);
     if (watch === 'here' && from !== townWin) { for (const [k, w] of runWins) if (w === from) runWins.delete(k); runWins.set(rec.id, from); }
-    else if (watch) openRun(rec.id);
+    else if (watch && watch !== 'here') openRun(rec.id);      // 'here' from the town's own window: the frame the run was in shows the new one
     changed(); return { rec, now: Date.now() };
   });
   ipcMain.handle('game:watch', (e, id) => { if (game.run(id)) { openRun(id); changed(false); } return true; });

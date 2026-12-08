@@ -205,7 +205,7 @@ export class Hud {
     const c = this.ctx, W = this.canvas.width, H = this.canvas.height, z = this.zoom;
     const at = (x, y, zz = 0) => { const p = view.project(x, y, zz); return [Math.round(p[0] / z), Math.round(p[1] / z)]; };
     this.time += dt; this.titleT += dt; this.warnT = Math.max(0, this.warnT - dt);
-    c.clearRect(0, 0, W, H); this.buttons = [];
+    c.clearRect(0, 0, W, H); this.buttons = []; this.dialog = null;
 
     if (view.running && view.hero) {
       const h = view.hero;
@@ -343,21 +343,32 @@ export class Hud {
     if (can) { const text = h.auto ? 'auto' : 'by hand'; this.button('pack:auto', text, x0 - textWidth(text) - 12, y, h.auto ? undefined : { fill: 'rgba(90,60,20,0.92)', edge: '#ffcb52', color: '#fff2a8' }); }
     if (tip) drawText(c, tip, Math.max(4, W - 8 - textWidth(tip)), y - 22, '#fff2a8');
   }
-  panel(x, y, w, h) {
+  // shut: what closing it does. It puts a red cross on the corner, and a click outside does the same.
+  panel(x, y, w, h, shut = null) {
     const c = this.ctx;
     c.fillStyle = 'rgba(8,4,16,0.55)'; c.fillRect(x + 3, y + 4, w, h);
     c.fillStyle = '#3d2c22'; c.fillRect(x - 2, y - 2, w + 4, h + 4);
     c.fillStyle = '#eadfc4'; c.fillRect(x, y, w, h);
     c.fillStyle = '#d6c8a6'; c.fillRect(x, y + h - 3, w, 3); c.fillRect(x + w - 2, y, 2, h);
     c.fillStyle = '#b9a67e'; c.fillRect(x + 4, y + 4, w - 8, 1); c.fillRect(x + 4, y + h - 6, w - 8, 1);
+    if (shut) { this.dialog = { id: shut, x, y, w, h }; this.cross(shut, x + w, y); }
   }
+  // The red cross, sitting on a corner so that it covers as little as it can.
+  cross(id, right, top) {
+    const c = this.ctx, n = 13, x = Math.min(this.canvas.width - n - 1, right - 7), y = Math.max(1, top - 6), hot = this.mouse.x >= x && this.mouse.x < x + n && this.mouse.y >= y && this.mouse.y < y + n;
+    c.fillStyle = '#3d1210'; c.fillRect(x, y, n, n); c.fillStyle = hot ? '#ff5a48' : '#d0342a'; c.fillRect(x + 1, y + 1, n - 2, n - 2); c.fillStyle = hot ? '#ff9a8a' : '#e8685a'; c.fillRect(x + 1, y + 1, n - 2, 1);
+    c.fillStyle = '#ffffff'; for (let i = 0; i < 7; i++) { c.fillRect(x + 3 + i, y + 3 + i, 1, 1); c.fillRect(x + 9 - i, y + 3 + i, 1, 1); if (i < 6) { c.fillRect(x + 4 + i, y + 3 + i, 1, 1); c.fillRect(x + 8 - i, y + 3 + i, 1, 1); } }
+    this.buttons.unshift({ id, x, y, w: n, h: n });          // first, so nothing under it is pressed instead
+  }
+  // What a click here closes: the dialogue on top, if the click is outside it.
+  outside(cssX, cssY) { const d = this.dialog, x = cssX / this.zoom, y = cssY / this.zoom; return d && (x < d.x || x >= d.x + d.w || y < d.y || y >= d.y + d.h) ? d.id : null; }
   drawHint(dt, W, H) {
     const c = this.ctx, n = this.hint; n.age += dt;
     const typing = n.text.length / 26;                       // seconds a floating box takes to type itself out
     if (n.floating && n.age > typing + 12) { this.hint = null; return; }
     const w = Math.min(262, W - 12), lines = wrapText(n.text, w - 28), h = 24 + lines.length * 11 + 20, x = Math.round((W - w) / 2);
     const y = !n.floating ? Math.max(4, Math.round((H - h) / 2) - 6) : W >= 560 ? H - h - 8 : Math.min(24, Math.max(4, H - h - 4));      // floating: along the bottom, between the stat block and the pack, where there is room
-    this.panel(x, y, w, h);
+    this.panel(x, y, w, h, 'hintbox');
     let left = n.floating ? Math.floor(n.age * 26) : Infinity;
     lines.forEach((l, i) => { drawText(c, l.slice(0, Math.max(0, left)), x + 14, y + 14 + i * 11, '#3d2c22', 1, false); left -= l.length + 1; });
     n.typed = Math.min(n.text.length, n.floating ? Math.floor(n.age * 26) : n.text.length);
@@ -386,7 +397,7 @@ export class Hud {
     const rows = r.rows, notes = R.notes || [], w = 250, h = 60 + rows.length * 12 + 86 + notes.length * 10 + (notes.length ? 2 : 0), x = Math.round((W - w) / 2), tall = Math.min(h, H - 8), top = Math.max(4, Math.round((H - h) / 2));
     const ink = '#3d2c22', faint = '#8a744e';
     if (h > H - 4 && this.zoom > 1) { this.shrink = (this.shrink || 0) + 1; this.resize(...this.css); return; }      // too tall for this window: letter it smaller
-    this.panel(x, top, w, tall);
+    const last = R.buttons[R.buttons.length - 1]; this.panel(x, top, w, tall, last && last.id !== 'again' ? last.id : null);
     // the buttons stay at the foot; everything above them moves
     const step = 0.32, count = Math.min(rows.length, Math.floor((R.age - 0.5) / step)), tLoot = 0.5 + rows.length * step + 0.3, tStamp = tLoot + 0.7, room = tall - 30;
     R.max = h - tall;
@@ -437,9 +448,10 @@ export class Hud {
       R.bar = { x: bx - 3, w: 12, y: by, travel: Math.max(1, len - thumb) };
     }
     if (R.age > tStamp + 0.6) {
+      for (const b of R.buttons) if (b.live) Object.assign(b, b.live());      // a button whose words and use change while the card is up
       const total = R.buttons.reduce((a, b) => a + textWidth(b.label) + 8, 0) + (R.buttons.length - 1) * 5;
       let bx = x + 14 + Math.max(0, Math.round((w - 90 - total) / 2));
-      for (const b of R.buttons) bx += this.button(b.id, b.label, bx, top + tall - 19, { fill: '#3d2c22', edge: '#8a744e', color: '#f6f0df' }) + 5;
+      for (const b of R.buttons) bx += this.button(b.off ? 'nothing' : b.id, b.label, bx, top + tall - 19, b.off ? { fill: '#cfc3a4', edge: '#b9ab88', color: '#978a6c', flat: true } : { fill: '#3d2c22', edge: '#8a744e', color: '#f6f0df' }) + 5;
     }
     const sound = tick > R.shown ? (tick === rows.length + 2 ? 'bigstamp' : 'stamp') : null;
     R.shown = tick;
