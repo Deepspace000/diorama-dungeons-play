@@ -2,7 +2,7 @@
 // how it went, and then whatever it is about them that a teacher would mention.
 const number = (text) => [...text].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
 
-const WENT = {
+export const WENT = {
   top: ['did splendidly', 'was a credit to the tavern', 'could hardly have done better'],
   good: ['was mostly well behaved', "did a solid day's work", 'did what was asked'],
   fair: ['muddled through', 'got there in the end', 'did the job, more or less'],
@@ -10,7 +10,7 @@ const WENT = {
   retreat: ['came back when called', 'did as told and came home'],
 };
 // what their way of working looks like from outside
-const STYLE = {
+export const STYLE = {
   brisk: ['and wasted no time about it', 'but rushed at everything'],
   plodding: ['but took a long time to do anything', 'and could not be hurried by anything'],
   fussy: ['but would not leave a chest until it had been checked twice', 'but tidied up as they went, which nobody asked for'],
@@ -20,13 +20,13 @@ const STYLE = {
   steady: ['and gave no trouble at all', 'and simply got on with it'],
 };
 // ...and their way of talking
-const VOICE = {
+export const VOICE = {
   quiet: ['and said about four words the whole way'], chatty: ['but did not stop talking once', 'and described the entire trip out loud'],
   funny: ['but treated the whole thing as a joke'], dark: ['but would keep on about death'], angry: ['but shouted at most of the wildlife'],
   scared: ['but jumped at every shadow'], neurotic: ['but counted every step, twice'], optimistic: ['and was cheerful throughout, which got wearing'],
   rigid: ['and followed procedure to the letter'], depressed: ['but sighed the whole way down'],
 };
-const KIN = { orc: ['and broke only what needed breaking'], goblin: ['but tried to pocket things that were not treasure'], skeleton: ['and rattled the whole way'], undead: ['and was impeccably polite about it'] };
+export const KIN = { orc: ['and broke only what needed breaking'], goblin: ['but tried to pocket things that were not treasure'], skeleton: ['and rattled the whole way'], undead: ['and was impeccably polite about it'] };
 
 // result: what the run returned. hero: { name, style, voice, kin }
 export function conduct(result, hero) {

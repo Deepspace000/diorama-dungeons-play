@@ -87,8 +87,11 @@ const SOUNDS = {
   retreat: () => notes([523, 440, 349], 'triangle', 0.2, 0.12, 0.13),
 };
 
+const lastAt = {};
 export function sfx(name) {
   if (muted || !SOUNDS[name]) return;
+  const now = performance.now(); if (now - (lastAt[name] || -99) < 45) return;      // in a crowd, the same sound on top of itself is only louder
+  lastAt[name] = now;
   try { ready(); SOUNDS[name](); } catch { /* sound is never worth stopping the game for */ }
 }
 export function setMuted(v) { muted = v; if (music) music.muted = v; }

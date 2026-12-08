@@ -15,13 +15,14 @@ import { PITCHES, POSTER_STYLE, STRENGTHS } from './game/posters.js';
 import { ASSETS } from './assets.js';
 import { webDesk } from './webdesk.js';
 import { VOICE_LINES, tongue } from './sim/barks.js';
+import { TAVERN_TALK, HOME_AGAIN, EMPTY_HANDED, AT_PLACE, THANKS } from './game/talk.js';
 import { sfx, setMuted, isMuted } from './audio.js';
 import { touch, onPinch } from './touch.js';
 import { Game, moodOf, moodWord, shelfOf, shopsOpen, giveTo, plansFor, planIndex, slotsOf, MORALE, LOOKS, HEALTH, isDrunk, REWARD, rewardWait, hardestOpen } from './game/state.js';
 import { BUILDINGS, ACTIVITIES, BREW, SHOPS, MATERIAL_PRICE, describe, UPGRADES, FOUND_AT, levelOf, upgradeOf, lacking, some, needsList } from './game/buildings.js';
-import { heroStats, heroPower, partyPower, MOBS, HARD, ratedOf } from './sim/run.js';
+import { heroStats, heroPower, partyPower, MOBS, HARD, CROWD, ratedOf } from './sim/run.js';
 import { GIVERS, QUESTS, PLACES_HIDDEN, QUESTS_AT_ONCE, askOf, payOf, taskOf } from './game/quests.js';
-import { WEAPONS, PACKS, KNOW_AT, CREATURE, STYLES, KIN, SKILLS, WORN, PLACES, TONICS, KIT, TIERS, HARM_NAMES, kitOf, roman } from './sim/gear.js';
+import { WEAPONS, PACKS, KNOW_AT, CREATURE, STYLES, KIN, SKILLS, WORN, PLACES, TONICS, KIT, TIERS, armourFor, HARM_NAMES, kitOf, roman } from './sim/gear.js';
 
 window.addEventListener('error', (e) => console.error('page error:', e.message));
 window.addEventListener('unhandledrejection', (e) => console.error('page error:', e.reason && (e.reason.stack || e.reason)));
@@ -73,7 +74,8 @@ const folk = Object.entries(GIVERS).map(([id, G]) => ({ id: 'folk:' + id, giver:
 const foundIt = (id) => (state.found || []).includes(id), here = (s) => !s.giver || !GIVERS[s.giver].place || foundIt(GIVERS[s.giver].place);
 const sitesNow = () => (place === 'inside' ? inside.sites : [...folk.filter(here), ...town.sites]);
 const nameOf = (s) => (s.secret ? (foundIt(s.secret) ? PLACES_HIDDEN[s.secret].name : 'Something behind the trees') : s.name);
-const hardOf = (L) => (state.hard && state.hard[L]) || 0, ratingOf = (d) => ratedOf(d, hardOf(d.id));        // how hard a dungeon is set, and what that makes it
+const hardOf = (L) => (state.hard && state.hard[L]) || 0, ratingOf = (d, many = 1) => ratedOf(d, hardOf(d.id), many);        // how hard a dungeon is set, and what that makes it for so many going together
+const TIMES = ['', '', 'twice', 'three times', 'four times', 'five times', 'six times'];
 const wantedAt = (L) => state.quests.active.filter((e) => QUESTS[e.id] && QUESTS[e.id].level === L && e.got < QUESTS[e.id].n);
 // The town and the Painted Hills are one picture: going from one to the other slides the view along the road.
 let area = 1, glide = null;
@@ -103,18 +105,12 @@ for (const f of folk) {
 function showSite(site, card = true) { place = 'outside'; glide = { x: site.at.x - town.centre.x, z: site.at.z - town.centre.z }; zoomTo = Math.max(zoomTo, 1.5); chosen = card ? site : null; hover = null; }
 
 // ── adventurers standing about, leaving and coming home ──
-const TAVERN_TALK = ['Good stew tonight.', 'My boots are finally dry.', 'Any work going?', 'Best fire for miles.', 'I could sleep for a week.', 'Who snores? Somebody snores.'];
-const HOME_AGAIN = { won: ['Back in one piece.', 'That went well.', 'Told you I would be back.'], failed: ['Do not ask.', 'I need a bed. Now.'], retreat: ['Good call, pulling me out.', 'Another day, then.'] };
 const actors = new Map(), lightBuf = [0, 0, 0], noLight = [0, 0, 0];
 // Left to themselves, adventurers wander off to wherever suits them: a walk from town.strolls, or a building if it has been built.
 const LIKES = {
   quiet: ['pond', 'trail5', 'green', 'bridge', 'hives'], chatty: ['trader', 'park', 'barn', 'mill'], funny: ['park', 'trail2', 'barn'], dark: ['mine', 'trail3'], angry: ['road', 'smith', 'trail4'],
   scared: ['mill'], neurotic: ['library', 'trail1', 'hives'], optimistic: ['park', 'trail2', 'pond', 'bridge', 'mill'], rigid: ['road', 'armourer', 'trail1'], depressed: ['pond', 'mine', 'bridge'],
 };
-const AT_PLACE = { mill: ['Round and round.', 'It smells of bread.'], barn: ['Hello, hens.', 'That is a lot of hay.'], hives: ['I will not touch anything.', 'They sound busy.'], orchard: ['One apple. Just one.', 'These are good apples.'], shrine: ['It is very quiet here.', 'The water is warm.'], cove: ['I saw nothing.', 'What is in the crates?'], circle: ['The stones are humming.', 'I counted them twice.'], meadow: ['I could stay here all day.', 'So many flowers.'], lake: ['You can see the bottom.', 'Somebody threw coins in.'], garden: ['All sorted by colour.', 'Mind the flower beds.'],
-  pond: ['Peaceful.', 'I like the water.'], mine: ['Who boarded this up? And why?', 'Something is down there.'], road: ['Nobody coming. Good.', 'Long road.'], bridge: ['You can see the Painted Hills from here.', 'Six more dungeons over there.', 'This bridge creaks.'], park: ['Hello, cat.', 'Lovely evening.'],
-  library: ['So many books.'], smith: ['That edge wants work.'], trader: ['How much? For that?'], green: ['The light is good here.'], armourer: ['Solid work, that.'] };
-const THANKS = { feed: ['Hot food! Thank you.', 'I was starving.', 'Is there more?'], treat: ['For me? Thank you.', 'I needed this.', 'Time off. Lovely.'], reward: ['Gold! Thank you.', 'That is very kind.', 'I will spend it badly.'] };
 // Where somebody is. An adventurer is only ever in one place: in the tavern (within), somewhere out
 // of doors (at x, z), or away down a dungeon (hidden). They go in and out by the tavern door.
 function stepOut(a) { if (a.within) { a.within = false; [a.x, a.z] = town.door; } }
@@ -204,7 +200,7 @@ function moveActors(dt) {
       const hero = state.heroes.find((h) => h.id === a.id);
       if (!hero || !hero.haul) {                                // there: in it goes
         const got = hero && hero.banked ? hero.banked.gold : 0;
-        if (got > 0) pour(got); else say(a, 'Nothing for the pot this time.');
+        if (got > 0) pour(got); else say(a, EMPTY_HANDED);
         a.mode = 'walking'; a.path = null; a.spot = freeSpot(a); a.way = [town.spots[a.spot]];
       } else {
         const order = state.heroes.filter((q) => q.haul && q.haul.since === hero.haul.since && q.id < hero.id).length;
@@ -480,13 +476,13 @@ class TownHud extends Hud {
     if (hurt) { c.fillStyle = '#eadfc4'; c.fillRect(x, y - 15, w, 13); c.fillStyle = '#3d2c22'; c.fillRect(x - 2, y - 17, w + 4, 2); c.fillRect(x - 2, y - 17, 2, 15); c.fillRect(x + w, y - 17, 2, 15); drawText(c, hurt, x + 10, y - 11, '#a8322a', 1, false); }
     { let bx = x + 10; for (const [n, name] of Object.entries(AREAS)) bx += this.button(`page:${n}`, name, bx, y + 21 + row, Number(n) === page ? { fill: '#3d2c22', edge: '#8a744e', color: '#f6f0df' } : { fill: '#cbbd98', edge: '#8a744e', color: '#3d2c22', flat: true }) + 4; }       // one page for each area
     list.forEach((d, i) => {
-      const yy = y + 40 + row + i * 24, cl = s.clears[d.id], p = ratingOf(d), tag = `${hardOf(d.id) ? HARD[hardOf(d.id)].name + '  ' : ''}Power ${p[0]}-${p[1]}`, asks = wantedAt(d.id).length;
+      const yy = y + 40 + row + i * 24, cl = s.clears[d.id], p = ratingOf(d, crew.length), tag = `${hardOf(d.id) ? HARD[hardOf(d.id)].name + '  ' : ''}Power ${p[0]}-${p[1]}`, asks = wantedAt(d.id).length;
       drawText(c, d.name, x + 10, yy, '#3d2c22', 1, false); if (asks) drawText(c, asks > 1 ? `★ ${asks} quests` : '★ quest', x + 16 + textWidth(d.name), yy, '#a8641a', 1, false);
       drawText(c, tag, x + w - 48 - textWidth(tag), yy, mine < p[0] ? '#a8322a' : mine < p[1] ? '#b8741a' : '#3d7a3a', 1, false);
       drawText(c, cl ? `took ${clock(cl.lastTime)}, best grade ${cl.best ? cl.best.letter : '-'}` : sizeFeel(d.par), x + 10, yy + 10, '#8a744e', 1, false);
       this.button(`send:${hero.id}:${d.id}`, 'Send', x + w - 40, yy + 2, dark);
     });
-    drawText(c, crew.length > 1 ? (w > 290 ? `${hero.name} leads. If the leader falls, all come home.` : 'If the leader falls, all come home.') : w > 290 ? 'Red: too much for them. Amber: a gamble. Green: fine.' : 'Red: too much. Amber: a gamble.', x + 10, y + h - 17, '#8a744e', 1, false);
+    drawText(c, crew.length > 1 ? `${crew.length} together: ${TIMES[crew.length]} the rating, ${TIMES[CROWD.count[crew.length - 1]]} the monsters.` : w > 290 ? 'Red: too much for them. Amber: a gamble. Green: fine.' : 'Red: too much. Amber: a gamble.', x + 10, y + h - 17, '#8a744e', 1, false);
     this.buttons.push({ id: 'nothing', x, y, w, h });
   }
   // Everything about one adventurer: how they are, what they carry, what can be bought for them,
@@ -808,7 +804,9 @@ class TownHud extends Hud {
     if (site.dungeon) {
       const L = DUNGEONS[site.dungeon], cl = s.clears[site.dungeon], P = ratingOf(L), open = hardestOpen(cl), set = hardOf(L.id), finds = Object.keys(FOUND_AT).filter((k) => FOUND_AT[k].includes(L.id));
       lines.push(...wrapText(L.blurb, w - 20));
-      lines.push(...wrapText(`Rated power ${P[0]} to ${P[1]}: under ${P[0]} is hopeless, ${P[1]} is comfortable.`, w - 20));
+      lines.push(...wrapText(`Rated power ${P[0]} to ${P[1]}. Under ${P[0]} is hopeless.`, w - 20));
+      const want = armourFor(L, set), fitted = (h) => ['head', 'hands', 'feet', 'back'].filter((p) => ((WORN[(h.worn || {})[p]] || {}).tier || 0) >= want).length;
+      lines.push(...wrapText(`The boss can beat anyone on a bad day. ${TIERS[want].name} armour (${TIERS[want].mark})${want < TIERS.length - 1 ? ' or better' : ''} softens its blows.`, w - 20));
       lines.push(...wrapText(cl ? `Last trip took ${clock(cl.lastTime)}. Best grade ${cl.best ? cl.best.letter : '-'}. Cleared ${cl.count} time${cl.count === 1 ? '' : 's'}; going back pays and teaches less.` : sizeFeel(L.par), w - 20));
       if (L.dangers) lines.push(...wrapText(`Dangers: ${L.dangers.map((k) => HARM_NAMES[k] || k).join(', ')}.`, w - 20));
       if (finds.length) lines.push(...wrapText(`Found here: ${finds.map((k) => (k.endsWith('glass') || k.endsWith('silk') ? k : k + 's')).join(', ')}.`, w - 20));
@@ -821,10 +819,12 @@ class TownHud extends Hud {
       else if (ready.length === 1) buttons.push([`send:${ready[0].id}:${site.dungeon}`, `Send ${ready[0].name} (${powerOf(ready[0])})`]);
       else {
         who = ready;
-        if (crew.length > 1) { const p = partyPower(crew.map((q) => ({ ...q, mood: moodOf(q) }))); after = [[`Together: power ${p}. ${crew[0].name} leads.`, p < P[0] ? '#a8322a' : p < P[1] ? '#b8741a' : '#3d7a3a'], ['Each alone: a run of their own for everyone.', '#7a5a3a']]; buttons.push([`crew:${site.dungeon}:together`, 'Send together'], [`crew:${site.dungeon}:alone`, 'Send each alone']); }
+        if (crew.length > 1) { const p = partyPower(crew.map((q) => ({ ...q, mood: moodOf(q) }))); const T = ratingOf(L, crew.length); after = [[`Together: power ${p}, rated ${T[0]} to ${T[1]} for ${crew.length}.`, p < T[0] ? '#a8322a' : p < T[1] ? '#b8741a' : '#3d7a3a'], [`${TIMES[CROWD.count[crew.length - 1]].replace(/^./, (a) => a.toUpperCase())} the monsters. ${crew[0].name} leads.`, '#7a5a3a'], ['Each alone: a run of their own for everyone.', '#7a5a3a']]; buttons.push([`crew:${site.dungeon}:together`, 'Send together'], [`crew:${site.dungeon}:alone`, 'Send each alone']); }
         else if (crew.length) { const p = powerOf(crew[0]); after = [[`${crew[0].name} alone: power ${p}.`, p < P[0] ? '#a8322a' : p < P[1] ? '#b8741a' : '#3d7a3a']]; buttons.push([`send:${crew[0].id}:${site.dungeon}`, `Send ${crew[0].name}`]); }
         else after = [['Pick one or more of them.', '#7a5a3a']];
       }
+      const bare = crew.map(fitted), on = crew.length ? wrapText(`${TIERS[want].name} armour worn: ${crew.map((h, i) => `${h.name} ${bare[i]} of 4`).join(', ')}.`, w - 20) : [], tint = Math.min(...bare) >= 4 ? '#3d7a3a' : Math.max(...bare) > 0 ? '#b8741a' : '#a8322a';
+      if (who) after.push(...on.map((t) => [t, tint])); else lines.push(...on);
     } else if (site.secret) {
       const P = PLACES_HIDDEN[site.secret], got = [P.gold ? `${P.gold} gold` : '', P.gems ? `${P.gems} gem${P.gems > 1 ? 's' : ''}` : '', needsList(P.finds)].filter(Boolean).join(', ');
       if (foundIt(site.secret)) { lines.push(...wrapText(P.blurb, w - 20)); if (site.fresh) lines.push(...wrapText(`Lying about here: ${got}.`, w - 20).map((t) => [t])); }

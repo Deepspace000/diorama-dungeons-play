@@ -538,3 +538,9 @@ export class Game {
       level: result.hero.level, levelUp: result.hero.levelsGained > 0, again, morale, ...(errands.length ? { quests: errands } : {}) };
   }
 }
+
+// A new game in place of this one. What was chosen in Settings stays as it was.
+export function startOver(old, now) {
+  const fresh = new Game(null, now), { toldFirst, ...kept } = (old && old.settings) || {};
+  Object.assign(fresh.settings, kept); return fresh;
+}

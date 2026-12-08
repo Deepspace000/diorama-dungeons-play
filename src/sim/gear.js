@@ -75,6 +75,10 @@ export const WORN = {
   patchCloak: { gift: true, place: 'back', tier: 4, name: 'Patchwork cloak', does: '+12 health, traps hurt 40% less', cost: 560, hp: 12, guard: { trap: 0.6 } },
   ring:      { gift: true, place: 'charm', tier: 5, name: 'Ring of the seven hills', does: '+2 attack, +1 defence, more lucky blows', cost: 1200, atk: 2, def: 1, luck: 0.08 },
 };
+// Armour against bosses. Every dungeon calls for a tier of it (armour in src/levels.js), one higher for each harder setting.
+// The answer is from 0 to 1: how much of that is worn on head, hands, feet and back. A charm is not armour.
+export const armourFor = (level, hard = 0) => Math.min(TIERS.length - 1, (level.armour || 1) + hard);
+export const armourOf = (worn, want) => ['head', 'hands', 'feet', 'back'].reduce((a, p) => a + Math.min(1, ((WORN[(worn || {})[p]] || {}).tier || 0) / want), 0) / 4;
 export const PLACES = { head: 'Head', hands: 'Hands', feet: 'Feet', back: 'Back', charm: 'Charm' };
 // What sort of danger each kind of harm comes from, for cloaks and boots that keep some of it out.
 export const HARM_KIND = { spikes: 'trap', blade: 'trap', rock: 'trap', dart: 'trap', flame: 'fire', embers: 'fire', ember: 'fire', fire: 'fire', fall: 'fall', chill: 'cold', sting: 'sting', tongue: 'sting' };

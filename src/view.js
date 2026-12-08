@@ -79,8 +79,8 @@ export class RunView {
     const look = run.hero.look > 1 ? 'hero' + run.hero.look : 'hero';
     if (look !== this.heroId) { this.root.remove(this.hero.group); this.heroId = look; this.hero = new PixelSprite(look, { glow: 3.2 }); this.root.add(this.hero.group); }
     this.shake = 0; this.freeze = 0; this.attackT = 0; this.bashT = 0;
-    for (const v of this.mates || []) this.root.remove(v.sprite.group, v.shadow);       // anyone who came along last time
-    this.mates = (run.mates || []).map((c) => { const v = { sprite: new PixelSprite(c.look > 1 ? 'hero' + c.look : 'hero', { glow: 3 }), shadow: this.shadow(1.1, 0.65), attackT: 0, gone: 0 }; this.root.add(v.sprite.group, v.shadow); return v; });
+    for (const v of this.mates || []) this.root.remove(v.sprite.group, v.shadow, v.slash.group);       // anyone who came along last time
+    this.mates = (run.mates || []).map((c) => { const v = { sprite: new PixelSprite(c.look > 1 ? 'hero' + c.look : 'hero', { glow: 1.5 }), shadow: this.shadow(1.1, 0.65), attackT: 0, gone: 0, slash: new PixelSprite('slash', { lit: false, glow: 0.7 }) }; v.slash.group.visible = false; this.root.add(v.sprite.group, v.shadow, v.slash.group); return v; });
     this.hero.mesh.rotation.z = 0; this.hero.face(1, true); this.hero.play('climb');
     playMusic('cave');
   }
@@ -185,11 +185,12 @@ export class RunView {
     if (this.shadowTurn++ % 2 === 0) this.lantern.shadow.needsUpdate = true;
     this.halo.position.set(this.lampAt.x, this.lampAt.y, 0.3); this.halo.material.opacity = 0.14 * flicker;
 
-    // companions: each a little behind the last, in the leader's steps
+    // companions: in the leader's steps, or off fighting something of their own
     (run.mates || []).forEach((c, i) => {
       const v = this.mates[i]; if (!v) return;
       const s = v.sprite, x = mix(c.px, c.x), y = mix(c.py, c.y), ladder = c.state === 'climb';
       v.attackT = Math.max(0, v.attackT - dt); if (c.out) v.gone += dt;
+      if (v.slash.group.visible) { v.slash.update(dt); if (v.slash.ended) v.slash.group.visible = false; }
       const show = !c.out || v.gone < 2.4;                   // someone out of it sits down, then makes their way back up
       s.group.visible = show; v.shadow.visible = show && !ladder && c.state !== 'fall';
       if (!show) return;
@@ -218,7 +219,7 @@ export class RunView {
       else if (m.mind === 'sporeling') s.play(m.state === 'puff' ? 'puff' : m.awake ? 'walk' : 'idle');
       else s.play(m.hop ? 'hop' : 'idle');
       s.face(m.mind === 'bat' && m.state === 'sleep' ? 1 : m.face);
-      s.flash = m.flash > 0 ? (run.level.area && m.rank === 'boss' ? 0.3 : 0.85) : m.state === 'windup' || m.state === 'puff' || m.state === 'crouch' || m.state === 'spit' ? 0.1 + 0.1 * Math.sin(t * 30) : 0;      // a flicker warns of what is coming
+      s.flash = m.flash > 0 ? (run.many > 1 ? 0.35 : run.level.area && m.rank === 'boss' ? 0.3 : 0.85) : m.state === 'windup' || m.state === 'puff' || m.state === 'crouch' || m.state === 'spit' ? 0.1 + 0.1 * Math.sin(t * 30) : 0;      // a flicker warns of what is coming
       s.update(dt);
       s.setLight(this.world.spriteLight(mx, my + 0.4, this.tmp));
       if (v.shadow) { v.shadow.position.set(mx, m.ground + 0.02, s.group.position.z); const k = 1 - Math.min(0.6, (my + hop - m.ground) * 0.3); v.shadow.scale.set(k, k, 1); }
@@ -252,7 +253,7 @@ export class RunView {
     switch (e.type) {
       case 'spawn': { const m = run.mobs.find((q) => q.id === e.id); if (m) this.addMob(m); break; }
       case 'die': { const v = this.mobs.get(e.id); if (v) { this.dropMob(v); this.mobs.delete(e.id); } break; }
-      case 'crumble': this.world.secretWalls[e.which || 0].visible = false; break;
+      case 'crumble': { const wall = this.world.secretWalls[e.which || 0]; if (wall) wall.visible = false; break; }      // while catching up, the floor on show may not be the one this happened on
       case 'quest': { const p = (this.wanted || []).find((q) => q.id === e.errand); if (p) { this.dropWanted(p); this.wanted.splice(this.wanted.indexOf(p), 1); } break; }
       case 'chest': { const p = e.which === 'secret' ? { sprite: this.secretChests[e.secret || 0] } : this.propFor(e.stop); if (p && p.sprite) p.sprite.play('open'); break; }
       case 'freed': { const p = this.propFor(e.stop); if (p) p.sprite.play('empty'); break; }
@@ -268,26 +269,31 @@ export class RunView {
         break;
       }
       case 'hit': {
-        sp.burst(e.x, e.y, 0.3, SPARK.white, { count: e.crit ? 14 : 7, speed: 3.2, life: 0.35 });
-        sp.burst(e.x, e.y, 0.3, SPARK[e.kind] || SPARK.white, { count: 6, speed: 2.4 });
+        const few = run.many > 1;                            // with everyone swinging at once, fewer sparks each, or they hide the fight
+        if (!few || e.crit) sp.burst(e.x, e.y, 0.3, SPARK.white, { count: few ? 4 : e.crit ? 14 : 7, speed: 3.2, life: 0.35 });
+        sp.burst(e.x, e.y, 0.3, SPARK[e.kind] || SPARK.white, { count: few ? 2 : 6, speed: 2.4 });
         hud.float(e.dmg + (e.weak ? '!' : ''), e.x, e.y + 0.3, e.crit ? '#ff9a3a' : e.weak ? '#ffe36a' : e.resist ? '#9aa0b8' : '#ffffff', e.crit);
-        sfx(e.crit ? 'crit' : e.weak ? 'weak' : 'hit'); this.freeze = e.crit ? 0.07 : 0.035; this.shake = Math.max(this.shake, e.crit ? 0.14 : 0.05);
+        sfx(e.crit ? 'crit' : e.weak ? 'weak' : 'hit'); if (!e.who && !e.sweep) this.freeze = e.crit ? 0.07 : 0.035; this.shake = Math.max(this.shake, e.crit ? 0.14 : 0.05);
         break;
       }
       case 'miss': sp.burst(e.x, e.y, 0.3, SPARK.dust, { count: 3, speed: 1.2, life: 0.3 }); break;
-      case 'mateSwing': { const v = this.mates[e.who - 1]; if (v) { v.attackT = 0.36; v.sprite.play('attack', true); sfx('swing'); } break; }
+      case 'mateSwing': { const v = this.mates[e.who - 1]; if (v) { v.attackT = 0.36; v.sprite.play('attack', true); sfx('swing'); if (e.face) { v.slash.group.position.set(e.x + e.face * 0.35, e.y + 0.72, 0.22); v.slash.face(e.face, true); v.slash.play('sweep', true); v.slash.group.visible = true; } } break; }
+      case 'downed': hud.float(`${e.name} is down`, e.x, e.y + 2.0, '#ff8a6a', true); sp.burst(e.x, e.y + 0.6, 0.3, SPARK.dust, { count: 14, speed: 1.8, up: 0.8, life: 0.7 }); sfx('retreat'); this.shake = 0.2; break;
+      case 'helpUp': hud.float(`${e.by} helps ${e.name} up, +${e.amount} ♥`, e.x, e.y + 2.0, '#92e56c'); sp.burst(e.x, e.y + 0.8, 0.3, SPARK.heal, { count: 20, speed: 1.6, up: 1.6, gravity: -0.6, life: 0.9, spread: 0.5 }); sfx('levelup'); break;
       case 'mateOut': hud.float(`${e.name} is out of it`, e.x, e.y + 2.0, '#ff8a6a'); sp.burst(e.x, e.y + 0.6, 0.3, SPARK.dust, { count: 12, speed: 1.6, up: 0.8, life: 0.7 }); sfx('retreat'); break;
       case 'slip': hud.float('slipped it', e.x, e.y + 0.6, '#9fe8d8'); sp.burst(e.x, e.y, 0.3, SPARK.dust, { count: 4, speed: 1.4, life: 0.3 }); break;
       case 'die': {
         const big = e.rank === 'boss', small = e.kind === 'slimelet';
-        sp.burst(e.x, e.y, 0.3, SPARK[e.kind] || SPARK.white, { count: big ? 70 : small ? 10 : 20, speed: big ? 6 : 3.4, life: big ? 1.1 : 0.7, spread: big ? 1.6 : 0.4, size: big ? 2 : 1 });
-        sp.burst(e.x, e.y, 0.3, SPARK.gold, { count: Math.min(14, e.gold * 2), speed: 3, up: 3.5, life: 2, home });
-        hud.float(`+${e.gold} ●`, e.x, e.y + 0.7, '#ffcb52'); hud.float(`+${Math.round(e.xp * 10) / 10} xp`, e.x, e.y + 1.15, '#92e56c');
+        sp.burst(e.x, e.y, 0.3, SPARK[e.kind] || SPARK.white, { count: big ? 70 : run.many > 1 ? 8 : small ? 10 : 20, speed: big ? 6 : 3.4, life: big ? 1.1 : 0.7, spread: big ? 1.6 : 0.4, size: big ? 2 : 1 });
+        sp.burst(e.x, e.y, 0.3, SPARK.gold, { count: Math.min(run.many > 1 && !big ? 3 : 14, e.gold * 2), speed: 3, up: 3.5, life: 2, home });
+        if (e.gold) hud.float(`+${e.gold} ●`, e.x, e.y + 0.7, '#ffcb52');
+        if (run.many > 1) hud.beaten(); if (run.many < 2 || big) hud.float(`+${Math.round(e.xp * 10) / 10} xp`, e.x, e.y + 1.15, '#92e56c');      // in a crowd the numbers would bury the fight: count them instead
         sfx(big ? 'crumble' : e.kind === 'bat' ? 'squeak' : 'pop'); setTimeout(() => sfx('coin'), 380);
         if (big) { this.shake = 0.5; playMusic('cave'); }
         break;
       }
-      case 'hurt': hud.float(`-${e.dmg}`, e.x, e.y + 0.5, e.how === 'spores' ? '#b6f08a' : '#ff5a6e'); sp.burst(e.x, e.y - 0.3, 0.3, e.how === 'spores' ? SPARK.spores : [2.0, 0.4, 0.4], { count: 6, speed: 2.4 }); sfx('hurt'); this.shake = Math.max(this.shake, e.how === 'charge' ? 0.3 : 0.12); break;
+      case 'hurt': if (e.crush) { hud.float(`Crushing blow! -${e.dmg}`, e.x, e.y + 2, '#ff3b4e', true); sp.burst(e.x, e.y - 0.3, 0.3, [3.0, 0.7, 0.3], { count: 26, speed: 4.2, up: 1.4, life: 0.7, spread: 0.5 }); sfx('slam'); sfx('hurt'); this.shake = Math.max(this.shake, 0.4); break; }
+        hud.float(`-${e.dmg}`, e.x, e.y + 0.5, e.how === 'spores' ? '#b6f08a' : '#ff5a6e'); sp.burst(e.x, e.y - 0.3, 0.3, e.how === 'spores' ? SPARK.spores : [2.0, 0.4, 0.4], { count: 6, speed: 2.4 }); sfx('hurt'); this.shake = Math.max(this.shake, e.how === 'charge' ? 0.3 : 0.12); break;
       case 'lunge': sfx('squish'); break;
       case 'jump': sfx('jump'); break;
       case 'splash': sp.burst(e.x, e.y + 0.7, 0.4, SPARK.water, { count: 24, speed: 2.4, up: 3, life: 0.8, spread: 0.6 }); sfx('splash'); break;
@@ -311,7 +317,7 @@ export class RunView {
       case 'web': sp.burst(e.x, e.y, 0.3, SPARK.web, { count: 16, speed: 1.6, up: 0.4, life: 0.8 }); sfx('web'); break;
       case 'windup': sfx('windup'); break;
       case 'slam': sp.burst(e.x, e.y + 0.05, 0.4, SPARK.dust, { count: 26, speed: 4, up: 1.2, life: 0.6, spread: 1.6 }); sfx('slam'); this.shake = 0.42; break;
-      case 'bossSplit': sp.burst(e.x, e.y + 0.8, 0.3, SPARK.white, { count: 24, speed: 4 }); sfx('pop'); break;
+      case 'bossSplit': sp.burst(e.x, e.y + 0.8, 0.3, SPARK.white, { count: run.many > 1 ? 10 : 24, speed: 4 }); sfx('pop'); break;
       case 'cloud': sp.burst(e.x, e.y, 0.3, SPARK.spores, { count: 26, speed: 1.6, up: 0.4, gravity: 0, life: 1.4, spread: e.r, size: 2 }); sfx('hiss'); break;
       case 'heal': sp.burst(e.x, e.y + 0.8, 0.3, SPARK.heal, { count: 22, speed: 1.4, up: 2.2, gravity: -1, life: 1.1, spread: 0.7 }); hud.float(`+${e.amount} ♥`, e.x, e.y + 1.6, '#7dffb0'); sfx('heal'); break;
       case 'levelUp': {                                    // rare, so make a show of it

@@ -3,7 +3,7 @@
 // There is one window, so "watching" a run means going to its page, and progress is saved in
 // the browser's own storage. Runs are worked out from the clock, so they carry on whichever
 // page is open, and while none is.
-import { Game, HIRE_COST, BEDS, summarise } from './game/state.js';
+import { Game, startOver, HIRE_COST, BEDS, summarise } from './game/state.js';
 
 // ?slot=name keeps a separate game under that name, so tests never touch the real one
 const SLOT = new URLSearchParams(location.search).get('slot'), KEY = 'diorama-game' + (SLOT ? '-' + SLOT : '');
@@ -61,7 +61,7 @@ export function webDesk() {
     awaySeen: async () => { game.away = []; changed(); return true; },
     town: async () => { go('town.html'); return true; },
     title: async () => { go('title.html'); return true; },
-    newGame: async () => { wiped = true; localStorage.removeItem(KEY); go('dungeon.html?intro=1'); return true; },
+    newGame: async () => { wiped = true; localStorage.setItem(KEY, JSON.stringify(startOver(game, Date.now()))); go('dungeon.html?intro=1'); return true; },
     quit: async () => false,            // a browser tab has no desktop to go back to
     music: async () => [],
     onChange: (fn) => listeners.push(fn),

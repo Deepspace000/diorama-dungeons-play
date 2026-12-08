@@ -8,7 +8,7 @@
 import { Nav } from './grid.js';
 import { rng } from './rng.js';
 import { Narrator } from './barks.js';
-import { WEAPONS, PACKS, STACK, POTION, HARM_KIND, KNOW_AT, STYLES, KIN, DRUNK, slotsUsed, gearOf, kitOf, plainOf } from './gear.js';
+import { WEAPONS, PACKS, STACK, POTION, HARM_KIND, KNOW_AT, STYLES, KIN, DRUNK, slotsUsed, gearOf, kitOf, plainOf, armourFor, armourOf } from './gear.js';
 import { slur } from './barks.js';
 
 export const TICK = 1 / 30;
@@ -36,15 +36,14 @@ const spareOf = (weapons) => Math.max(0, new Set(weapons.filter((w) => WEAPONS[w
 export function powerOf(stats, weapons = ['sword'], potions = 0, exact = false) { const p = (stats.hpMax / 10 + stats.atk + edgeOf(weapons) + stats.def) * 0.62 + 0.8 * spareOf(weapons) + 0.6 * potions; return exact ? p : Math.round(p); }
 // The same for a saved adventurer: { level, traits, kit, worn, tonic, mood, weapons, potions }
 export function heroPower(hero, exact = false) { return powerOf(heroStats(hero.level || 1, hero.traits, kitOf(hero), hero.mood), hero.weapons || ['sword'], hero.potions || 0, exact); }
-// And for several going down together: their health and attack added up, the defence of an average one.
-// (Measured with tools/calibrate.mjs mates=1: two newcomers of power 5 do about as well as one adventurer of power 9.)
-export const PARTY = 1;
-export function partyPower(heroes) {
-  if (heroes.length < 2) return heroes.length ? heroPower(heroes[0]) : 0;
-  let hp = 0, atk = 0, def = 0, extra = 0;
-  for (const h of heroes) { const s = heroStats(h.level || 1, h.traits, kitOf(h), h.mood), arms = h.weapons || ['sword']; hp += s.hpMax; atk += s.atk + edgeOf(arms); def += s.def; extra += 0.8 * spareOf(arms) + 0.6 * (h.potions || 0); }
-  return Math.round(((hp / 10 + atk) * PARTY + def / heroes.length) * 0.62 + extra / heroes.length);
-}
+// And for several going down together: their powers added up. The dungeon's rating goes up to match (see ratedOf).
+export function partyPower(heroes) { return heroes.reduce((a, h) => a + heroPower(h), 0); }
+
+// How a dungeon answers a party: packs of creatures where there was one, and a share of gold and finds for everybody.
+// count: how many of each creature there are, for one to five adventurers   tough: what each of the ordinary ones has against one met alone
+//   boss: the boss's health, for each adventurer after the first
+// learn: what each one learns against going alone   sweep: the share of a blow that others in its way take
+export const CROWD = { count: [1, 3, 4, 5, 6], tough: [1, 0.9, 0.9, 0.9, 0.85], boss: 1, learn: 1.1, sweep: 0.6 };
 
 // Creatures. weak / resist name a kind of blow: slash, bash or stab.
 // mind: which behaviour they follow. brood: what a boss calls to its side at half health.
@@ -55,11 +54,11 @@ export const MOBS = {
   spider:     { hp: 7,  atk: 3, r: 0.4,  xp: 2,  gold: 4,  weak: 'bash', atkCd: 1.5, mind: 'spider', flies: true },
   beetle:     { hp: 7,  atk: 3, r: 0.42, xp: 2,  gold: 3,  weak: 'bash', resist: 'slash', speed: 1.0, atkCd: 1.5, mind: 'beetle' },
   sporeling:  { hp: 6,  atk: 2, r: 0.36, xp: 2,  gold: 2,  weak: 'slash', resist: 'bash', speed: 0.9, atkCd: 1.6, mind: 'sporeling' },
-  boss:       { hp: 45, atk: 4, r: 1.1,  xp: 6,  gold: 20, weak: 'slash', resist: 'bash', speed: 0.8, period: 1.0, atkCd: 2.9, rank: 'boss', mind: 'boss' },
-  bossBeetle: { hp: 22, atk: 4, r: 0.95, xp: 6,  gold: 20, weak: 'bash', resist: 'slash', speed: 1.1, atkCd: 1.6, rank: 'boss', mind: 'beetle' },
-  bossBat:    { hp: 26, atk: 3, r: 0.75, xp: 8,  gold: 25, weak: 'stab', atkCd: 1.5, rank: 'boss', mind: 'bat', flies: true, brood: 'bat' },
-  bossSpider: { hp: 24, atk: 3, r: 0.8,  xp: 9,  gold: 30, weak: 'bash', atkCd: 1.7, rank: 'boss', mind: 'spider', flies: true, brood: 'spider' },
-  bossSpore:  { hp: 46, atk: 3, r: 0.9,  xp: 10, gold: 35, weak: 'slash', resist: 'bash', speed: 0.6, atkCd: 1.7, rank: 'boss', mind: 'sporeling', brood: 'sporeling' },
+  boss:       { hp: 45, atk: 3.2, r: 1.1,  xp: 6,  gold: 20, weak: 'slash', resist: 'bash', speed: 0.8, period: 1.0, atkCd: 2.9, crush: 0.3, among: 1.7, rank: 'boss', mind: 'boss' },
+  bossBeetle: { hp: 22, atk: 4, r: 0.95, xp: 6,  gold: 20, weak: 'bash', resist: 'slash', speed: 1.1, atkCd: 1.6, crush: 2, among: 0.65, rank: 'boss', mind: 'beetle' },
+  bossBat:    { hp: 26, atk: 3, r: 0.75, xp: 8,  gold: 25, weak: 'stab', atkCd: 1.5, crush: 0.8, rank: 'boss', mind: 'bat', flies: true, brood: 'bat' },
+  bossSpider: { hp: 24, atk: 3, r: 0.8,  xp: 9,  gold: 30, weak: 'bash', atkCd: 1.7, among: 1.5, rank: 'boss', mind: 'spider', flies: true, brood: 'spider' },
+  bossSpore:  { hp: 46, atk: 2, r: 0.9,  xp: 10, gold: 35, weak: 'slash', resist: 'bash', speed: 0.6, atkCd: 1.7, crush: 0.8, rank: 'boss', mind: 'sporeling', brood: 'sporeling' },
   // the Painted Hills
   wasp:       { hp: 5,  atk: 2, r: 0.32, xp: 2,  gold: 4,  weak: 'slash', atkCd: 1.3, mind: 'wasp', flies: true },
   frog:       { hp: 8,  atk: 2.4, r: 0.42, xp: 3, gold: 4, weak: 'stab', resist: 'bash', atkCd: 1.4, mind: 'frog' },
@@ -68,12 +67,12 @@ export const MOBS = {
   salamander: { hp: 8,  atk: 2.4, r: 0.45, xp: 4, gold: 6, weak: 'stab', speed: 0.9, atkCd: 1.6, mind: 'salamander' },
   wisp:       { hp: 7,  atk: 2.2, r: 0.35, xp: 4, gold: 6, weak: 'slash', resist: 'bash', atkCd: 1.5, mind: 'wisp', flies: true },
   golem:      { hp: 14, atk: 3.2, r: 0.5, xp: 5, gold: 8,  weak: 'bash', resist: 'stab', speed: 0.7, atkCd: 2.6, mind: 'golem' },
-  bossWasp:   { hp: 34, atk: 2.8, r: 0.8, xp: 14, gold: 40, weak: 'slash', atkCd: 1.3, rank: 'boss', mind: 'wasp', flies: true, brood: 'wasp' },
-  bossFrog:   { hp: 44, atk: 3.2, r: 1.1, xp: 16, gold: 45, weak: 'stab', resist: 'bash', atkCd: 1.5, rank: 'boss', mind: 'frog', brood: 'frog' },
+  bossWasp:   { hp: 34, atk: 2.8, r: 0.8, xp: 14, gold: 40, weak: 'slash', atkCd: 1.3, crush: 0.8, rank: 'boss', mind: 'wasp', flies: true, brood: 'wasp' },
+  bossFrog:   { hp: 44, atk: 3.2, r: 1.1, xp: 16, gold: 45, weak: 'stab', resist: 'bash', atkCd: 1.5, crush: 2, rank: 'boss', mind: 'frog', brood: 'frog' },
   bossCrab:   { hp: 40, atk: 3.2, r: 1.1, xp: 18, gold: 50, weak: 'bash', resist: 'slash', speed: 1.0, atkCd: 1.4, rank: 'boss', mind: 'crab', brood: 'crab' },
   bossSalamander: { hp: 44, atk: 3, r: 1.1, xp: 20, gold: 55, weak: 'stab', speed: 0.7, atkCd: 1.6, rank: 'boss', mind: 'salamander', brood: 'salamander' },
   bossWisp:   { hp: 42, atk: 3, r: 0.8, xp: 22, gold: 60, weak: 'slash', resist: 'bash', atkCd: 1.4, rank: 'boss', mind: 'wisp', flies: true, brood: 'wisp' },
-  bossGolem:  { hp: 60, atk: 3.6, r: 1.2, xp: 28, gold: 80, weak: 'bash', resist: 'stab', speed: 0.6, atkCd: 2.4, rank: 'boss', mind: 'golem' },
+  bossGolem:  { hp: 60, atk: 3.6, r: 1.2, xp: 28, gold: 80, weak: 'bash', resist: 'stab', speed: 0.6, atkCd: 2.4, crush: 1.6, among: 1.3, rank: 'boss', mind: 'golem' },
 };
 
 // Traps. live: the seconds out of each round (every) that a trap on a timer is dangerous.
@@ -84,10 +83,23 @@ export const TRAPS = {
 };
 const PIT = { spikes: 3, embers: 2.5, water: 0 };
 
+// Bosses are never a sure thing. low to high: how far any blow of theirs swings either side of its usual strength.
+// crush: the chance that one is a crushing blow, which also takes a share of the whole health of whoever it lands on, however strong they are.
+// armour: how much of that share the right armour keeps out (armourOf in gear.js): it softens the blow, and never stops it
+// through: the part of a boss's ordinary blow that always gets past defence
+// temper: some days it is calm and some days it is raging: how many times likelier crushing blows are for the whole of one fight
+// reach: how far round it a blow catches the rest of a party   among: the chance of a crushing blow on each of a party, against one alone
+// A boss that lands few blows in a fight has a better chance with each (crush in MOBS, as a multiple); the first dungeon's has a worse one.
+// among in MOBS: how much health a boss gains for each extra adventurer, as a multiple, where one is too easy or too hard on a party.
+export const BOSS = { low: 0.2, high: 1.9, crush: 0.2, share: [0.3, 0.75], armour: 0.5, through: 0.4, reach: 1.5, temper: [0.35, 2.4], among: 1 };
+// Defence softens a blow, but never stops it: at least this part of it always comes through.
+export const THROUGH = 0.25;
+const softened = (blow, def, through = THROUGH) => Math.max(blow - def, blow * through);
+
 // A dungeon that has been beaten can be gone into again on a harder setting. tough: creatures and traps
 // against the usual   power: the dungeon's rating against the usual   pay: gold   xp: experience   finds: what the treasure holds
 export const HARD = [{ name: 'Normal', tough: 1, power: 1, pay: 1, xp: 1, finds: 1 }, { name: 'Hard', tough: 1.4, power: 1.4, pay: 1.3, xp: 1.7, finds: 2 }, { name: 'Very hard', tough: 1.9, power: 1.85, pay: 1.7, xp: 2.6, finds: 3 }, { name: 'Deadly', tough: 2.75, power: 2.6, pay: 2.2, xp: 4, finds: 4 }];
-export const ratedOf = (level, hard = 0) => level.power.map((p) => Math.round(p * HARD[hard].power));
+export const ratedOf = (level, hard = 0, many = 1) => level.power.map((p) => Math.round(p * HARD[hard].power) * many);      // many: how many go in together
 
 // The hidden rooms on a floor. The older floors have one at most.
 export const secretsOf = (f) => f.secrets || (f.secret ? [f.secret] : []);
@@ -102,6 +114,7 @@ export class DungeonRun {
 
     const traits = heroSave.traits || ['Kind', 'Curious'], kit = kitOf(heroSave), gear = gearOf(heroSave), mood = heroSave.mood || 0, s = heroStats(heroSave.level || 1, traits, kit, mood);
     const weapons = (heroSave.weapons || []).filter((w) => WEAPONS[w]); if (!weapons.length) weapons.push('sword');
+    this.many = Math.min(CROWD.count.length, 1 + (opts.mates || []).length); this.packs = CROWD.count[this.many - 1]; this.odd = 0;
     this.hard = HARD[opts.hard || 0]; this.hardness = opts.hard || 0;
     this.tough = (level.tough || 1) * this.hard.tough;          // how much hardier this dungeon's creatures are than the plain kind
     this.style = STYLES[heroSave.style] || STYLES.steady;
@@ -111,7 +124,7 @@ export class DungeonRun {
       name: heroSave.name || 'Adventurer', x: 0, y: 0, px: 0, py: 0, face: 1,
       hp: s.hpMax, hpMax: s.hpMax, atk: s.atk, def: s.def, level: heroSave.level || 1, xp: Math.max(heroSave.xp || 0, s.xpFrom), xpNext: s.xpNext, xpFrom: s.xpFrom,
       gold: 0, gems: 0, materials: {}, weapons, wield: weapons[0], weapon: WEAPONS[weapons[0]].blow, traits, kit, gear, mood, power: powerOf(s, weapons, heroSave.potions || 0), potions: heroSave.potions || 0, heals: heroSave.heals || POTION.heals,
-      slots: heroSave.slots || PACKS[0].slots, auto: heroSave.auto !== false, knows: { ...(heroSave.knows || {}) }, look: heroSave.look || 1, voice: this.voice.voice, voiceKnown: heroSave.voiceKnown !== false, style: heroSave.style || 'steady', kin: heroSave.kin || null, speed: (traits.includes('Hasty') ? 1.08 : 1) * (this.style.walk || 1) * gear.walk,
+      shield: armourOf(heroSave.worn, armourFor(level, opts.hard || 0)), slots: heroSave.slots || PACKS[0].slots, auto: heroSave.auto !== false, knows: { ...(heroSave.knows || {}) }, look: heroSave.look || 1, voice: this.voice.voice, voiceKnown: heroSave.voiceKnown !== false, style: heroSave.style || 'steady', kin: heroSave.kin || null, speed: (traits.includes('Hasty') ? 1.08 : 1) * (this.style.walk || 1) * gear.walk,
       state: 'climb', node: null, vy: 0, falling: false, cd: 0.4, hurt: 0, web: 0, act: null, attack: null, dodge: null, guard: 0, stepT: 0,
     };
     if (level.goldStack || this.hard.pay > 1) this.hero.goldStack = Math.round((level.goldStack || STACK.gold) * this.hard.pay);
@@ -121,18 +134,18 @@ export class DungeonRun {
     if (heroSave.limber) { this.hero.atk = Math.round(this.hero.atk * 1.05 * 10) / 10; this.hero.speed *= 1.06; }      // fresh from exercise
     if (opts.weak) { this.hero.hp = this.hero.hpMax = 9; this.hero.atk = 2; }      // testing aid: an underpowered hero
     this.startHp = this.hero.hpMax;
-    // Companions who came along. They walk in the leader's steps, strike at whatever the leader is
-    // fighting, and take their share of the blows. Their spare pack slots carry for everyone.
+    // Companions who came along. They walk in the leader's steps, and when there is a fight each picks
+    // their own creature and goes for it. Their spare pack slots carry for everyone.
     this.mates = (opts.mates || []).map((m, i) => this.makeMate(m, i));
-    this.trail = []; this.trailN = 0; this.foe = null;
-    this.share = (1 + 0.4 * this.mates.length) / (1 + this.mates.length);      // the share of a kill's experience each one gets
+    this.trail = []; this.trailN = 0;
+    this.share = this.many > 1 ? CROWD.learn / CROWD.count[this.many - 1] : 1;      // the share of a kill's experience each one gets: there are that many more to kill
     for (const c of this.mates) { this.hero.slots += Math.max(0, c.slots - c.weapons.length - c.potions); this.startHp += c.hpMax; }
     this.power = this.mates.length ? partyPower([heroSave, ...(opts.mates || [])]) : this.hero.power;
 
     this.stats = { taken: 0, kills: 0, spawned: 0, weakHits: 0, crits: 0, dodges: 0, cleanFights: 0, deeds: 0, deedsOffered: 0, goldPossible: 0, xp: 0, levels: 0, secrets: 0, potions: 0, swaps: 0 };
     for (const f of level.floors) {                        // what the whole dungeon holds, for the treasure grade
       for (const st of f.stops) { if (st.gold) this.stats.goldPossible += this.paid(st.gold) * (st.type === 'treasure' && this.repeat ? 0.5 : 1); if (st.type === 'cocoon') this.stats.deedsOffered++; }
-      for (const s of secretsOf(f)) this.stats.goldPossible += this.paid(s.gold) + s.gems * 15;
+      for (const s of secretsOf(f)) this.stats.goldPossible += this.paid(s.gold) + s.gems * this.many * 15;
     }
     this.flags = { arrived: false, stairs: false, bossHalf: false, full: false };
     this.fight = null; this.replan = false; this.nextIdle = 9; this.nextMuse = 18 + this.rand() * 14;
@@ -142,11 +155,11 @@ export class DungeonRun {
     // not strong enough for this place? say so on the way in, while there is still time to be called back
     if (this.form < 0.92 || this.form > 1.08) this.after(7, () => { if (!this.ending) this.say(this.form < 1 ? 'formLow' : 'formHigh'); });
     if (this.quests.length) this.after(12, () => { if (!this.ending) this.say('questStart'); });
-    if (level.power && this.power < ratedOf(level, this.hardness)[0]) this.after(3.5, () => { if (!this.ending && this.say('tooHard')) this.emit('warn', {}); });
+    if (level.power && this.power < ratedOf(level, this.hardness, this.many)[0]) this.after(3.5, () => { if (!this.ending && this.say('tooHard')) this.emit('warn', {}); });
   }
 
   // ── small helpers ──
-  paid(n) { return this.hard.pay === 1 ? n : Math.round(n * this.hard.pay); }
+  paid(n, many = this.many) { return (this.hard.pay === 1 ? n : Math.round(n * this.hard.pay)) * many; }      // many: a share for each of them
   emit(type, data = {}) { this.events.push({ type, t: this.t, ...data }); }
   drunk() { return this.t < this.drunkFor; }
   say(kind, about) { const text = this.voice.line(kind, this.t, about); if (text) this.emit('say', { text: this.drunk() ? slur(text) : text, kind }); return !!text; }
@@ -201,7 +214,7 @@ export class DungeonRun {
     if (what === 'gold') h.gold += kept; else if (what === 'gems') h.gems += kept; else if (kept) h.materials[item] = have + kept;
     if (lost > 0) {
       if (what === 'material') this.left.materials[item] = (this.left.materials[item] || 0) + lost; else this.left[what] += lost;
-      this.flags.full = true; this.emit('full', { x: h.x, y: h.y, what, item, lost }); this.say('packFull');
+      this.flags.full = true; if (this.many < 2 || !(this.t < this.fullT)) { this.fullT = this.t + 8; this.emit('full', { x: h.x, y: h.y, what, item, lost }); this.say('packFull'); }
     }
     return kept;
   }
@@ -214,7 +227,7 @@ export class DungeonRun {
     this.mobs = []; this.clouds = []; this.bolts = [];
     this.traps = (f.traps || []).map((t, i) => ({ ...t, i, phase: this.rand() * 3, seen: false, rolled: false, spent: false, cool: 0, fall: null, waited: 0 }));
     this.emit('floor', { index, count: this.level.floors.length });
-    for (const m of f.mobs) this.spawn(m.kind, m.x, m.y, m);
+    for (const m of f.mobs) { const first = this.spawn(m.kind, m.x, m.y, m); if (this.many > 1) this.crowd(first, f.mobs); }
     this.secrets = secretsOf(f).map((at) => ({ at, state: 'hidden', rolled: false }));       // each: hidden → wanted → open → looted
     this.secret = this.secrets[0] || { at: null, state: 'none', rolled: false };             // the one being dealt with, or the first
     this.stopAt = 0; this.done = {};
@@ -222,8 +235,8 @@ export class DungeonRun {
     this.route = null; this.seg = 0; this.arriveDo = null; this.fight = null;
     h.node = null; h.x = f.start.x + 0.5; h.y = this.grid.h + 2.4; h.px = h.x; h.py = h.y;
     h.falling = false; h.vy = 0; h.act = null; h.attack = null; h.dodge = null; h.leap = null; h.web = 0; h.state = 'climb';
-    this.trail = []; this.trailN = 0; this.foe = null;
-    for (const c of this.mates) { c.i = 0; c.x = c.px = h.x; c.y = c.py = h.y; if (!c.out) c.state = 'climb'; }
+    this.trail = []; this.trailN = 0;
+    for (const c of this.mates) { c.i = 0; c.free = null; c.foe = null; c.dodge = null; c.web = 0; c.x = c.px = h.x; c.y = c.py = h.y; if (!c.out) c.state = 'climb'; }
     if (index > 0) {
       const part = this.party().some((p) => p.traits.includes('Medic')) ? 0.3 : 0.15, heal = Math.min(h.hpMax - h.hp, Math.round(h.hpMax * (part + h.gear.mend)));      // a breather on the ladder
       if (heal > 0) { h.hp += heal; this.emit('heal', { x: h.x, y: this.grid.h - 2, amount: heal }); }
@@ -288,15 +301,31 @@ export class DungeonRun {
     this.say(e.type === 'find' ? 'questFind' : e.type === 'rescue' ? 'questRescue' : 'questWon');
   }
 
+  // With a party there is a pack of everything: several of each creature, close together, and what wakes one wakes them all.
+  crowd(first, all) {
+    if (first.rank === 'boss') return;
+    const g = this.grid, d = MOBS[first.kind], cx = Math.floor(first.x), cy = Math.floor(first.y), walkers = all.filter((m) => !MOBS[m.kind].flies && !MOBS[m.kind].rank && m.kind !== 'mimic');
+    first.pack = first.id;
+    const spots = [];                                        // for those that fly or hang: cells like the first one's, nearest first
+    if (d.flies) for (let dx = 1; dx <= 4; dx++) for (const s of [-1, 1]) if (g.air(cx + s * dx, cy) && g.clear(first.x, first.y, cx + s * dx + 0.5, cy + 0.5) && (d.mind === 'wasp' || d.mind === 'wisp' || g.solid(cx + s * dx, cy + 1) === g.solid(cx, cy + 1))) spots.push(cx + s * dx + 0.5);
+    for (let k = 1; k < this.packs; k++) {
+      const s = k % 2 ? 1 : -1, off = Math.ceil(k / 2) * (0.6 + this.rand() * 0.7) * s, hover = d.mind === 'wasp' || d.mind === 'wisp' ? (this.rand() - 0.5) * 1.3 : 0;
+      // nobody believes in a whole row of chests: a mimic has some of the floor's other creatures round it
+      const kind = first.kind === 'mimic' && walkers.length ? walkers[Math.floor(this.rand() * walkers.length)].kind : first.kind;
+      const x = d.flies ? (spots.length ? spots[(k - 1) % spots.length] : first.x + off * 0.3) : clamp(first.x + off, first.span[0], first.span[1]);
+      const y = d.flies ? (hover && g.air(Math.floor(x), Math.floor(first.y + hover)) && g.air(Math.floor(x), Math.floor(first.y + hover - 0.4)) ? first.y + hover : first.y) : this.nav.groundAt(x, first.ground), m = this.spawn(kind, x + (d.flies ? (this.rand() - 0.5) * 0.5 : 0), y);
+      m.pack = first.id; m.t = this.rand() * 4; m.face = this.rand() < 0.5 ? 1 : -1;
+    }
+  }
   spawn(kind, x, y, extra = {}) {
-    const d = MOBS[kind], ground = d.flies ? null : this.nav.nearestFloor(x, y), span = ground ? this.nav.span(ground) : null;
+    const d = MOBS[kind], tough = this.tough * (d.rank === 'boss' ? 1 : CROWD.tough[this.many - 1] ?? 1), hp = Math.round(d.hp * tough * (d.rank === 'boss' ? 1 + CROWD.boss * (d.among || 1) * (this.many - 1) : 1)), ground = d.flies ? null : this.nav.nearestFloor(x, y), span = ground ? this.nav.span(ground) : null;
     const m = {
       id: this.nextId++, kind, mind: d.mind, name: extra.name || kind, rank: d.rank || 'normal', x, y, px: x, py: y, homeX: x, homeY: y, ground: ground ? ground.h : y,
-      hp: Math.round(d.hp * this.tough), hpMax: Math.round(d.hp * this.tough), atk: d.atk * this.tough, r: d.r, face: -1, awake: !!extra.awake, state: extra.state || { bat: 'sleep', spider: 'lurk', boss: 'sleep', mimic: 'box' }[d.mind] || 'idle',
+      hp, hpMax: hp, atk: d.atk * tough, r: d.r, face: -1, awake: !!extra.awake, state: extra.state || { bat: 'sleep', spider: 'lurk', boss: 'sleep', mimic: 'box' }[d.mind] || 'idle',
       t: 0, cd: extra.awake ? 0.5 : 0, cd2: 0, flash: 0, vx: extra.vx || 0, cycle: this.rand(), hop: 0, timer: 0, side: 1, dead: false, safe: extra.awake ? 0.25 : 0,
       span: span ? [span[0] - 0.5 + d.r * 0.7, span[1] + 0.5 - d.r * 0.7] : null, dropTo: extra.dropTo,
     };
-    this.mobs.push(m); this.stats.spawned++; this.stats.goldPossible += d.gold;
+    this.mobs.push(m); this.stats.spawned++; this.stats.goldPossible += d.gold * this.many / (d.rank === 'boss' ? 1 : this.packs);
     this.emit('spawn', { id: m.id, kind });
     return m;
   }
@@ -343,6 +372,7 @@ export class DungeonRun {
     this.tickHero(dt);
     for (const m of this.mobs) if (!m.dead) this.tickMob(m, dt);
     this.mobs = this.mobs.filter((m) => !m.dead);
+    if (this.many > 1) this.jostle(dt);
     this.tickClouds(dt);
     if (this.traps.length) this.tickTraps(dt);
     if (this.bolts.length) this.tickBolts(dt);
@@ -376,20 +406,21 @@ export class DungeonRun {
 
     const onLadder = this.route && this.route[this.seg] && this.route[this.seg].kind === 'climb';
     const foe = onLadder || !h.node ? null : this.nearestThreat();
-    this.foe = foe;
     if (foe) {
       if (!this.fight) this.fight = { taken: 0, kills: 0 };
       h.face = Math.sign(foe.x - h.x) || h.face;
       if (this.armedFor !== foe.id) {
-        this.armedFor = foe.id; this.arm(foe); this.armMates(foe);
+        this.armedFor = foe.id; this.arm(foe);
         if (this.style.think && !foe.thought) { foe.thought = true; h.cd = Math.max(h.cd, this.style.think); this.say('think'); }      // an overthinker weighs it up first
       }
+      if (this.many > 1 && this.mates.some((c) => !c.out && !c.free && c.state === 'climb' && Math.abs(c.x - h.x) < 2.2) && this.press(foe, dt)) return;
       if (h.cd <= 0 && h.hurt <= 0 && this.inReach(foe, 1)) {
         h.attack = { t: 0, target: foe, hit: false }; h.cd = ATTACK_CD * (this.style.swing || 1) * h.gear.swing * (WEAPONS[h.wield].swing || 1) * (h.web > 0 ? 1.7 : 1); h.guard = 0; h.state = 'attack';
         this.emit('swing', { x: h.x, y: h.y, face: h.face });
       } else {
-        h.state = 'guard'; h.guard += dt;
-        if (h.guard > 6) { foe.ignore = this.t + 4; h.guard = 0; return; }      // it will not come and cannot be reached: move on for now
+        h.state = 'guard'; h.guard += dt; foe.balk = this.inReach(foe, 1) ? 0 : (foe.balk || 0) + dt;
+        if (this.many > 1 && foe.balk > 12) { foe.balk = 0; foe.ignore = this.t + 5; h.guard = 0; return; }      // stepping back and forth at the edge of its reach: enough of that
+        if (h.guard > 6) { foe.ignore = this.t + 4; if (this.many > 1) for (const m of this.mobs) if (m.awake && !this.inReach(m, 1)) m.ignore = this.t + 4; h.guard = 0; return; }      // it will not come and cannot be reached: move on for now
         // nothing coming into reach? close the distance a little
         if (h.guard > 1.6 && !this.inReach(foe, 1) && Math.abs(foe.y - h.y) < 2.6) {
           const span = this.nav.span(this.nav.nearestFloor(h.x, h.y));
@@ -419,6 +450,12 @@ export class DungeonRun {
     if (this.t > this.nextIdle && h.state === 'walk') { this.nextIdle = this.t + 14 + this.rand() * 10; this.say(this.level.area && this.rand() < 0.6 ? 'idleHills' : 'idle'); }      // how often this really comes out depends on their voice
   }
 
+  // The leader does not stop to fight at the head of a ladder with the rest still on it: between blows they shove forward and make room.
+  press(foe, dt) {
+    const h = this.hero; if (h.cd <= 0 && this.inReach(foe, 1)) return false;
+    const span = this.nav.span(this.nav.nearestFloor(h.x, h.y)), nx = clamp(h.x + h.face * WALK * dt, span[0], span[1]); if (Math.abs(nx - h.x) < 1e-4) return false;
+    h.x = nx; h.state = 'walk'; h.node = this.nav.nearestFloor(h.x, h.y); h.y = h.node.h; this.dropRoute(); return true;
+  }
   nearestThreat() {
     const h = this.hero; let best = null, bd = Infinity;
     for (const m of this.mobs) {
@@ -428,8 +465,8 @@ export class DungeonRun {
     }
     return best;
   }
-  inReach(m, slack) {
-    const h = this.hero, dx = Math.abs(m.x - h.x) - m.r, cy = (m.span ? m.y + m.r * 0.8 : m.y) - h.y;
+  inReach(m, slack, h = this.hero) {
+    const dx = Math.abs(m.x - h.x) - m.r, cy = (m.span ? m.y + m.r * 0.8 : m.y) - h.y;
     if (m.mind === 'boss' && m.y - m.ground > 0.9) return false;
     return dx <= 0.8 * slack && cy > -0.5 && cy < 2.35 * slack + (m.span ? 0 : m.r);
   }
@@ -456,12 +493,24 @@ export class DungeonRun {
     this.emit('hit', { id: m.id, kind: m.kind, x: m.x, y: m.span ? m.y + m.r : m.y, dmg, weak, resist, crit });
     if (m.rank === 'boss' && !this.flags.bossHalf && m.hp > 0 && m.hp <= m.hpMax / 2) { this.flags.bossHalf = true; this.say('bossHalf'); }
     if (m.hp <= 0) this.kill(m);
+    if (this.many > 1) this.sweep(h, m, dmg);
+  }
+  // In a crowd a blow carries on through: up to two more in front of whoever swung take part of it.
+  sweep(who, m, dmg) {
+    let n = 0; const part = Math.max(1, Math.round(dmg * CROWD.sweep));
+    for (const q of this.mobs) {
+      if (n >= 2) break;
+      if (q === m || q.dead || !q.awake || q.safe > 0 || (q.mind === 'crab' && q.state === 'shut') || (q.x - who.x) * who.face < -0.3 || !this.inReach(q, 1.3, who)) continue;
+      n++; q.hp -= part; q.flash = 0.12; if (q.rank !== 'boss') q.vx = who.face * (q.span ? 2.4 : 1);
+      this.emit('hit', { id: q.id, kind: q.kind, x: q.x, y: q.span ? q.y + q.r : q.y, dmg: part, weak: false, resist: false, crit: false, sweep: true });
+      if (q.hp <= 0) this.kill(q);
+    }
   }
   kill(m) {
     const h = this.hero, d = MOBS[m.kind];
     m.dead = true; this.stats.kills++; if (this.fight) this.fight.kills++;
-    const gold = this.stow('gold', this.paid(m.errand ? d.gold * 4 : d.gold));
-    this.emit('die', { id: m.id, kind: m.kind, rank: m.rank, x: m.x, y: m.span ? m.y + m.r * 0.6 : m.y, gold, xp: d.xp * (this.repeat ? 0.6 : 1) * this.share * this.hard.xp });
+    const one = m.rank === 'boss' || m.errand, each = one ? this.packs : 1, worth = this.paid(m.errand ? d.gold * 4 : d.gold) / (one ? 1 : this.packs) + this.odd, coins = Math.floor(worth + 1e-6), gold = this.stow('gold', coins); this.odd = worth - coins;      // a pack between them pays everybody what one creature pays; a boss does that by itself
+    this.emit('die', { id: m.id, kind: m.kind, rank: m.rank, x: m.x, y: m.span ? m.y + m.r * 0.6 : m.y, gold, xp: d.xp * each * (this.repeat ? 0.6 : 1) * this.share * this.hard.xp });
     if (m.rank !== 'boss') this.learn(m.kind);
     if (m.errand) this.gotErrand(m.errand);
     if (m.kind === 'slime') {
@@ -469,7 +518,7 @@ export class DungeonRun {
       this.say('see', 'slimelet');
     } else this.say('kill', m.kind);
     if (m.mind === 'sporeling') this.cloud(m.x, m.y + 0.5, m.r + 1.0, 2.2);        // a last puff of spores
-    this.gainXp(d.xp);
+    this.gainXp(d.xp * each);
   }
   gainXp(n) {
     const h = this.hero, got = n * (this.repeat ? 0.6 : 1) * this.share * this.hard.xp;        // a dungeon already beaten teaches less; a party shares it out
@@ -491,18 +540,41 @@ export class DungeonRun {
       }
     }
   }
+  // What a boss's blow does: anything from a graze to far more than usual, and now and then a crushing one that only good armour softens.
+  bossBlow(p, atk, d) {
+    if (this.temper === undefined) this.temper = BOSS.temper[0] + (BOSS.temper[1] - BOSS.temper[0]) * Math.pow(this.rand(), 1.6);      // settled by its first blow, and kept for the whole fight
+    const crush = this.rand() < BOSS.crush * this.temper * (this.many > 1 ? BOSS.among * Math.min(1, d.crush || 1) : d.crush || 1), part = crush ? (BOSS.share[0] + this.rand() * (BOSS.share[1] - BOSS.share[0])) * (1 - BOSS.armour * p.shield) : 0;
+    this.crushed = crush;
+    return Math.max(1, Math.round(softened(atk * (BOSS.low + this.rand() * (BOSS.high - BOSS.low)), p.def, BOSS.through) + p.hpMax * part));
+  }
   // raw: the harm is not softened by defence (spores)
   hurtHero(atk, from, how, raw = false) {
     const h = this.hero;
-    if (h.dodge || this.ending) return false;
+    if (this.ending) return false;
+    const aimed = this.many > 1 && from && from.prey;      // in a party a creature hits whoever it went for; traps and the like take whoever is nearest, as it falls out
+    if (aimed && from.mind && from.rank === 'boss' && how !== 'charge') for (const p of this.party()) if (p !== from.prey && Math.abs(p.x - from.x) < from.r + BOSS.reach && Math.abs(p.y - from.y) < from.r + 1.6) this.hurtHero(atk, { kind: from.kind, rank: 'boss', prey: p }, how, raw);      // a boss's blow catches everyone standing close, unless it has put its head down and gone for one of them
+    if (this.ending) return true;
+    if (aimed && from.prey.mate) return from.prey.out || from.prey.dodge ? false : this.hurtMate(from.prey, atk, from, how, raw);
+    if (h.dodge || h.downed) return false;
     const up = this.mates.filter((c) => !c.out);
-    if (up.length && this.rand() < up.length / (up.length + 1)) return this.hurtMate(up[Math.floor(this.rand() * up.length)], atk, from, how, raw);      // a companion takes this one
+    if (!aimed && up.length && this.rand() < up.length / (up.length + 1)) return this.hurtMate(up[Math.floor(this.rand() * up.length)], atk, from, how, raw);      // a companion takes this one
     if (!raw && h.traits.includes('Nimble') && this.rand() < 1 / 6) { this.stats.dodges++; this.emit('slip', { x: h.x, y: h.y + 1.2 }); return true; }      // light on the toes: it goes past
-    const dmg = raw ? atk : Math.max(1, Math.round(atk * (h.gear.guard[HARM_KIND[how]] ?? 1) * (2 - this.form) * (this.style.harm || 1) * (0.75 + this.rand() * 0.5) - h.def));        // blows land harder or softer
+    const big = from && from.rank === 'boss', hard = atk * (h.gear.guard[HARM_KIND[how]] ?? 1) * (2 - this.form) * (this.style.harm || 1); this.crushed = false;
+    const dmg = raw ? atk : big ? this.bossBlow(h, hard, MOBS[from.kind]) : Math.max(1, Math.round(softened(hard * (0.75 + this.rand() * 0.5), h.def)));        // blows land harder or softer
     h.hp -= dmg; h.hurt = 0.24; this.stats.taken += dmg; if (this.fight) this.fight.taken += dmg; else this.fight = { taken: dmg, kills: 0 };
-    this.emit('hurt', { x: h.x, y: h.y + 1.2, dmg, by: from ? from.kind : how, how });
+    this.emit('hurt', { x: h.x, y: h.y + 1.2, dmg, by: from ? from.kind : how, how, ...(this.crushed ? { crush: true } : {}) });
     if (h.hp > 0 && h.hp / h.hpMax < 0.35 && h.auto) this.drink();          // a healing draught, drunk in the nick of time
     if (h.hp <= 0 && h.gear.rise && !h.risen) { h.risen = true; h.hp = Math.round(h.hpMax * h.gear.rise); this.emit('rise', { x: h.x, y: h.y, amount: h.hp }); this.say('rise'); return true; }      // the feather burns up, and they are back on their feet
+    if (h.hp <= 0 && this.helper()) {                         // down, but not alone: somebody gets them back on their feet
+      h.hp = 0; h.downed = true; h.attack = null; const was = h.act; this.emit('downed', { x: h.x, y: h.y, name: h.name });
+      h.act = { t: 0, dur: 1.8, anim: 'down', done: () => {
+        const c = this.helper(); h.downed = false;
+        if (!c) { this.say('fall'); this.ending = { t: 0, kind: 'failed', dur: 2.6 }; return; }
+        const n = Math.min(h.hpMax, Math.ceil(c.hp / 2)); c.hp -= n; h.hp = n; h.cd = 0; if (was) h.act = { ...was, t: 0 };
+        this.emit('helpUp', { x: h.x, y: h.y, name: h.name, by: c.name, who: c.mate, amount: n });
+      } };
+      return true;
+    }
     if (h.hp <= 0) { h.hp = 0; this.say('fall'); this.ending = { t: 0, kind: 'failed', dur: 2.6 }; return true; }
     if (h.hp / h.hpMax < 0.35) this.say('lowHealth'); else if (how === 'slam' || how === 'charge' || how === 'squash') this.say('slammed'); else if (how === 'spores') this.say('spores'); else this.say('hurt');
     return true;
@@ -510,71 +582,126 @@ export class DungeonRun {
 
   // ── companions ──
   party() { return [this.hero, ...this.mates.filter((c) => !c.out)]; }
+  // Whoever is fit enough to help the leader up: they give half of the health they have left.
+  helper() { return this.mates.filter((c) => !c.out && c.hp >= c.hpMax * 0.2).sort((a, b) => b.hp - a.hp)[0] || null; }
+  // A crowd takes up room: creatures shoulder one another aside rather than stand in the same spot.
+  jostle(dt) {
+    const up = this.mobs.filter((m) => m.awake && m.rank !== 'boss' && m.state !== 'leap' && m.state !== 'charge' && m.state !== 'dive' && m.state !== 'sting');
+    for (let i = 0; i < up.length; i++) for (let j = i + 1; j < up.length; j++) {
+      const a = up[i], b = up[j], room = (a.r + b.r) * 0.85, dx = b.x - a.x; if (Math.abs(dx) >= room || Math.abs(a.y - b.y) > 0.7) continue;
+      const push = Math.min(1.6 * dt, (room - Math.abs(dx)) / 2) * (dx > 0 || (dx === 0 && a.id < b.id) ? 1 : -1);
+      a.x = a.span ? clamp(a.x - push, a.span[0], a.span[1]) : a.x - push; b.x = b.span ? clamp(b.x + push, b.span[0], b.span[1]) : b.x + push;
+    }
+  }
+  // Who a creature is after. Alone, that is always the adventurer. In a party they spread out: the nearest, unless plenty are on them already.
+  prey(m) {
+    if (this.many < 2 || !m.awake) return this.hero;
+    const fit = (p) => (p.mate ? !p.out && p.state !== 'climb' : !p.downed);
+    if (!m.prey || !fit(m.prey) || this.t > m.preyT) {
+      let best = null, bs = Infinity;
+      for (const p of this.party()) {
+        if (!fit(p)) continue;
+        let on = 0; for (const q of this.mobs) if (q !== m && !q.dead && q.awake && q.prey === p) on++;
+        const s = Math.abs(p.x - m.x) + Math.abs(p.y - m.y) * 1.5 + on * 0.7; if (s < bs) { bs = s; best = p; }
+      }
+      m.prey = best || this.hero; m.preyT = this.t + 2 + (m.id % 5) * 0.3;
+    }
+    return m.prey;
+  }
   makeMate(save, i) {
     const traits = save.traits || [], kit = kitOf(save), gear = gearOf(save), mood = save.mood || 0, s = heroStats(save.level || 1, traits, kit, mood);
     const weapons = (save.weapons || []).filter((w) => WEAPONS[w]); if (!weapons.length) weapons.push('sword');
     const c = {
       mate: i + 1, name: save.name || 'Companion', look: save.look || 1, kin: save.kin || null, traits, kit, gear, mood, level: save.level || 1, xp: Math.max(save.xp || 0, s.xpFrom), xpNext: s.xpNext, xpFrom: s.xpFrom,
       hp: s.hpMax, hpMax: s.hpMax, atk: s.atk, def: s.def, weapons, wield: weapons[0], weapon: WEAPONS[weapons[0]].blow, potions: save.potions || 0, heals: save.heals || POTION.heals, potionsUsed: 0, slots: save.slots || PACKS[0].slots,
-      knows: { ...(save.knows || {}) }, learned: {}, x: 0, y: 0, px: 0, py: 0, i: 0, face: 1, state: 'climb', still: false, cd: 0.5 + 0.25 * i, hurt: 0, out: false, levels: 0, gained: 0,
+      knows: { ...(save.knows || {}) }, learned: {}, x: 0, y: 0, px: 0, py: 0, i: 0, face: 1, state: 'climb', still: false, cd: 0.5 + 0.25 * i, hurt: 0, web: 0, dodge: null, falling: false, out: false, shield: armourOf(save.worn, armourFor(this.level, this.hardness)), levels: 0, gained: 0, free: null, foe: null, armedFor: null,
     };
     if (save.health !== undefined && save.health < 1) c.hp = Math.max(1, Math.round(s.hpMax * save.health));      // they set out as hurt as they were
     if (save.limber) c.atk = Math.round(c.atk * 1.05 * 10) / 10;
     return c;
   }
-  // Each one walks where the leader walked a moment ago, and joins in whatever fight the leader is in.
+  // Each one walks where the leader walked a moment ago. With creatures about they leave that line, go for
+  // one each along the floor they are on, and come back to it when there is nothing left to hit.
   tickMates(dt) {
     if (!this.mates.length) return;
     const h = this.hero, T = this.trail, last = T[T.length - 1];
     if (!last || Math.abs(last.x - h.x) + Math.abs(last.y - h.y) > 1e-4) { T.push({ x: h.x, y: h.y, state: h.state, face: h.face }); this.trailN++; if (T.length > 900) T.shift(); }
-    const base = this.trailN - T.length, foe = this.foe && !this.foe.dead && this.foe.awake ? this.foe : null;
+    const base = this.trailN - T.length;
     let k = 0;
     for (const c of this.mates) {
       c.px = c.x; c.py = c.y;
       if (c.out) continue;
       k++;
-      c.cd = Math.max(0, c.cd - dt); c.hurt = Math.max(0, c.hurt - dt);
-      let i = Math.max(c.i, this.trailN - 1 - k * MATE_GAP, base);
+      c.cd = Math.max(0, c.cd - dt); c.hurt = Math.max(0, c.hurt - dt); c.web = Math.max(0, c.web - dt);
+      if (this.ending) { c.state = { won: 'cheer', failed: 'idle', retreat: 'retreat' }[this.ending.kind]; continue; }
+      if (c.dodge) { const d = c.dodge; d.t += dt; const f = Math.min(1, d.t / d.dur); c.x = d.from + (d.to - d.from) * f; c.y = d.y + Math.sin(Math.PI * f) * 0.6; c.state = 'fall'; if (f >= 1) { c.y = d.y; c.dodge = null; } continue; }
+      const here = T[c.i - base], far = Math.abs(h.x - c.x) > 8 || Math.abs(h.y - c.y) > 4;
+      if (!c.free && here && here.state !== 'climb' && here.state !== 'fall' && !far && this.mobs.some((m) => this.fair(c, m))) {
+        const n = this.nav.nearestFloor(c.x, c.y); if (n && !n.ladder && Math.abs(n.h - c.y) < 0.6) c.free = this.nav.span(n);
+      }
+      if (c.free) { if (this.brawl(c, dt, k, far ? null : this.quarry(c, k), here || h)) continue; c.free = null; c.foe = null; }
+      const want = this.trailN - 1 - k * MATE_GAP, gap = want - c.i;
+      let i = Math.max(c.i + (gap <= 0 ? 0 : gap > 45 ? 3 : gap > 3 ? 2 : 1), base);      // quicker if they have fallen behind
       if (i === c.i && i < this.trailN - 1 && T[i - base] && T[i - base].state === 'fall') i++;      // never left hanging in mid-air when the leader stops
       const p = T[i - base] || h, moved = i !== c.i;
       c.i = i; c.x = p.x; c.y = p.y; c.still = !moved;
-      if (this.ending) c.state = { won: 'cheer', failed: 'idle', retreat: 'retreat' }[this.ending.kind];
-      else if (moved) { c.state = p.state === 'climb' || p.state === 'fall' ? p.state : 'walk'; c.face = p.face; }
-      else c.state = p.state === 'climb' ? 'climb' : foe ? 'guard' : 'idle';
-      if (foe && !this.ending && c.cd <= 0 && c.hurt <= 0 && c.state !== 'climb' && c.state !== 'fall' && (this.inReach(foe, 1.3) || (Math.abs(foe.x - c.x) - foe.r < 1.2 && Math.abs(foe.y - c.y) < 2.4))) {
-        c.face = Math.sign(foe.x - c.x) || c.face; c.cd = ATTACK_CD * c.gear.swing * (WEAPONS[c.wield].swing || 1); c.state = 'attack';
-        this.emit('mateSwing', { who: c.mate }); this.strikeBy(c, foe);
-      }
+      if (moved) { c.state = p.state === 'climb' || p.state === 'fall' ? p.state : 'walk'; c.face = p.face; } else c.state = p.state === 'climb' ? 'climb' : 'idle';
     }
   }
-  // A companion takes up the best weapon they carry for a creature they know.
-  armMates(m) {
-    const d = MOBS[m.kind];
-    for (const c of this.mates) {
-      if (c.out || c.weapons.length < 2 || !this.knowsOf(m.kind, c)) continue;
-      let best = c.wield; for (const w of c.weapons) if (this.worth(c, w, d) > this.worth(c, best, d)) best = w;
-      c.wield = best; c.weapon = WEAPONS[best].blow;
+  // Is this one a companion could have a go at from where they are?
+  fair(c, m) { return m.awake && !m.dead && Math.abs(m.x - c.x) - m.r < 5 && Math.abs((m.span ? m.ground : m.y - 1) - c.y) < 1.8; }
+  // Which creature a companion goes for: one near their place in the line that not too many others are busy with. They stay with the one they have started on.
+  quarry(c, k) {
+    const h = this.hero, spot = h.x + h.face * (1.3 * k - 0.3); let best = null, bs = Infinity;      // each wades in further than the last, so that they are not all in one heap
+    for (const m of this.mobs) {
+      if (!this.fair(c, m) || m.x < c.free[0] - 1 - m.r || m.x > c.free[1] + 1 + m.r) continue;
+      const s = Math.abs(m.x - spot) + 0.4 * Math.abs(m.x - c.x) + (m === c.foe ? -1.5 : 0) + (m.rank === 'boss' ? 0 : 0.9 * this.mates.filter((q) => q !== c && !q.out && q.foe === m).length); if (s < bs) { bs = s; best = m; }
     }
+    return best;
+  }
+  // One step of a companion's own fight, or of the walk back to the leader's line after it. False once they are back on it.
+  brawl(c, dt, k, foe, home) {
+    const step = WALK * 1.25 * c.gear.walk * (c.web > 0 ? 0.5 : 1) * dt, go = (x, near) => { const to = clamp(x, c.free[0], c.free[1]), d = to - c.x; if (Math.abs(d) <= near) return false; c.x += Math.sign(d) * Math.min(step, Math.abs(d)); c.y = this.nav.groundAt(c.x, c.y); c.still = false; c.state = 'walk'; return true; };
+    c.foe = foe; c.still = true;
+    if (!foe) { if (!go(home.x, 0.06)) return false; c.face = Math.sign(home.x - c.x) || c.face; return true; }
+    if (c.armedFor !== foe.kind) { c.armedFor = foe.kind; this.armMate(c, foe); }
+    c.face = Math.sign(foe.x - c.x) || c.face;
+    const place = foe.x + (k % 2 ? 1 : -1) * (foe.r + 0.2 + 0.35 * Math.floor((k - 1) / 2));      // round a boss: some on either side of it
+    if (foe.rank === 'boss' && foe.state !== 'leap' && c.cd > 0.2 && go(place, 0.3)) return true;
+    if (this.inReach(foe, 1.15, c)) {
+      c.state = 'guard';
+      if (c.cd <= 0 && c.hurt <= 0) { c.cd = ATTACK_CD * c.gear.swing * (WEAPONS[c.wield].swing || 1) * (c.web > 0 ? 1.7 : 1); c.state = 'attack'; this.emit('mateSwing', { who: c.mate, x: c.x, y: c.y, face: c.face }); this.strikeBy(c, foe); }
+    } else if (!go(foe.x - c.face * (foe.r + 0.45 + 0.08 * k), 0.05)) c.state = 'guard';
+    return true;
+  }
+  // A companion takes up the best weapon they carry for a creature they know.
+  armMate(c, m) {
+    if (c.weapons.length < 2 || !this.knowsOf(m.kind, c)) return;
+    const d = MOBS[m.kind]; let best = c.wield; for (const w of c.weapons) if (this.worth(c, w, d) > this.worth(c, best, d)) best = w;
+    c.wield = best; c.weapon = WEAPONS[best].blow;
   }
   strikeBy(c, m) {
     if (m.dead || m.safe > 0) return;
+    if (m.mind === 'crab' && m.state === 'shut') { this.emit('block', { id: m.id, x: m.x, y: m.y + m.r }); return; }
     const d = MOBS[m.kind], weak = d.weak === c.weapon, resist = d.resist === c.weapon, crit = this.rand() < (c.traits.includes('Lucky') ? 0.2 : 0.1) + c.gear.luck;
     const dmg = Math.max(1, Math.round(this.might(c) * this.form * (weak ? 1.5 : resist ? 0.5 : 1) * (0.8 + this.rand() * 0.4) * (crit ? 1.5 : 1)));
-    m.hp -= dmg; m.flash = 0.12;
+    m.hp -= dmg; m.flash = 0.12; m.vx = c.face * (m.rank === 'boss' ? 0.3 : m.span ? 2.6 : 1.2);
     if (weak) this.stats.weakHits++;
     if (crit) this.stats.crits++;
     if (resist && c.weapons.length > 1 && !this.knowsOf(m.kind, c)) { const other = c.weapons.find((w) => WEAPONS[w].blow !== d.resist); if (other) { c.wield = other; c.weapon = WEAPONS[other].blow; } }      // that glanced off: try the other one
     this.emit('hit', { id: m.id, kind: m.kind, x: m.x, y: m.span ? m.y + m.r : m.y, dmg, weak, resist, crit, who: c.mate });
     if (m.rank === 'boss' && !this.flags.bossHalf && m.hp > 0 && m.hp <= m.hpMax / 2) { this.flags.bossHalf = true; this.say('bossHalf'); }
     if (m.hp <= 0) this.kill(m);
+    this.sweep(c, m, dmg);
   }
   // A blow lands on a companion. At no health left they are out of it: back up to the mouth to wait.
   hurtMate(c, atk, from, how, raw) {
     if (how === 'spores' && ((KIN[c.kin] || {}).sporeProof || c.gear.sporeProof)) return false;
     if (!raw && c.traits.includes('Nimble') && this.rand() < 1 / 6) { this.emit('slip', { x: c.x, y: c.y + 1.2 }); return true; }
-    const dmg = raw ? atk : Math.max(1, Math.round(atk * (c.gear.guard[HARM_KIND[how]] ?? 1) * (2 - this.form) * (0.75 + this.rand() * 0.5) - c.def));
+    const big = from && from.rank === 'boss', hard = atk * (c.gear.guard[HARM_KIND[how]] ?? 1) * (2 - this.form); this.crushed = false;
+    const dmg = raw ? atk : big ? this.bossBlow(c, hard, MOBS[from.kind]) : Math.max(1, Math.round(softened(hard * (0.75 + this.rand() * 0.5), c.def)));
     c.hp -= dmg; c.hurt = 0.24; this.stats.taken += dmg; if (this.fight) this.fight.taken += dmg; else this.fight = { taken: dmg, kills: 0 };
-    this.emit('hurt', { x: c.x, y: c.y + 1.2, dmg, by: from ? from.kind : how, how, who: c.mate });
+    this.emit('hurt', { x: c.x, y: c.y + 1.2, dmg, by: from ? from.kind : how, how, who: c.mate, ...(this.crushed ? { crush: true } : {}) });
     if (c.hp > 0 && c.hp / c.hpMax < 0.35 && c.potions > 0) { c.potions--; c.potionsUsed++; const n = Math.min(c.hpMax - c.hp, c.heals); c.hp += n; this.emit('heal', { x: c.x, y: c.y, amount: n, potion: true }); }
     if (c.hp <= 0 && c.gear.rise && !c.risen) { c.risen = true; c.hp = Math.round(c.hpMax * c.gear.rise); this.emit('rise', { x: c.x, y: c.y, amount: c.hp, who: c.mate }); this.say('rise'); return true; }
     if (c.hp <= 0) { c.hp = 0; c.out = true; c.state = 'down'; this.emit('mateOut', { who: c.mate, name: c.name, x: c.x, y: c.y }); this.say('mateOut'); }
@@ -623,7 +750,7 @@ export class DungeonRun {
   }
   lootSecret() {
     const S = this.secret.at, h = this.hero;
-    const gems = this.stow('gems', S.gems), gold = this.stow('gold', Math.round(this.paid(S.gold) * (this.style.finds || 1))); this.secret.state = 'looted'; this.stats.secrets++;
+    const gems = this.stow('gems', S.gems * this.many), gold = this.stow('gold', Math.round(this.paid(S.gold) * (this.style.finds || 1))); this.secret.state = 'looted'; this.stats.secrets++;
     this.emit('chest', { which: 'secret', secret: this.secrets.indexOf(this.secret), x: S.chest.x, y: S.chest.y, gold, gems }); this.say('secretLoot');
   }
 
@@ -646,8 +773,8 @@ export class DungeonRun {
       this.doAct('rest', 6, () => { const n = Math.min(h.hpMax - h.hp, Math.round(h.hpMax * 0.35)); h.hp += n; for (const c of this.mates) if (!c.out) c.hp = Math.min(c.hpMax, c.hp + Math.round(c.hpMax * 0.35)); this.done[i] = true; this.emit('heal', { x: h.x, y: h.y, amount: n }); });
     } else if (stop.type === 'gather') {
       next();
-      if (this.packUsed() >= h.slots && (h.materials[stop.item] || 0) % STACK.material === 0) { if (this.say('noRoom')) this.emit('full', { x: h.x, y: h.y, what: 'material', item: stop.item, lost: 0 }); this.left.materials[stop.item] = (this.left.materials[stop.item] || 0) + stop.amount; return; }      // nowhere to put it: walk on
-      this.doAct('gather', 4.5, () => { const amount = this.stow('material', stop.amount, stop.item); this.done[i] = true; this.emit('gather', { stop: i, x: stop.x, y: stop.y, item: stop.item, amount }); if (amount) this.say('gather'); });
+      if (this.packUsed() >= h.slots && (h.materials[stop.item] || 0) % STACK.material === 0) { if (this.say('noRoom')) this.emit('full', { x: h.x, y: h.y, what: 'material', item: stop.item, lost: 0 }); this.left.materials[stop.item] = (this.left.materials[stop.item] || 0) + stop.amount * this.many; return; }      // nowhere to put it: walk on
+      this.doAct('gather', 4.5, () => { const amount = this.stow('material', stop.amount * this.many, stop.item); this.done[i] = true; this.emit('gather', { stop: i, x: stop.x, y: stop.y, item: stop.item, amount }); if (amount) this.say('gather'); });
     } else if (stop.type === 'chest') {
       next();
       this.doAct('loot', 0.9, () => { const gold = this.stow('gold', Math.round(this.paid(stop.gold) * (this.style.finds || 1))); this.done[i] = true; this.emit('chest', { which: 'small', stop: i, x: stop.x, y: stop.y, gold }); });
@@ -663,9 +790,9 @@ export class DungeonRun {
       this.doAct('loot', 1.0, () => {
         const gold = this.stow('gold', Math.round(this.paid(stop.gold) * (this.repeat ? 0.5 : 1))); this.done[i] = true;
         const materials = {};                             // what the treasure holds is carried out by hand: it needs no room in the pack, or gold would always crowd it out
-        for (const [k, v] of Object.entries(stop.materials || {})) materials[k] = this.byHand[k] = v * this.hard.finds;
+        for (const [k, v] of Object.entries(stop.materials || {})) materials[k] = this.byHand[k] = v * this.hard.finds * this.many;
         this.emit('chest', { which: 'treasure', stop: i, x: stop.x, y: stop.y, gold, materials }); this.say('treasure');
-        if (this.level.clearXp) this.gainXp(this.level.clearXp);
+        if (this.level.clearXp) this.gainXp(this.level.clearXp * this.packs);
         this.ending = { t: 0, kind: 'won', dur: 2.8 };
       });
     } else next();
@@ -707,7 +834,7 @@ export class DungeonRun {
     }
     h.state = 'walk'; h.stepT += dt;
     if (h.stepT > 0.3) { h.stepT = 0; this.emit('step', { x: h.x, y: h.y }); }
-    if (Math.abs(bx - h.x) <= mv) { h.x = bx; h.y = B.h; this.arrive(B); return; }
+    if (Math.abs(bx - h.x) <= mv || (h.x - bx) * dir > 0) { h.x = bx; h.y = B.h; this.arrive(B); return; }      // there, or knocked past it
     h.x += dir * mv;
     const f = clamp((h.x - ax) / (bx - ax), 0, 1);
     h.y = A.h + (B.h - A.h) * f + (step.kind === 'hop' ? Math.sin(Math.PI * f) * 0.45 : 0);
@@ -729,6 +856,7 @@ export class DungeonRun {
     const text = m.errand ? null : this.voice.meet(m.kind, known ? d.weak : null, h.weapons.some((w) => WEAPONS[w].blow === d.weak), this.t);
     if (text) this.emit('say', { text: this.drunk() ? slur(text) : text, kind: 'see' });
     if (m.errand) this.say('questHunt');
+    if (m.pack) for (const q of this.mobs) if (q.pack === m.pack && !q.awake && q.mind !== 'bat' && q.mind !== 'spider' && q.mind !== 'mimic') { q.awake = true; q.cd = Math.max(q.cd, 0.4 + this.rand() * 0.9); this.emit('wake', { id: q.id, kind: q.kind, x: q.x, y: q.y, name: q.name, rank: q.rank }); }
     if (m.rank === 'boss') this.fought[m.kind] = true;
     // is this more than the adventurer can handle?
     const crew = this.party(), perHit = Math.max(1, Math.round(crew.reduce((a, p) => a + this.might(p), 0) * (d.weak === h.weapon ? 1.5 : d.resist === h.weapon ? 0.5 : 1)));
@@ -746,6 +874,7 @@ export class DungeonRun {
     if (m.span && m.state !== 'leap') m.y = m.ground = this.nav.groundAt(m.x, m.ground);      // walkers follow steps and slopes
     // a boss at half health calls others of its kind
     const d = MOBS[m.kind];
+    if (this.many > 1 && m.rank === 'boss' && !m.dead && m.awake && m.hp <= m.hpMax * (0.8 - 0.3 * (m.waves || 0))) { m.waves = (m.waves || 0) + 1; this.wave(m); }      // facing a party, it calls for help three times, and more come each time
     if (d.brood && !m.dead && m.awake && !m.brooded && m.hp <= m.hpMax / 2) {
       m.brooded = true;
       for (const s of [-1, 1]) {
@@ -757,8 +886,18 @@ export class DungeonRun {
       this.emit('bossSplit', { x: m.x, y: m.y }); this.say('bossSplit');
     }
   }
+  wave(m) {
+    const d = MOBS[m.kind], h = this.hero, like = this.floor.mobs.map((q) => q.kind).filter((q) => !MOBS[q].rank && !MOBS[q].flies && q !== 'mimic'), kind = m.kind === 'boss' ? 'slimelet' : d.brood || like[0] || 'slime', fly = MOBS[kind].flies;
+    for (let k = 0; k < this.many; k++) {
+      const s = k % 2 ? 1 : -1, off = s * (1 + Math.floor(k / 2) * 0.7);
+      if (kind === 'spider') this.spawn(kind, h.x + off * 1.2, m.homeY, { awake: true, state: 'drop', dropTo: h.y + 1.15 });
+      else if (fly) this.spawn(kind, m.x + off, m.y + 0.3, { awake: true, ...(kind === 'bat' ? { state: 'hover' } : {}) });
+      else { const span = m.span || this.nav.span(this.nav.nearestFloor(h.x, h.y)); this.spawn(kind, clamp(m.x + off, span[0], span[1]), m.span ? m.ground : h.y, { awake: true, vx: s * 2.4 }); }
+    }
+    this.emit('bossSplit', { x: m.x, y: m.y });
+  }
   mind_slime(m, dt) {
-    const h = this.hero, d = MOBS[m.kind], dx = h.x - m.x, adx = Math.abs(dx), dy = Math.abs(h.y - m.y);
+    const h = this.prey(m), d = MOBS[m.kind], dx = h.x - m.x, adx = Math.abs(dx), dy = Math.abs(h.y - m.y);
     if (!m.awake) { m.hop = 0; if (adx < 5.5 && dy < 1.6 && h.state !== 'climb' && !h.falling) this.wake(m); return; }
     m.face = Math.sign(dx) || m.face;
     m.cycle = (m.cycle + dt / d.period) % 1;
@@ -768,7 +907,7 @@ export class DungeonRun {
     if (adx <= touch && dy < 1.0 && m.cd <= 0) { m.cd = d.atkCd; this.emit('lunge', { id: m.id }); this.hurtHero(m.atk, m, 'bump'); }
   }
   mind_bat(m, dt) {
-    const h = this.hero, d = MOBS[m.kind], chest = { x: h.x, y: h.y + 0.9 };
+    const h = this.prey(m), d = MOBS[m.kind], chest = { x: h.x, y: h.y + 0.9 };
     const toward = (tx, ty, speed) => { const ex = tx - m.x, ey = ty - m.y, l = Math.hypot(ex, ey) || 1, mv = Math.min(l, speed * dt); m.x += ex / l * mv; m.y += ey / l * mv; return l; };
     if (m.state === 'sleep') {
       if (Math.abs(h.x - m.x) < 3.4 + m.r && h.y < m.y && m.y - h.y < 5.5 && !h.falling && h.state !== 'climb') { this.wake(m); m.state = 'hover'; m.side = Math.sign(m.x - h.x) || 1; m.timer = 0.6 + this.rand() * 0.5; }
@@ -786,7 +925,7 @@ export class DungeonRun {
     }
   }
   mind_spider(m, dt) {
-    const h = this.hero, d = MOBS[m.kind];
+    const h = this.prey(m), d = MOBS[m.kind];
     if (m.state === 'lurk') {
       if (Math.abs(h.x - m.x) < 1.1 + (m.rank === 'boss' ? 1.2 : 0) && h.y < m.y && m.y - h.y < 5.5 && !h.falling && h.state !== 'climb') { this.wake(m); m.state = 'drop'; m.dropTo = h.y + 1.15; }
       return;
@@ -806,7 +945,7 @@ export class DungeonRun {
   }
   // Beetles: slow walkers that lower their head and charge, then stand dazed for a moment.
   mind_beetle(m, dt) {
-    const h = this.hero, d = MOBS[m.kind], dx = h.x - m.x, adx = Math.abs(dx), dy = Math.abs(h.y - m.y);
+    const h = this.prey(m), d = MOBS[m.kind], dx = h.x - m.x, adx = Math.abs(dx), dy = Math.abs(h.y - m.y);
     if (!m.awake) { if (adx < 5.5 + m.r && dy < 1.6 && h.state !== 'climb' && !h.falling) { this.wake(m); m.state = 'walk'; m.cd = 1.2; } return; }
     if (m.state === 'stun') { m.timer -= dt; if (m.timer <= 0) m.state = 'walk'; return; }
     if (m.state === 'windup') { m.timer -= dt; if (m.timer <= 0) { m.state = 'charge'; m.timer = 1.0; m.dir = Math.sign(dx) || m.face; m.face = m.dir; m.struck = false; this.emit('charge', { id: m.id }); } return; }
@@ -823,13 +962,13 @@ export class DungeonRun {
   }
   // Sporelings: walking mushrooms that shuffle close and breathe out a cloud that hurts to stand in.
   mind_sporeling(m, dt) {
-    const h = this.hero, d = MOBS[m.kind], dx = h.x - m.x, adx = Math.abs(dx), dy = Math.abs(h.y - m.y);
+    const h = this.prey(m), d = MOBS[m.kind], dx = h.x - m.x, adx = Math.abs(dx), dy = Math.abs(h.y - m.y);
     if (!m.awake) { if (adx < 5.5 + m.r && dy < 1.6 && h.state !== 'climb' && !h.falling) { this.wake(m); m.state = 'walk'; m.cd = 1.5; } return; }
     if (m.state === 'puff') { m.timer -= dt; if (m.timer <= 0) { m.state = 'walk'; this.cloud(m.x, m.y + 0.5, m.r + 1.1, 2.6); } return; }
     m.face = Math.sign(dx) || m.face;
     if (adx > m.r + 0.5 && dy < 2.2) m.x = clamp(m.x + m.face * d.speed * dt, m.span[0], m.span[1]);
     if (m.cd <= 0 && adx < m.r + 1.6 && dy < 1.5) { m.cd = 5; m.state = 'puff'; m.timer = 0.45; this.emit('windup', { id: m.id }); }
-    else if (adx <= m.r + 0.45 && dy < 1 && m.cd2 <= 0) { m.cd2 = d.atkCd; this.emit('lunge', { id: m.id }); this.hurtHero(m.atk, m, 'bump'); }
+    else if (adx <= m.r + (m.rank === 'boss' ? 0.7 : 0.45) && dy < 1 && m.cd2 <= 0) { m.cd2 = d.atkCd; this.emit('lunge', { id: m.id }); this.hurtHero(m.atk, m, 'bump'); }
   }
   // ── the Painted Hills: jumping ──
   leapTo(step) {
@@ -923,6 +1062,11 @@ export class DungeonRun {
     for (const b of this.bolts) {
       b.px = b.x; b.py = b.y; b.life -= dt; b.x += b.vx * dt; b.y += b.vy * dt;
       if (this.grid.solid(Math.floor(b.x), Math.floor(b.y))) { b.life = 0; this.emit('fizzle', { x: b.px, y: b.py, kind: b.kind }); continue; }
+      if (this.many > 1) {                                  // whoever is in its way
+        const p = this.party().find((q) => !q.downed && Math.abs(b.x - q.x) <= 0.35 && b.y >= q.y - 0.1 && b.y <= q.y + 1.8); if (!p || b.past === p) continue;
+        if (this.rand() < (p.traits.includes('Nimble') ? 0.5 : 0.28)) { b.past = p; this.stats.dodges++; continue; }
+        b.life = 0; this.emit('fizzle', { x: b.x, y: b.y, kind: b.kind }); this.hurtHero(b.atk, { kind: b.from ? b.from.kind : b.kind, rank: b.from ? b.from.rank : null, prey: p }, b.kind); continue;
+      }
       if (b.past || Math.abs(b.x - h.x) > 0.35 || b.y < h.y - 0.1 || b.y > h.y + 1.8) continue;
       if (!this.ending && this.rand() < (h.traits.includes('Nimble') ? 0.5 : 0.28)) { b.past = true; this.stats.dodges++; this.say('duck'); continue; }      // ducks under it
       b.life = 0; this.emit('fizzle', { x: b.x, y: b.y, kind: b.kind }); this.hurtHero(b.atk, b.from, b.kind); if (b.kind === 'dart' && !this.ending) this.say('trapHit', 'dart');
@@ -934,7 +1078,7 @@ export class DungeonRun {
   sees(m, reach, tall = 2.2) { const h = this.hero; return Math.abs(h.x - m.x) < reach + m.r && Math.abs(h.y - m.y) < tall && h.state !== 'climb' && !h.falling && !h.leap && this.grid.clear(m.x, m.y + 0.5, h.x, h.y + 0.9); }
   // Wasps: never still. They circle at arm's length and dart straight in, again and again.
   mind_wasp(m, dt) {
-    const h = this.hero, chest = h.y + 0.95;
+    const h = this.prey(m), chest = h.y + 0.95;
     if (!m.awake) { m.y = m.homeY + Math.sin(m.t * 3) * 0.12; if (this.sees(m, 5, 3)) { this.wake(m); m.state = 'circle'; m.side = Math.sign(m.x - h.x) || 1; m.timer = 0.7; } return; }
     if (m.state !== 'sting') m.state = 'circle';
     m.face = Math.sign(h.x - m.x) || m.face;
@@ -950,7 +1094,7 @@ export class DungeonRun {
   }
   // Frogs: sit, crouch, and come down on whoever is in front. From further off, the tongue.
   mind_frog(m, dt) {
-    const h = this.hero, d = MOBS[m.kind], dx = h.x - m.x, adx = Math.abs(dx);
+    const h = this.prey(m), d = MOBS[m.kind], dx = h.x - m.x, adx = Math.abs(dx);
     if (!m.awake) { if (this.sees(m, 5, 1.8)) { this.wake(m); m.state = 'sit'; m.timer = 0.6; } return; }
     if (m.state === 'idle') m.state = 'sit';
     if (m.state !== 'leap') m.face = Math.sign(dx) || m.face;
@@ -969,7 +1113,7 @@ export class DungeonRun {
   }
   // Crabs: pinch, then pull everything in behind the shell, and nothing gets through until it opens again.
   mind_crab(m, dt) {
-    const h = this.hero, d = MOBS[m.kind], dx = h.x - m.x, adx = Math.abs(dx), dy = Math.abs(h.y - m.y);
+    const h = this.prey(m), d = MOBS[m.kind], dx = h.x - m.x, adx = Math.abs(dx), dy = Math.abs(h.y - m.y);
     if (!m.awake) { if (this.sees(m, 5, 1.8)) { this.wake(m); m.state = 'walk'; m.timer = 2; } return; }
     if (m.state === 'idle') { m.state = 'walk'; m.timer = 1.5; }
     m.timer -= dt; m.face = Math.sign(dx) || m.face;
@@ -980,13 +1124,13 @@ export class DungeonRun {
   }
   // Mimics: a chest, until somebody is close enough to open it.
   mind_mimic(m, dt) {
-    const h = this.hero;
+    const h = this.prey(m);
     if (!m.awake) { m.hop = 0; if (Math.abs(h.x - m.x) < 1.35 && Math.abs(h.y - m.y) < 1 && !h.falling && !h.leap) { this.wake(m); m.state = 'bite'; m.cd = 0.25; } return; }
     this.mind_slime(m, dt);
   }
   // Salamanders: stand off and spit fire along the passage; bite anyone who gets close.
   mind_salamander(m, dt) {
-    const h = this.hero, d = MOBS[m.kind], dx = h.x - m.x, adx = Math.abs(dx), dy = Math.abs(h.y - m.y), big = m.rank === 'boss';
+    const h = this.prey(m), d = MOBS[m.kind], dx = h.x - m.x, adx = Math.abs(dx), dy = Math.abs(h.y - m.y), big = m.rank === 'boss';
     if (!m.awake) { if (this.sees(m, 6, 1.8)) { this.wake(m); m.state = 'walk'; m.cd = 0.7; } return; }
     if (m.state === 'idle') m.state = 'walk';
     if (m.state === 'spit') {
@@ -1001,7 +1145,7 @@ export class DungeonRun {
   }
   // Wisps: a light that comes and goes. While it is faint nothing touches it, and it moves round behind.
   mind_wisp(m, dt) {
-    const h = this.hero, d = MOBS[m.kind];
+    const h = this.prey(m), d = MOBS[m.kind];
     if (!m.awake) { m.y = m.homeY + Math.sin(m.t * 1.4) * 0.15; if (this.sees(m, 4.5, 3)) { this.wake(m); m.state = 'bright'; m.timer = 2; m.side = Math.sign(m.x - h.x) || 1; } return; }
     if (m.state === 'idle') { m.state = 'bright'; m.timer = 1.6; }
     m.timer -= dt; m.face = Math.sign(h.x - m.x) || m.face;
@@ -1012,7 +1156,7 @@ export class DungeonRun {
   }
   // Golems: slow, heavy, and they let you know it is coming. The biggest throws bricks at anyone who stands off.
   mind_golem(m, dt) {
-    const h = this.hero, d = MOBS[m.kind], dx = h.x - m.x, adx = Math.abs(dx), dy = Math.abs(h.y - m.y), big = m.rank === 'boss', reach = m.r + 0.9;
+    const h = this.prey(m), d = MOBS[m.kind], dx = h.x - m.x, adx = Math.abs(dx), dy = Math.abs(h.y - m.y), big = m.rank === 'boss', reach = m.r + 0.9;
     if (!m.awake) { if (this.sees(m, 3.2, 1.8)) { this.wake(m); m.state = 'rise'; m.timer = 0.7; } return; }
     m.timer -= dt;
     if (m.state === 'rise' || m.state === 'recover') { if (m.timer <= 0) { m.state = 'walk'; m.cd = Math.max(m.cd, 0.3); } return; }
@@ -1033,12 +1177,12 @@ export class DungeonRun {
     const h = this.hero;
     for (const c of this.clouds) {
       c.left -= dt; c.beat -= dt;
-      if (c.beat <= 0) { c.beat = 0.9; if (Math.abs(h.x - c.x) < c.r && Math.abs(h.y + 0.8 - c.y) < 1.6 && !this.ending && !(KIN[h.kin] || {}).sporeProof && !h.gear.sporeProof) this.hurtHero(1, null, 'spores', true); }      // no lungs, no harm
+      if (c.beat <= 0) { c.beat = 0.9; if (Math.abs(h.x - c.x) < c.r && Math.abs(h.y + 0.8 - c.y) < 1.6 && !this.ending && !(KIN[h.kin] || {}).sporeProof && !h.gear.sporeProof && !(this.many > 1 && this.t < this.choked)) { this.choked = this.t + 0.9 / this.many; this.hurtHero(1, null, 'spores', true); } }      // no lungs, no harm
     }
     this.clouds = this.clouds.filter((c) => c.left > 0);
   }
   mind_boss(m, dt) {
-    const h = this.hero, d = MOBS.boss, dx = h.x - m.x, adx = Math.abs(dx);
+    const h = this.prey(m), d = MOBS.boss, dx = h.x - m.x, adx = Math.abs(dx);
     if (m.state === 'sleep') { m.hop = 0; if (adx < 6.5 && Math.abs(h.y - m.y) < 3) { this.wake(m); m.state = 'roar'; m.timer = 0.9; } return; }
     if (m.state !== 'leap') m.face = Math.sign(dx) || m.face;
     if (!m.split && m.hp <= m.hpMax / 2) {
@@ -1092,7 +1236,7 @@ export class DungeonRun {
       { name: 'Health kept', weight: 20, score: score(105 - 70 * s.taken / (this.startHp * (0.6 + 0.4 * floors))), note: `${s.taken} lost` },
       { name: 'Treasure found', weight: 20, score: score(100 * found / Math.max(1, s.goldPossible)), note: s.secrets ? (s.secrets > 1 ? `${s.secrets} secrets` : 'secret found') : '' },
       { name: 'Monsters beaten', weight: 15, score: score(100 * s.kills / Math.max(1, s.spawned)), note: `${s.kills}/${s.spawned}` },
-      { name: 'Style and flair', weight: 15, score: score(100 * (s.weakHits * 3 + s.crits * 4 + s.cleanFights * 6 + s.dodges * 8) / (55 + 25 * floors)), note: '' },
+      { name: 'Style and flair', weight: 15, score: score(100 * (s.weakHits * 3 + s.crits * 4 + s.cleanFights * 6 + s.dodges * 8) / ((55 + 25 * floors) * this.many)), note: '' },
       { name: 'Good deeds', weight: 10, score: s.deedsOffered ? score(30 + 70 * s.deeds / s.deedsOffered) : null, note: s.deeds ? (s.deeds > 1 ? `${s.deeds} moths freed` : 'moth freed') : s.deedsOffered ? '' : 'none to do' },
       this.quests.length ? { name: 'Quest', weight: 10, score: score(100 * this.quests.reduce((a, q) => a + q.got, 0) / this.quests.reduce((a, q) => a + q.floors.length, 0)), note: this.quests.every((q) => q.got >= q.floors.length) ? 'done' : 'not done' } : { name: 'Sticking to orders', weight: 0, score: null, note: 'no orders yet' },
     ];

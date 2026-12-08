@@ -116,7 +116,7 @@ export class Hud {
     this.least = least; this.bigger = bigger;
     this.canvas = canvas; this.ctx = canvas.getContext('2d');
     this.floats = []; this.bubble = null; this.buttons = []; this.mouse = { x: -1, y: -1 };
-    this.report = null; this.naming = null; this.titleT = 0; this.warnT = 0; this.time = 0; this.bannerT = 0; this.bannerText = '';
+    this.report = null; this.naming = null; this.titleT = 0; this.warnT = 0; this.time = 0; this.bannerT = 0; this.bannerText = ''; this.streak = 0; this.streakT = 0;
   }
   resize(cssW, cssH) {
     if (this.css && (this.css[0] !== cssW || this.css[1] !== cssH)) this.shrink = 0;      // a window of another size: work out the lettering afresh
@@ -130,11 +130,12 @@ export class Hud {
   // notes: extra lines under the loot, each { text, color }
   showReport(result, buttons, notes = []) { this.report = { result, buttons, age: 0, shown: 0, notes: notes.flatMap((n) => wrapText(n.text, 222).map((text) => ({ text, color: n.color }))) }; }
   askName(suggestion) { this.naming = { text: suggestion || '', age: 0 }; }
-  // A box of advice that waits for any key. It carries a button to turn such hints off for good.
+  // A box of advice that waits for any key. Hints are turned off in Settings, on the title screen.
   // floating: it sits near the top while the game carries on under it, types itself out, and closes itself after a while.
   showHint(text, prompt = touch.on ? 'Tap to start' : 'Press any key to start', floating = false) { this.hint = { text, prompt, floating, age: 0 }; }
   startRun() { this.hint = null; if (this.shrink) { this.shrink = 0; this.resize(...this.css); } this.report = null; this.naming = null; this.titleT = 0; this.floats = []; this.bubble = null; this.warnT = 0; }
   warn() { this.warnT = 6; }
+  beaten() { this.streak = (this.streakT > 0 ? this.streak : 0) + 1; this.streakT = 2.6; }      // one more down, and how many that makes without a pause
   banner(text) { this.bannerText = text; this.bannerT = 3.2; }
 
   // Level and a bar that fills towards the next one. The newest gain glows for a moment.
@@ -282,7 +283,10 @@ export class Hud {
         y += 11;
       }
       this.drawPack(h, view, W, H);
-      if (view.minimap) this.drawMinimap(view.minimap, W);
+      if (this.streakT > 0) {                                 // a party in a crowd: how many have gone down in a row
+        this.streakT -= dt;
+        if (this.streak >= 5) { const s = this.streak >= 10 && this.streakT > 2.4 ? 3 : 2, text = `${this.streak} in a row!`; c.globalAlpha = Math.min(1, this.streakT * 2); drawText(c, text, W - 10 - textWidth(text, s), 26, this.streak >= 20 ? '#ff5ab4' : this.streak >= 10 ? '#ff9a3a' : '#ffe36a', s); c.globalAlpha = 1; }
+      }
       if (this.bannerT > 0) {                                // a big shout across the top, e.g. on a new level
         this.bannerT -= dt;
         const s = 3, bob = Math.round(Math.sin(this.time * 9) * 2), flash = Math.floor(this.time * 8) % 2;
@@ -339,30 +343,6 @@ export class Hud {
     if (can) { const text = h.auto ? 'auto' : 'by hand'; this.button('pack:auto', text, x0 - textWidth(text) - 12, y, h.auto ? undefined : { fill: 'rgba(90,60,20,0.92)', edge: '#ffcb52', color: '#fff2a8' }); }
     if (tip) drawText(c, tip, Math.max(4, W - 8 - textWidth(tip)), y - 22, '#fff2a8');
   }
-  // A small map in the corner that fills in as the adventurer goes: the floor they are on, with
-  // the ones already behind them shrunk and stacked above it.
-  drawMinimap(mm, W) {
-    const c = this.ctx, cur = mm.floors[mm.floors.length - 1]; if (!cur) return;
-    c.imageSmoothingEnabled = false;
-    const before = mm.floors.slice(0, -1).slice(-3), scale = cur.w * 2 <= 116 && cur.h * 2 <= 84 ? 2 : 1;
-    let y = 24;
-    for (const f of before) {
-      const w = Math.ceil(f.w / 2), h = Math.ceil(f.h / 2), x = W - 8 - w;
-      c.fillStyle = 'rgba(8,4,16,0.55)'; c.fillRect(x - 1, y - 1, w + 2, h + 2);
-      c.globalAlpha = 0.6; c.drawImage(f.canvas, x, y, w, h); c.globalAlpha = 1;
-      y += h + 3;
-    }
-    const w = cur.w * scale, h = cur.h * scale, x = W - 8 - w;
-    c.fillStyle = '#5a4c86'; c.fillRect(x - 2, y - 2, w + 4, h + 4);
-    c.fillStyle = 'rgba(8,4,16,0.82)'; c.fillRect(x - 1, y - 1, w + 2, h + 2);
-    c.drawImage(cur.canvas, x, y, w, h);
-    const dot = (wx, wy, color, size = scale) => { c.fillStyle = color; c.fillRect(x + Math.floor(wx) * scale, y + (cur.h - 1 - Math.floor(wy)) * scale, size, size); };
-    for (const m of mm.mobs) if (m.awake && cur.seen[Math.floor(m.y) * cur.w + Math.floor(m.x)]) dot(m.x, m.y, m.rank === 'boss' ? '#ff3ad0' : '#ff5a6e');
-    for (const e of mm.wanted || []) if (Math.floor(this.time * 2) % 2) dot(e.x, e.y, '#fff26a', scale + 1);                 // what somebody asked for shows even before it is found
-    if (Math.floor(this.time * 3) % 2) dot(mm.hero.x, Math.min(cur.h - 1, mm.hero.y + 0.5), '#ffffff', scale + (scale === 1 ? 1 : 0));
-    if (mm.total > 1) { const text = `${mm.floors.length}/${mm.total}`; drawText(c, text, x - 4 - textWidth(text), y, '#8f88aa'); }
-  }
-
   panel(x, y, w, h) {
     const c = this.ctx;
     c.fillStyle = 'rgba(8,4,16,0.55)'; c.fillRect(x + 3, y + 4, w, h);
@@ -375,15 +355,13 @@ export class Hud {
     const c = this.ctx, n = this.hint; n.age += dt;
     const typing = n.text.length / 26;                       // seconds a floating box takes to type itself out
     if (n.floating && n.age > typing + 12) { this.hint = null; return; }
-    const w = Math.min(262, W - 12), lines = wrapText(n.text, w - 28), h = 24 + lines.length * 11 + 42, x = Math.round((W - w) / 2);
+    const w = Math.min(262, W - 12), lines = wrapText(n.text, w - 28), h = 24 + lines.length * 11 + 20, x = Math.round((W - w) / 2);
     const y = !n.floating ? Math.max(4, Math.round((H - h) / 2) - 6) : W >= 560 ? H - h - 8 : Math.min(24, Math.max(4, H - h - 4));      // floating: along the bottom, between the stat block and the pack, where there is room
     this.panel(x, y, w, h);
     let left = n.floating ? Math.floor(n.age * 26) : Infinity;
     lines.forEach((l, i) => { drawText(c, l.slice(0, Math.max(0, left)), x + 14, y + 14 + i * 11, '#3d2c22', 1, false); left -= l.length + 1; });
     n.typed = Math.min(n.text.length, n.floating ? Math.floor(n.age * 26) : n.text.length);
-    if (n.floating ? n.age > typing : n.age < 0.6 || Math.floor(n.age * 2) % 2 === 0) drawText(c, n.prompt, x + Math.round((w - textWidth(n.prompt)) / 2), y + h - 37, '#7a5a3a', 1, false);
-    const off = 'Turn hints off';
-    this.button('hintsoff', off, x + Math.round((w - textWidth(off) - 8) / 2), y + h - 20, { fill: '#3d2c22', edge: '#8a744e', color: '#f6f0df' });
+    if (!n.floating || n.age > typing) drawText(c, n.prompt, x + Math.round((w - textWidth(n.prompt)) / 2), y + h - 18, !n.floating && Math.floor(n.age * 2) % 2 ? '#b8741a' : '#7a5a3a', 1, false);      // it glows on and off, and never goes away
     if (n.floating) this.buttons.push({ id: 'hintbox', x, y, w, h });       // a click anywhere on it closes it
   }
   drawNaming(dt, W, H) {

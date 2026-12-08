@@ -22,6 +22,7 @@ import { Governor } from './pace.js';
 import { Hud } from './hud.js';
 import { sfx, setMuted, isMuted, playMusic } from './audio.js';
 import { touch, onPinch } from './touch.js';
+import { FIRST_HINT, SECOND_HINT } from './game/talk.js';
 
 window.addEventListener('error', (e) => console.error('page error:', e.message));
 window.addEventListener('unhandledrejection', (e) => console.error('page error:', e.reason && (e.reason.stack || e.reason)));
@@ -96,36 +97,9 @@ if (desk) desk.onChange((s) => { game = s; });
 // camera state: mouse wheel zooms between the whole cross-section and a close view of the adventurer
 let zoom = clamp(Number(params.get('zoom') ?? 0.05), 0, 1), zoomTo = zoom;
 
-// ── the minimap: what the adventurer has seen of each floor so far ──
-const MAP = { '.': '#5d568a', '=': '#8f88b8', H: '#c79a5a', '#': '#2b2548', '%': '#2b2548' };
-const MARKS = { chest: '#ffcb52', treasure: '#fff2a8', fountain: '#49c8ff', exit: '#c98bff', rest: '#ff9a40' };
-const maps = []; let mapCell = -1;
-function mapFor(index) {
-  let m = maps.find((q) => q.index === index);
-  if (!m) {
-    const g = run.floor.grid, canvas = document.createElement('canvas'); canvas.width = g.w; canvas.height = g.h;
-    m = { index, w: g.w, h: g.h, canvas, ctx: canvas.getContext('2d'), seen: new Uint8Array(g.w * g.h), marks: new Map() };
-    for (const s of run.floor.stops) if (MARKS[s.type]) m.marks.set(Math.floor(s.type === 'exit' ? 0 : s.y) * g.w + Math.floor(s.x), MARKS[s.type]);
-    maps.push(m); maps.sort((a, b) => a.index - b.index);
-  }
-  return m;
-}
-// Whatever is in sight of the adventurer goes onto the map. Only done when they move to a new block.
-function reveal() {
-  const h = run.hero, g = run.grid, cx = Math.floor(h.x), cy = Math.floor(Math.min(g.h - 1, Math.max(0, h.y + 0.5))), key = run.floorIndex * 1e6 + cy * g.w + cx;
-  if (key === mapCell) return;
-  mapCell = key;
-  const m = mapFor(run.floorIndex), R = 6;
-  for (let y = Math.max(0, cy - R); y <= Math.min(g.h - 1, cy + R); y++) for (let x = Math.max(0, cx - R); x <= Math.min(g.w - 1, cx + R); x++) {
-    const i = y * g.w + x;
-    if (m.seen[i] || (x - cx) ** 2 + (y - cy) ** 2 > R * R || !g.clear(cx + 0.5, cy + 0.5, x + 0.5, y + 0.5)) continue;
-    m.seen[i] = 1; m.ctx.fillStyle = m.marks.get(i) || MAP[g.get(x, y)] || MAP['#']; m.ctx.fillRect(x, g.h - 1 - y, 1, 1);
-  }
-}
-
 // ── starting a run ──
 function begin(theRun) {
-  run = theRun; acc = 0; step = 0; mode = 'run'; shownFloor = -1; maps.length = 0; mapCell = -1;
+  run = theRun; acc = 0; step = 0; mode = 'run'; shownFloor = -1;
   view.begin(run); hud.startRun(); showFloor();
   if (!params.has('zoom')) { zoom = 0.05; zoomTo = 0.72; }
 }
@@ -144,7 +118,7 @@ function keepPace(catchingUp) {
   catchingUp = catchingUp || elapsed - step * TICK > 2;       // the window was minimised for a while: skip the noise of what was missed
   while (!run.finished && (step + 1) * TICK <= elapsed && guard++ < 200000) {
     for (const n of record.nudges) if (n.step === step && !n.mine) run.nudge(n.kind);
-    run.tick(); step++; reveal();
+    run.tick(); step++;
     const quiet = catchingUp && run.t < elapsed - 1.5;
     for (const e of run.drain()) show(e, quiet);
   }
@@ -161,11 +135,13 @@ function startSolo() {
     kit: { atk: kit[0] || 0, hp: kit[1] || 0, def: kit[2] || 0 }, weapons: list('weapons'), potions: Number(params.get('potions') || 0), slots: Number(params.get('slots') || 0) || undefined,
     knows: params.get('knows') === 'all' ? Object.fromEntries(Object.keys(MOBS).map((k) => [k, 9])) : {}, auto: !params.has('byhand'), ...(params.has('traits') ? { traits: list('traits') } : {}) };
   const mates = list('mates').map((look, i) => ({ name: ['Morg', 'Hester', 'Pim', 'Rook'][i % 4], level: save.level, look: Number(look) || 2, kin: (CAST[Number(look)] || {}).kin || null, weapons: ['sword'], health: params.has('matehurt') ? 0.2 : 1 }));
-  begin(new DungeonRun(getLevel(levelId), hero, seed, { nudges, repeat: !!save.clears[levelId] || params.has('repeat'), weak: params.has('weak'), mates, hard: Number(params.get('hard') || 0), quests: list('quests').map((id) => QUESTS[id]).filter(Boolean) }));
+  const make = () => new DungeonRun(getLevel(levelId), structuredClone(hero), seed, { nudges, repeat: !!save.clears[levelId] || params.has('repeat'), weak: params.has('weak'), mates, hard: Number(params.get('hard') || 0), quests: list('quests').map((id) => QUESTS[id]).filter(Boolean) });
+  begin(make());
   run.drain();
-  const skip = Number(params.get('ff') || 0);                     // jump ahead this many seconds
+  let skip = Number(params.get('ff') || 0);                     // jump ahead this many seconds
+  if (params.has('before')) { const twin = make(); let at = 0; while (!twin.finished && !at) { twin.tick(); if (twin.drain().some((e) => e.type === params.get('before') || e[params.get('before')] === true)) at = twin.t; } skip = Math.max(0, at - Number(params.get('lead') || 3)); }      // or to just before something happens: before=crush, before=bossDown
   for (let i = 0; i < skip / TICK && !run.finished; i++) {
-    run.tick(); reveal();
+    run.tick();
     if (params.get('nudge') === 'secret' && Math.abs(run.t - 24) < TICK / 2) run.nudge('secret');
     if (params.has('callback') && Math.abs(run.t - Number(params.get('callback'))) < TICK / 2) run.nudge('retreat');
     const quiet = run.t < skip - 1.5;
@@ -211,8 +187,8 @@ function finishRun(result) {
   const learning = Object.keys(result.learned || {}).filter((k) => CREATURE[k] && !(result.nowKnown || []).includes(k) && (result.knows[k] || 0) < need(k)).map((k) => `${CREATURE[k]} ${result.knows[k]}/${need(k)}`);
   if (learning.length) notes.push({ text: `Learning what hurts: ${learning.join(', ')}.`, color: '#3d7a3a' });
   if (things.length) notes.push({ text: `Left behind, no room in the pack: ${things.join(', ')}`, color: '#a8322a' });
-  const rated = level.power && ratedOf(level, result.hard || 0);
-  if (result.kind === 'failed' && rated && result.hero.power < rated[1]) notes.push({ text: `This place is rated power ${rated[0]} to ${rated[1]}${result.hard ? ` on ${HARD[result.hard].name.toLowerCase()}` : ''}; ${result.hero.name} has ${result.hero.power}.`, color: '#a8322a' });
+  const many = 1 + (result.mates || []).length, rated = level.power && ratedOf(level, result.hard || 0, many), had = many > 1 ? result.power : result.hero.power;
+  if (result.kind === 'failed' && rated && had < rated[1]) notes.push({ text: `This place is rated power ${rated[0]} to ${rated[1]}${result.hard ? ` on ${HARD[result.hard].name.toLowerCase()}` : ''}${many > 1 ? ` for ${many} together` : ''}; ${many > 1 ? 'the party' : result.hero.name} has ${had}.`, color: '#a8322a' });
   if (result.nowKnown && result.nowKnown.length) notes.push({ text: `Now knows what hurts ${result.nowKnown.map((k) => CREATURE[k] || k).join(', ')}.`, color: '#3d7a3a' });
   for (const q of result.quests || []) { const Q = QUESTS[q.id]; if (Q) notes.push(q.got >= q.n ? { text: `Quest done: ${Q.title}. Hand it in to ${GIVERS[Q.by].name.split(',')[0]}.`, color: '#3d7a3a' } : { text: `Quest not finished: ${Q.title}.`, color: '#a8322a' }); }
   if (result.form < 0.93) notes.push({ text: 'An off day: nothing landed right.' }); else if (result.form > 1.07) notes.push({ text: 'On fine form today.' });
@@ -250,10 +226,7 @@ function placeCamera(t, dt) {
 }
 const project = (x, y, z = 0) => { v3.set(x, y, z).project(camera); return [(v3.x * 0.5 + 0.5) * window.innerWidth, (-v3.y * 0.5 + 0.5) * window.innerHeight]; };
 
-// ── the very first thing a new player is told ──
-const FIRST_HINT = 'This is an idle game. Your adventurer will explore dungeons for you, and you can choose to help, or let them do it by themselves. You can even log off, and your adventurer will continue without you. This first dungeon is very short, so stick around for now...';
-// ...and a remark about them a little way into their very first run, while it carries on underneath.
-const SECOND_HINT = "This is your first adventurer. He's rubbish, clearly. But you can train him by running him through dungeons. Look at the poor soul. Actually... he's managing ok for now. Don't tell him that the next dungeon is much harder.";
+// ── the very first thing a new player is told (FIRST_HINT), and a remark a little way into their first run (SECOND_HINT) ──
 let firstRun = false, remarked = false;
 const hintsOn = () => (desk ? game.settings.hints !== false : save.hints !== false) && !params.has('nohints');
 let firstName = '';
@@ -266,7 +239,6 @@ async function setOff() {
   mode = 'idle'; hud.hint = null;
   if (desk) attach((await desk.begin(firstName)).rec); else { save.name = firstName; storeSave(); startSolo(); }
 }
-function hintsOff() { if (desk) desk.setting('hints', false); else { save.hints = false; storeSave(); } }
 
 // ── the player's hands ──
 // A cracked wall can be clicked to send the adventurer to look at it. Gives the number of the hidden room behind it, or -1.
@@ -294,8 +266,7 @@ window.addEventListener('pointerdown', (e) => {
   if (mode === 'naming') { if (hit === 'setoff') nameDone(); return; }
   hud.armed = null;
   if (finger && hit && /^pack:(equip|potion)/.test(hit) && before !== hit) { hud.armed = hit; return; }       // no pointer to hold over it: the first tap says what it is, the second uses it
-  if (mode === 'hint') { if (hit === 'hintsoff') hintsOff(); if (hud.hint.age > 0.3) setOff(); return; }       // any click starts; the button also silences hints for good
-  if (hit === 'hintsoff') { hintsOff(); hud.hint = null; return; }
+  if (mode === 'hint') { if (hud.hint.age > 0.3) setOff(); return; }       // any click starts
   if (hit === 'hintbox') { hud.hint = null; return; }
   if (!hit && mode === 'report' && hud.report && hud.report.max) { const b = hud.report.bar, x = e.clientX / hud.zoom; pull = { y: e.clientY, bar: !!b && x >= b.x && x < b.x + b.w }; document.body.setPointerCapture(e.pointerId); return; }
   if (hit === 'again') again();
@@ -367,7 +338,7 @@ function frame(now) {
     else {
       acc += dt * speed;
       while (acc >= TICK && !run.finished) {
-        run.tick(); acc -= TICK; step++; reveal();
+        run.tick(); acc -= TICK; step++;
         for (const e of run.drain()) show(e, false);
       }
       alpha = clamp(acc / TICK, 0, 1);
@@ -390,7 +361,7 @@ function frame(now) {
 
   veil = Math.max(0, veil - dt * 2.2);
   hud.draw(dt, { project, running: !!run && mode !== 'naming', hero: run && run.hero, mobs: run ? run.mobs : [], level, time: run ? run.t : 0, speed: desk ? null : speed, nudges, muted: isMuted(),
-    floor: run ? run.floorIndex + 1 : 1, floors: level.floors.length, rated: run && level.power ? ratedOf(level, run.hardness) : level.power, hard: run ? HARD[run.hardness].name : '', quests: run ? run.quests : [], veil, drunk: !!run && mode === 'run' && run.drunk(), mates: run ? run.mates : [], power: run ? run.power : 0, minimap: run && mode !== 'naming' ? { floors: maps, hero: run.hero, mobs: run.mobs, wanted: run.errands.filter((e) => e.state === 'wanted' && e.type !== 'hunt'), total: level.floors.length } : null });
+    floor: run ? run.floorIndex + 1 : 1, floors: level.floors.length, rated: run && level.power ? ratedOf(level, run.hardness, run.many) : level.power, hard: run ? HARD[run.hardness].name : '', quests: run ? run.quests : [], veil, drunk: !!run && mode === 'run' && run.drunk(), mates: run ? run.mates : [], power: run ? run.power : 0 });
   if (hud.hint && hud.hint.floating && hud.hint.typed > (hud.hint.ticked || 0) + 2) { hud.hint.ticked = hud.hint.typed; sfx('talk'); }
   if (hud.bubble && hud.bubble.typed > talked + 2) { talked = hud.bubble.typed; sfx('talk'); } else if (!hud.bubble || hud.bubble.typed < talked) talked = 0;
   placeNameBox();

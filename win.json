@@ -1,5 +1,5 @@
 {
- "version": "0.0.6",
+ "version": "0.0.7",
  "shell": 1,
  "files": {
   "boot.js": [
@@ -7,8 +7,8 @@
    2511
   ],
   "main.js": [
-   "d55841d5048473bd72908a621a02ad06d952b0449113543b93ee3b56a74d1d70",
-   16362
+   "6566245804db3b4461d9d39525ba4362bff4432c235bc164856752296b9d021c",
+   16363
   ],
   "preload.js": [
    "f81d2b2b139c9bab88296df2857830af54b9e9d2a6e5817c155f8b9a48669613",
@@ -31,8 +31,8 @@
    10005
   ],
   "src/audio.js": [
-   "e9aa4f28af0a069d6e01a20ac53930bba4099130b99d54a1a6f1796d3e61f0f5",
-   8135
+   "3c0316a6d91fb1b6f5a1d89a64629a9985a22fa26e2a3bf66ea5560de3202a60",
+   8322
   ],
   "src/country.js": [
    "ff93667a84d1b5255597973dd0f798612d603a58a0d7f7664ffd766be53281a2",
@@ -43,8 +43,8 @@
    1193
   ],
   "src/dungeon.js": [
-   "970712b26f86ef955e3d0e74f1e251e46649187f864a53572897ed44786b5ba7",
-   29919
+   "39a2ace9aac50ac02d4090e9d747917fa419e88b36c3a0f012aeaf87ab09b7e5",
+   27793
   ],
   "src/fx.js": [
    "84dface6006db8d065d83f2e43bd869395bbff0eda86e3be371c42c70a495e30",
@@ -55,8 +55,8 @@
    8836
   ],
   "src/game/conduct.js": [
-   "4f6f596709e622188baccd389bdbfb085b02b8ffb8d92dc2968c448f0daf672e",
-   3252
+   "a3cf2076e082e339a7cc11e76af1eafac5538061008aab6b90e597222b4a71ae",
+   3280
   ],
   "src/game/posters.js": [
    "7b3334d5882dd36454c14938474037784fdce9bd4589616ebcd5815077b9fb00",
@@ -67,8 +67,12 @@
    15481
   ],
   "src/game/state.js": [
-   "3db7989cb301ee653117ba7790faa9babdd3336448e3b0abd93788de0d201c71",
-   43383
+   "c52fbfb50f04d3ba14cf8436bf4ceb94a9cd4a7d8349d505b9e7173b3d9e8cd4",
+   43649
+  ],
+  "src/game/talk.js": [
+   "56ad8fb8318a5fffab9d815295bc63a11f40ad60916362c10240eb5b53f6a189",
+   2685
   ],
   "src/hillprops.js": [
    "e432d732de7048770a485a9be365818e3fd73f450d33e36fb00916fac2411b45",
@@ -79,8 +83,8 @@
    22420
   ],
   "src/hud.js": [
-   "4e49721560eba9c0555f47d6c11666e6f7f96c10fedf62c671441496bb92fe61",
-   36060
+   "773146e4f6e803e855e0cb5ebe57b1c041f2fe43ff76e7067b2354d98e449035",
+   34801
   ],
   "src/index.html": [
    "2d36619b249dfd7c5e82a9adb73147617998f45aad58b357478190c3eb0e8b91",
@@ -91,8 +95,8 @@
    4999
   ],
   "src/levels.js": [
-   "e5cd95d2f9ccd99ad8bf607bd923465171de2e8d55049cf6369042f02dc9f01c",
-   14099
+   "3988bb2afd7897d7d1bcd511d7091254e0aa4f2950b7add3b6f2e5c0603ab687",
+   14325
   ],
   "src/masonry.js": [
    "51ece05f032695b4016a4668a7d9085c58ccbf64d3216511bfb7e917a5b2cddf",
@@ -127,8 +131,8 @@
    7416
   ],
   "src/sim/gear.js": [
-   "aecd8aa82c2227886d0820c75e7dea68e6c1ac686261d0476f0e94f559dec009",
-   20777
+   "59b3759f8aab87a7de65efcf57468c529343d9918615d6058daeec0cf88e0424",
+   21280
   ],
   "src/sim/gen.js": [
    "48a99e6169838208eeafd3f48220669d79f4b38b9dc7e07db16e0db24784225c",
@@ -147,8 +151,8 @@
    19954
   ],
   "src/sim/run.js": [
-   "52648d5acaf9218daecc41fc6264aa25a1443b09e8f26e45e519602f6d58f3aa",
-   85020
+   "47f1b178b4c58f80f2cbfef727a3b386c4321637c0e5f4c950bfd44b46745f6c",
+   100950
   ],
   "src/sprite.js": [
    "4842cb3ad60e056b285dae4ee466d62d33c1af61fed835cad16276d07a4506fc",
@@ -183,20 +187,20 @@
    58676
   ],
   "src/townwin.js": [
-   "738b6f2c09fec55e701c21af46dc318431503baca81267187b6a0bd113ce6ed4",
-   118920
+   "936e9ae7827371b9251096cdc38638aee3aa1ae8f2e0a9908bfc3b59a179edee",
+   118331
   ],
   "src/trapview.js": [
    "c123618fe0bbedee4967bbc7a44abc0a312d686d6add6caf6c3e14edc3f6d945",
    7686
   ],
   "src/view.js": [
-   "96d6ecbee74edfaa23956236b2afcce963901b840f8a27a3766d5c60017ccff8",
-   29278
+   "de64014fc506612d51eaa4ea86fcb6243fb4e5cc60c4e924b9f90e7d756aeeed",
+   30981
   ],
   "src/webdesk.js": [
-   "d59bcdf69f63f5f5acc735ae8c7e837dc033e94fc9bf76d0dfc962649d8457a9",
-   4766
+   "4f55f194abc09f89e76c91cbec62ec591d30aeec22131797020cb9bd32ba5eaf",
+   4819
   ],
   "src/world.js": [
    "5aac5ba5d35e5c0beee6f9bee003648e78ee3ce538936fdd9aaa49b56cf1dbf7",
@@ -2163,7 +2167,7 @@
    1081
   ],
   "package.json": [
-   "fd932d370936ccd11431fe034ac265d2e8c1312a0280101ae7c879bef7378e39",
+   "9753cc04efa7b8f8e120089dbf2273de76927105e560158cfceffd3b721c1792",
    189
   ]
  }

@@ -159,7 +159,7 @@ function wire() {
   ipcMain.handle('game:title', (e) => { const me = BrowserWindow.fromWebContents(e.sender); openTitle(); if (me && me !== runWins.get('title')) setTimeout(() => !me.isDestroyed() && me.close(), 300); return true; });
   ipcMain.handle('game:new', (e) => {                             // a fresh game: every other window goes, and the first adventurer is named again
     const me = BrowserWindow.fromWebContents(e.sender), old = allWindows().filter((w) => w !== me);
-    game = new stateModule.Game(null, Date.now()); writeSave();
+    game = stateModule.startOver(game, Date.now()); writeSave();
     openRun('intro');
     for (const w of old) w.close();
     setTimeout(() => me && !me.isDestroyed() && me.close(), 300);
