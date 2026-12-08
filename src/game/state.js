@@ -9,7 +9,7 @@
 import { DungeonRun, TICK, heroStats, heroPower, xpForLevel } from '../sim/run.js';
 import { DUNGEONS, getLevel } from '../levels.js';
 import { VOICES } from '../sim/barks.js';
-import { useScript } from './script.js';
+import { useWords } from './script.js';
 import { GOAT, freshGoats, goatOf, goatGoes } from './goats.js';
 import { WEAPONS, PACKS, KIT, POTION, draughtOf, roman, STYLES, CAST, NAMES, KIN, DRUNK, KNOW_AT, SKILLS, WORN, TONICS, kitCap, kitOf, gearOf } from '../sim/gear.js';
 import { MOBS, HARD } from '../sim/run.js';
@@ -441,7 +441,7 @@ export class Game {
   }
   // Bring every run, and everyone at the tavern, up to the present. Returns the runs that finished since last time.
   advance(now) {
-    useScript(this.settings.script);           // any changes to the dialogue, before anybody speaks
+    useWords(this.settings);           // any changes to the dialogue, before anybody speaks
     const done = [];
     for (let again = true, guard = 0; again && guard < 20000; guard++) {      // someone on repeat may fit in many trips
       again = false;

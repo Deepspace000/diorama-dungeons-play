@@ -14,8 +14,8 @@ import { DUNGEONS, AREAS, sizeFeel } from './levels.js';
 import { PITCHES, POSTER_STYLE, STRENGTHS } from './game/posters.js';
 import { ASSETS } from './assets.js';
 import { webDesk } from './webdesk.js';
-import { VOICE_LINES, tongue } from './sim/barks.js';
-import { useScript } from './game/script.js';
+import { VOICE_LINES, tongue, talkNow } from './sim/barks.js';
+import { useWords } from './game/script.js';
 import { GOATS, GOAT, goatGoes } from './game/goats.js';
 import { TAVERN_TALK, HOME_AGAIN, AT_PLACE, THANKS, SAYINGS } from './game/talk.js';
 import { sfx, setMuted, isMuted } from './audio.js';
@@ -88,7 +88,7 @@ const lens = new Lens(renderer, { flat: true }), governor = new Governor(rendere
 const sparks = new Sparks(scene);
 const blobTex = softTex('fx/blob.png');
 
-let state = await desk.state(); useScript(state.settings.script);
+let state = await desk.state(); useWords(state.settings);
 if (state.settings.muted || params.has('mute')) setMuted(true);
 
 let chosen = null, hover = null, hoverWho = null, hoverGoat = null;
@@ -164,7 +164,9 @@ function makeActor(hero, arriving) {
   scene.add(sprite.group, shadow); actors.set(hero.id, a);
   return a;
 }
-function say(a, words) {                        // in their own tongue: orcs and goblins clip it, skeletons say it backwards
+// in their own tongue: orcs and goblins clip it, skeletons say it backwards. idle: only passing the time, so said less often the less talk is wanted
+function say(a, words, idle = false) {
+  if (!talkNow() || (idle && Math.random() * 10 > talkNow())) return;
   const hero = state.heroes.find((h) => h.id === a.id), text = hero ? tongue(hero.kin, words, hero.name) : words;
   a.line = { text, lines: wrapText(text, 120), age: 0, hold: Math.max(2.4, 1.2 + text.length * 0.06) };
 }
@@ -224,7 +226,7 @@ function moveActors(dt) {
         a.wait -= dt;
         const hero = state.heroes.find((h) => h.id === a.id), idle = hero && !(hero.doing && hero.doing.until > Date.now());
         if (a.wait <= 0 && a.roam) {                                         // been out long enough: say something, then home again
-          if (!a.roam.said && AT_PLACE[a.roam.where] && Math.random() < 0.7) { a.roam.said = true; a.wait = 5; const pool = AT_PLACE[a.roam.where]; say(a, pool[Math.floor(Math.random() * pool.length)]); }
+          if (!a.roam.said && AT_PLACE[a.roam.where] && Math.random() < 0.7) { a.roam.said = true; a.wait = 5; const pool = AT_PLACE[a.roam.where]; say(a, pool[Math.floor(Math.random() * pool.length)], true); }
           else { toYard(a); a.roam.done = true; a.wait = 8 + Math.random() * 10; }
         } else if (a.wait <= 0) {
           a.wait = 7 + Math.random() * 10;
@@ -232,7 +234,7 @@ function moveActors(dt) {
           if (idle && dice < 0.35 && wanderTo(a, hero)) { /* off they go */ }
           else if (idle && dice < 0.6) { if (a.within) toYard(a); else goIn(a); }      // in by the fire for a while, or out for some air
           else if (idle && dice < 0.75 && !a.within) toYard(a);
-          else { const own = hero && VOICE_LINES[hero.voice] && VOICE_LINES[hero.voice].idle, pool = own && Math.random() < 0.6 ? own : TAVERN_TALK; say(a, pool[Math.floor(Math.random() * pool.length)]); }
+          else { const own = hero && VOICE_LINES[hero.voice] && VOICE_LINES[hero.voice].idle, pool = own && Math.random() < 0.6 ? own : TAVERN_TALK; say(a, pool[Math.floor(Math.random() * pool.length)], true); }
         }
       }
     }
@@ -1193,7 +1195,7 @@ if (desk.setViewer) desk.setViewer(openFrame);
 if (params.has('frame')) { const r = state.runs[0]; if (r) { if (params.get('frame') === 'min') { minis.set(r.id, {}); layout(); } else openFrame(r.id, params.get('frame')); } }       // testing aid: float, dock, max or min
 
 const settled = () => { town.setBuilt(state.built); town.setFound(state.found, state.quests.done); for (const f of folk) f.sprite.group.visible = f.shadow.visible = here(f); };
-desk.onChange((s) => { state = s; useScript(s.settings.script); settled(); sync(false); tabs(); });
+desk.onChange((s) => { state = s; useWords(s.settings); settled(); sync(false); tabs(); });
 settled(); sync(true);
 if (params.has('lengths')) console.log('error lengths ' + JSON.stringify(Object.fromEntries(Object.entries(town.ways).map(([k, w]) => [k, Math.round(w.reduce((n, p, i) => (i ? n + Math.hypot(p[0] - w[i - 1][0], p[1] - w[i - 1][1]) : 0), 0))]))), Math.round(performance.now()));
 window.__herd = herd; window.__town = town; window.__hud = hud; window.__actors = actors; window.__project = project; window.__showAll = (mode) => { for (const r of state.runs) openFrame(r.id, mode); };       // testing aids

@@ -3,7 +3,7 @@
 // voice/chatty/idle or quest/letters/ask. A script is { stamp, edits: [{ at, was, now }], adds: [{ at, text }] };
 // now is null for a line taken out. Changes are made to the tables themselves, so whatever reads them needs
 // to know nothing about this, and they are put back before another script is used.
-import { BARKS, VOICE_LINES, KIN_LINES, WEAKNESS_LINES } from '../sim/barks.js';
+import { BARKS, VOICE_LINES, KIN_LINES, WEAKNESS_LINES, setTalk } from '../sim/barks.js';
 import { QUESTS, GIVERS } from './quests.js';
 import { PITCHES } from './posters.js';
 import { SHOPS } from './buildings.js';
@@ -79,3 +79,6 @@ export function readScript(text, canDraw) {
   const adds = sift(raw.adds, (a) => !FIELDS.test(a.at) && good(a.at, a.text)).map((a) => ({ at: a.at, text: a.text }));
   return { script: { stamp: Date.now(), edits, adds }, skipped };
 }
+
+// Everything in the settings that bears on talking: the script, and how much is said.
+export function useWords(settings) { const s = settings || {}; useScript(s.script); setTalk(s.talk); }

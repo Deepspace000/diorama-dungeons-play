@@ -8,6 +8,7 @@ import { Lens } from './post.js';
 import { Governor } from './pace.js';
 import { Hud, drawText, textWidth, wrapText, canDraw } from './hud.js';
 import { readScript } from './game/script.js';
+import { TALK } from './sim/barks.js';
 import { NEWS } from './news.js';
 import { webDesk } from './webdesk.js';
 import { sfx, setMuted, isMuted } from './audio.js';
@@ -58,6 +59,12 @@ picker.addEventListener('change', async () => {
   await desk.setting('script', got.script); sfx('chime');
   told = `Loaded: ${got.script.adds.length} new, ${got.script.edits.length} changed` + (got.skipped ? `, ${got.skipped} left out.` : '.');
 });
+
+// ── how much adventurers talk ──  a slider: press anywhere along it, or drag
+const slider = { x: 0, w: 1, held: false }, talkOf = () => state.settings.talk ?? TALK, talkWord = (n) => (!n ? 'None' : n < 3 ? 'Rare' : n < 5 ? 'Now and then' : n < 8 ? 'Often' : 'Frequent');
+function slideTalk(cssX) { const n = Math.round(clamp((cssX / hud.zoom - slider.x) / slider.w, 0, 1) * 10); if (n !== talkOf()) { state.settings.talk = n; desk.setting('talk', n); sfx('click'); } }
+window.addEventListener('pointermove', (e) => { if (slider.held) slideTalk(e.clientX); });
+for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, () => { slider.held = false; });
 
 // ── what the buttons do ──
 async function press(id) {
@@ -187,9 +194,9 @@ function draw(dt) {
       rows.push([''], ['One slot for now. More later.']);
     } else if (panel === 'settings') {
       heading = 'Settings';
-      rows.push(['Sound', ink, ['sound', isMuted() ? 'Off' : 'On']], ['Nudges during a run', ink, ['nudges', state.settings.nudges !== false ? 'On' : 'Off']], ['Hints', ink, ['hints', state.settings.hints !== false ? 'On' : 'Off']]);
+      rows.push(['Sound', ink, ['sound', isMuted() ? 'Off' : 'On']], ['Nudges during a run', ink, ['nudges', state.settings.nudges !== false ? 'On' : 'Off']], ['Hints', ink, ['hints', state.settings.hints !== false ? 'On' : 'Off']], [`Talking: ${talkWord(talkOf())}`, ink, 'slider']);
       { const sc = state.settings.script; rows.push([sc ? `Your dialogue: ${sc.adds.length + sc.edits.length} changes` : 'Your own dialogue', ink, ['script', 'Load file']]); if (sc) rows.push(['', ink, ['noscript', 'Take it out']]); if (told) rows.push([told, '#3d7a3a']); }
-      if (desktop) rows.splice(3, 0, ['Notices when they come home', ink, ['notify', state.settings.notify === true ? 'On' : 'Off']]);
+      if (desktop) rows.splice(4, 0, ['Notices when they come home', ink, ['notify', state.settings.notify === true ? 'On' : 'Off']]);
     } else if (panel === 'bye') { heading = 'Exit'; rows.push(...wrapText('This is a browser tab, so there is no desktop to go back to: just close the tab. Your game is saved.', w - 24).map((t) => [t])); }
     const h = 34 + rows.length * 15 + 22, x = Math.round((W - w) / 2), py = Math.max(4, Math.round((H - h) / 2));
     hud.panel(x, py, w, h, 'back');
@@ -197,7 +204,13 @@ function draw(dt) {
     rows.forEach(([text, color, button], i) => {
       const ry = py + 30 + i * 15;
       drawText(c, text, x + 12, ry, color || faint, 1, false);
-      if (button) hud.button(button[0], button[1], x + w - 12 - textWidth(button[1]) - 8, ry - 3, dark);
+      if (button === 'slider') {
+        slider.w = 88; slider.x = x + w - 18 - slider.w; const k = slider.x + Math.round(slider.w * talkOf() / 10);
+        c.fillStyle = '#3d2c22'; c.fillRect(slider.x - 2, ry + 2, slider.w + 4, 4); c.fillStyle = '#e8a82a'; c.fillRect(slider.x - 1, ry + 3, k - slider.x, 2);
+        for (let n = 0; n <= 10; n += 5) { c.fillStyle = '#8a744e'; c.fillRect(slider.x + Math.round(slider.w * n / 10), ry + 7, 1, 2); }
+        c.fillStyle = '#3d2c22'; c.fillRect(k - 4, ry - 2, 8, 12); c.fillStyle = '#ffcb52'; c.fillRect(k - 3, ry - 1, 6, 10);
+        hud.buttons.push({ id: 'talk', x: slider.x - 6, y: ry - 4, w: slider.w + 12, h: 15 });
+      } else if (button) hud.button(button[0], button[1], x + w - 12 - textWidth(button[1]) - 8, ry - 3, dark);
     });
     const total = buttons.reduce((a, b) => a + textWidth(b[1]) + 8, 0) + (buttons.length - 1) * 6; let bx = x + Math.round((w - total) / 2);
     for (const [id, label] of buttons) bx += hud.button(id, label, bx, py + h - 19, dark) + 6;
@@ -206,12 +219,13 @@ function draw(dt) {
 }
 
 window.addEventListener('pointermove', (e) => { if (e.pointerType === 'touch') return; const over = hud.click(e.clientX, e.clientY); hud.hover(e.clientX, e.clientY); document.body.style.cursor = over && over !== 'nothing' ? 'pointer' : 'default'; });
-window.addEventListener('pointerdown', (e) => { const hit = e.pointerType === 'touch' ? hud.tap(e.clientX, e.clientY) : hud.click(e.clientX, e.clientY); if (hit === 'nothing' && panel === 'news') news.pull = { y: e.clientY, bar: !!news.bar && e.clientX / hud.zoom >= news.bar.x }; else if (hit) press(hit); else if (panel) panel = null; });
+window.addEventListener('pointerdown', (e) => { const hit = e.pointerType === 'touch' ? hud.tap(e.clientX, e.clientY) : hud.click(e.clientX, e.clientY); if (hit === 'talk') { slider.held = true; slideTalk(e.clientX); } else if (hit === 'nothing' && panel === 'news') news.pull = { y: e.clientY, bar: !!news.bar && e.clientX / hud.zoom >= news.bar.x }; else if (hit) press(hit); else if (panel) panel = null; });
 window.addEventListener('keydown', (e) => { const by = { ArrowUp: -14, ArrowDown: 14, PageUp: -120, PageDown: 120, Home: -9999, End: 9999 }[e.key]; if (by && panel === 'news') { scrollNews(by); return; } if (e.key === 'Enter' && panel === 'news') { panel = null; return; } if (e.key === 'Escape') panel = null; if (e.key === 'Enter' && !panel) press(hasGame() ? 'continue' : 'start'); });
 function resize() { const w = window.innerWidth, h = window.innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); lens.setSize(); hud.resize(w, h); }
 window.addEventListener('resize', resize); resize();
 
 await pictures; progress(95); await painted();
+window.__hud = hud;                                  // testing aid
 let last = performance.now(), t = 0;
 function frame(now) {
   governor.frame((now - last) / 1000);

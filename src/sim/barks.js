@@ -533,6 +533,15 @@ const mark = (text) => { let h = 2166136261; for (let i = 0; i < text.length; i+
 const OWN = 2.5, NATIVE = 3;       // how much likelier a line of their own voice, or of their own people, is than a plain one
 const REMEMBER = 240;              // lines kept in mind for any one kind of moment
 
+// How much adventurers talk, from 0 (not at all) to 10, as set on the title page. Below 10 there is a quiet
+// spell after anything said, longer the lower it is; only a few things are worth breaking it for.
+export const TALK = 3;                    // what it is until somebody changes it
+let talkLevel = 10;
+export const setTalk = (n) => { talkLevel = Math.max(0, Math.min(10, Number(n ?? TALK))); };
+export const talkNow = () => talkLevel;
+const quietSpell = () => 60 * ((10 - talkLevel) / 10) ** 2;
+const MUST_SAY = new Set(['tooHard', 'levelUp', 'retreat', 'fall']);
+
 export class Narrator {
   // kin: what the speaker is, if not human (it changes how they talk). name: their name, which a goblin uses for itself.
   // said: what they remember having said on earlier runs, as this.said gave it back then (or null).
@@ -577,6 +586,7 @@ export class Narrator {
   // Returns a line for this moment, or null if staying quiet is better.
   line(kind, t, about) {
     const rule = RULES[kind] || {}, talk = VOICES[this.voice].talk;
+    if (!talkLevel || (t < (this.spoke ?? -999) + quietSpell() / Math.max(0.7, Math.min(1.4, talk)) && !MUST_SAY.has(kind))) return null;
     if (!rule.urgent && t < this.quietUntil) return null;
     if (t < (this.last[kind] ?? -999) + (rule.wait ?? 0) / Math.max(0.6, talk)) return null;
     const chance = Math.min(1, (rule.chance ?? 1) * (rule.urgent && talk >= 0.5 ? 1 : talk) + (ALWAYS_SAID[kind] ? 1 : 0));
@@ -584,7 +594,7 @@ export class Narrator {
     const picked = this.pick(kind, this.choices(kind, about));
     if (!picked) return null;
     const text = picked.native ? picked.text.replaceAll('{me}', this.name) : tongue(this.kin, picked.text, this.name);      // their own people's lines are already in their tongue
-    this.last[kind] = t; this.quietUntil = t + (PAUSE + text.length * 0.03) / Math.min(1.6, Math.max(0.6, talk));
+    this.last[kind] = t; this.spoke = t; this.quietUntil = t + (PAUSE + text.length * 0.03) / Math.min(1.6, Math.max(0.6, talk));
     return text;
   }
   // First meeting with a kind of creature on this run: name it and, if the adventurer knows what

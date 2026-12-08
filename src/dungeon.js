@@ -12,7 +12,7 @@ import { DungeonRun, TICK, MOBS, heroStats, secretsOf, ratedOf, HARD } from './s
 import { CREATURE, CAST, KNOW_AT } from './sim/gear.js';
 import { moraleChange, LOOKS, runOptions, againWhy } from './game/state.js';
 import { conduct } from './game/conduct.js';
-import { useScript } from './game/script.js';
+import { useWords } from './game/script.js';
 import { buildWorld } from './world.js';
 import { loadSprites } from './sprite.js';
 import { RunView, loadGoods } from './view.js';
@@ -53,7 +53,7 @@ const camera = new THREE.PerspectiveCamera(FOV, window.innerWidth / window.inner
 
 // which run is this window for?
 let game = desk ? await desk.state() : null;
-useScript(game && game.settings.script);
+useWords(game && game.settings);
 let record = desk && params.has('run') ? (await desk.run(Number(params.get('run'))) || {}).rec || null : null;
 const levelId = record ? record.levelId : Number(params.get('dungeon') || 1);
 const level = getLevel(levelId);
@@ -94,7 +94,7 @@ if (params.has('name')) save.name = params.get('name');
 let run = null, mode = 'idle', acc = 0, step = 0, speed = Number(params.get('speed') || 1);
 let nudges = desk ? game.settings.nudges !== false : save.nudges !== false;
 if (params.has('mute') || (desk && game.settings.muted)) setMuted(true);
-if (desk) desk.onChange((s) => { game = s; });
+if (desk) desk.onChange((s) => { game = s; useWords(s.settings); });
 
 // camera state: mouse wheel zooms between the whole cross-section and a close view of the adventurer
 let zoom = clamp(Number(params.get('zoom') ?? 0.05), 0, 1), zoomTo = zoom;

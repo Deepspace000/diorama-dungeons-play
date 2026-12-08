@@ -9,7 +9,7 @@ import { Nav } from './grid.js';
 import { rng } from './rng.js';
 import { Narrator } from './barks.js';
 import { WEAPONS, PACKS, STACK, POTION, HARM_KIND, KNOW_AT, STYLES, KIN, DRUNK, slotsUsed, gearOf, kitOf, plainOf, armourFor, armourOf } from './gear.js';
-import { slur } from './barks.js';
+import { slur, talkNow } from './barks.js';
 
 export const TICK = 1 / 30;
 const WALK = 1.9, CLIMB = 1.9, GRAVITY = 22, ATTACK_CD = 0.72;
@@ -158,7 +158,7 @@ export class DungeonRun {
     // not strong enough for this place? say so on the way in, while there is still time to be called back
     if (this.form < 0.92 || this.form > 1.08) this.after(7, () => { if (!this.ending) this.say(this.form < 1 ? 'formLow' : 'formHigh'); });
     if (this.quests.length) this.after(12, () => { if (!this.ending) this.say('questStart'); });
-    if (level.power && this.power < ratedOf(level, this.hardness, this.many)[0]) this.after(3.5, () => { if (!this.ending && this.say('tooHard')) this.emit('warn', {}); });
+    if (level.power && this.power < ratedOf(level, this.hardness, this.many)[0]) this.after(3.5, () => { if (!this.ending && (this.say('tooHard') || !talkNow())) this.emit('warn', {}); });
   }
 
   // ── small helpers ──
@@ -913,7 +913,7 @@ export class DungeonRun {
     const crew = this.party(), perHit = Math.max(1, Math.round(crew.reduce((a, p) => a + this.might(p), 0) * (d.weak === h.weapon ? 1.5 : d.resist === h.weapon ? 0.5 : 1)));
     const seconds = Math.ceil(m.hp / perHit) * ATTACK_CD + 1.5;
     const expected = seconds / d.atkCd * Math.max(1, m.atk - h.def);
-    if (expected >= crew.reduce((a, p) => a + p.hp, 0) * 0.85) this.after(2.0, () => { if (!this.ending && this.say('tooHard')) this.emit('warn', { id: m.id }); });
+    if (expected >= crew.reduce((a, p) => a + p.hp, 0) * 0.85) this.after(2.0, () => { if (!this.ending && (this.say('tooHard') || !talkNow())) this.emit('warn', { id: m.id }); });
   }
   tickMob(m, dt) {
     m.t += dt; m.flash = Math.max(0, m.flash - dt); m.cd = Math.max(0, m.cd - dt); m.cd2 = Math.max(0, m.cd2 - dt); m.safe = Math.max(0, m.safe - dt);
