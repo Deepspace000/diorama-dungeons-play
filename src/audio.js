@@ -67,6 +67,7 @@ const SOUNDS = {
   croak: () => { tone('sawtooth', 130, 95, 0.12, 0.14); tone('sawtooth', 140, 85, 0.2, 0.15, 0.14); },
   fade: () => notes([1175, 988, 784], 'sine', 0.3, 0.06, 0.09),
   land: () => { tone('sine', 150, 55, 0.14, 0.3); noise(0.08, 0.14, 500, 150, 0.8); },
+  bleat: () => { const f = 430 + Math.random() * 120; for (let i = 0; i < 7; i++) tone('sawtooth', f * (i % 2 ? 1.07 : 0.97), f * (i % 2 ? 0.97 : 1.05), 0.065, 0.05, i * 0.055); noise(0.4, 0.012, 1600, 900, 2); },      // a wobbling meh-eh-eh
   coin: () => notes([1568, 2093], 'square', 0.07, 0.07, 0.06),
   // a purse emptied into the pot: a scatter of small bright rings, a few for a little, a long spill for a lot
   jingle: () => { for (let i = 0; i < 7; i++) { const f = 2300 + Math.random() * 2100; tone('triangle', f, f * 0.985, 0.09 + Math.random() * 0.06, 0.11, i * 0.06 + Math.random() * 0.03); tone('square', f * 1.5, f * 1.5, 0.03, 0.025, i * 0.06); } noise(0.45, 0.035, 7000, 4000, 3, 0, 'highpass'); },

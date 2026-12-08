@@ -2,6 +2,12 @@
 // by itself the first time it starts after an update. The first entry must be for the version in package.json
 // (tools/game-test.mjs checks). Write it for players: what they will notice, in a line or two each.
 export const NEWS = [
+  { version: '0.0.11', lines: [
+    'Goats! Three of them live in the village. Feed one enough and it will follow an adventurer, even down a dungeon to fight.',
+    'Flower gardens round the houses, vines on the walls, and tools left lying about.',
+    'Hold the right mouse button and move to turn the town round.',
+    'Lots of new lines for the quiet one.',
+  ] },
   { version: '0.0.10', lines: [
     'Write your own dialogue: every line in the game can be changed, taken out or added to with the dialogue editor, then loaded under Settings.',
     "This page: what's new, after every update.",

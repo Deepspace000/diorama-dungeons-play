@@ -1,5 +1,5 @@
 {
- "version": "0.0.10",
+ "version": "0.0.11",
  "shell": 1,
  "files": {
   "boot.js": [
@@ -31,20 +31,20 @@
    10005
   ],
   "src/audio.js": [
-   "3c0316a6d91fb1b6f5a1d89a64629a9985a22fa26e2a3bf66ea5560de3202a60",
-   8322
+   "51349602a3067e91a3f23e9e2ab4a28f2e05dbbfc300fb1ae163886e7ecd3a0f",
+   8565
   ],
   "src/country.js": [
-   "ff93667a84d1b5255597973dd0f798612d603a58a0d7f7664ffd766be53281a2",
-   17099
+   "8828ae6953dfa28c1be7d577b60499f37f170165ce297158dad7381dea735539",
+   21259
   ],
   "src/dungeon.html": [
    "be8adf1df411aadb14866b769686301f751dd8148af7432b7f9a52d73b9e6027",
    1193
   ],
   "src/dungeon.js": [
-   "71473ee51f0145c0ea7cccbb74c999fb3b38f5a45832ea575d3d22da411ab16b",
-   28867
+   "b93da22e9417d3d35aa7d28b1f04e25a437be2b9df7a87ce022db0a58b64f86b",
+   29294
   ],
   "src/fx.js": [
    "84dface6006db8d065d83f2e43bd869395bbff0eda86e3be371c42c70a495e30",
@@ -58,9 +58,13 @@
    "a3cf2076e082e339a7cc11e76af1eafac5538061008aab6b90e597222b4a71ae",
    3280
   ],
+  "src/game/goats.js": [
+   "db750a41ceeb9ffa9a9d7b89696d3fb6c4962ca4d3be2045144cc9871f27f075",
+   895
+  ],
   "src/game/ownscript.js": [
-   "c4094322b15aaa6785bb863404d1b563cc2b312cbe78295f2492887ce7f79bbf",
-   143
+   "a94bea14fa54d5a6e26a366f5dda224473235b0c62dc7d87ba4956b007ad9341",
+   12310
   ],
   "src/game/posters.js": [
    "7b3334d5882dd36454c14938474037784fdce9bd4589616ebcd5815077b9fb00",
@@ -75,8 +79,8 @@
    5393
   ],
   "src/game/state.js": [
-   "287269e20109d1c16f9a7cba1cf22c8f32811f6ebd7f3e3a7eea8bceb39cd269",
-   45762
+   "4762723a07981d44d5a140484ce5c2d61054bd893c3a854b65ba0df8cbfd7f9d",
+   47199
   ],
   "src/game/talk.js": [
    "7d0aa9bdb206951af0ccf60755c32d46dca10f8825fa8c3e41f431bd039c2876",
@@ -91,8 +95,8 @@
    22420
   ],
   "src/hud.js": [
-   "bee6930729fa4034d86ffa9ceefe7572508c268138d4d683a93d730f93fa0170",
-   36548
+   "a160333696730db38f676e46cf333b6bdf3127d517af353d7d4afc23a8e78420",
+   36576
   ],
   "src/index.html": [
    "2d36619b249dfd7c5e82a9adb73147617998f45aad58b357478190c3eb0e8b91",
@@ -115,8 +119,8 @@
    3044
   ],
   "src/news.js": [
-   "a6894c0b6a32cf73c5ae8efce86a3b0c47655342cb5a0b86acf80a812666e4b5",
-   1929
+   "9ef05a4c9e98d6c283ab8bdc9c88c77e90704daae79bf66a9dd9c32534ae7a21",
+   2297
   ],
   "src/pace.js": [
    "2e4309a8722cb878c8eb5332c2485377be660851686e4d7fd164f66e7f9b8d88",
@@ -167,8 +171,8 @@
    19954
   ],
   "src/sim/run.js": [
-   "47f1b178b4c58f80f2cbfef727a3b386c4321637c0e5f4c950bfd44b46745f6c",
-   100950
+   "bed7abbf41160aa97ea79fb6edb2fe13e6f9d08617f5a2f2ec67bb196dd36000",
+   105713
   ],
   "src/sprite.js": [
    "4842cb3ad60e056b285dae4ee466d62d33c1af61fed835cad16276d07a4506fc",
@@ -199,20 +203,20 @@
    5334
   ],
   "src/town.js": [
-   "f68fe8f20e084811b558b4df5227dddf92f8f7865a600a973eb2be8d7190941d",
-   58676
+   "5269e57a1f720daeb87157e4099ff15c29d3159e763c198c62c0308f49917281",
+   59991
   ],
   "src/townwin.js": [
-   "69924c332090d1a8fa936c613e71caf269ab3096d82bdbe7ae93d660322caedd",
-   120640
+   "609c254ca348170d1f15f78e2b23983e1dafd60c1129500ad39f716ecfc2cc69",
+   131075
   ],
   "src/trapview.js": [
    "c123618fe0bbedee4967bbc7a44abc0a312d686d6add6caf6c3e14edc3f6d945",
    7686
   ],
   "src/view.js": [
-   "de64014fc506612d51eaa4ea86fcb6243fb4e5cc60c4e924b9f90e7d756aeeed",
-   30981
+   "f0647428c499a32c7c37437cf1f879ca38f309c369470d82acf15827ed350bd4",
+   32389
   ],
   "src/webdesk.js": [
    "4f55f194abc09f89e76c91cbec62ec591d30aeec22131797020cb9bd32ba5eaf",
@@ -1338,6 +1342,42 @@
    "6972b7d18ff22b3b1f783ec2217d3b0ecfb41ef7a455dd33c35caa2880181679",
    168
   ],
+  "assets/sprites/goat1.json": [
+   "e8815471884ee7950353193a38282405f9df304493f25e953764226e8b181365",
+   894
+  ],
+  "assets/sprites/goat1.png": [
+   "5575c38ea062cdc0018820f4662038d07ea3e64e6709b6bfbf946f57f87561ac",
+   640
+  ],
+  "assets/sprites/goat1_glow.png": [
+   "1c5fcf8813c9e4ed907456b4f0cd9fc3f6e5e56ba9b825e6929fd0ecdfd556e5",
+   134
+  ],
+  "assets/sprites/goat2.json": [
+   "e8815471884ee7950353193a38282405f9df304493f25e953764226e8b181365",
+   894
+  ],
+  "assets/sprites/goat2.png": [
+   "0ea21e4050df1aa83a587428355b8273348069bc762ad037b74e1f4048cb8fdd",
+   667
+  ],
+  "assets/sprites/goat2_glow.png": [
+   "1c5fcf8813c9e4ed907456b4f0cd9fc3f6e5e56ba9b825e6929fd0ecdfd556e5",
+   134
+  ],
+  "assets/sprites/goat3.json": [
+   "e8815471884ee7950353193a38282405f9df304493f25e953764226e8b181365",
+   894
+  ],
+  "assets/sprites/goat3.png": [
+   "872ca67d980739d158addb7c04e65d87e8807cf021ce3838dc248b406ab508fe",
+   660
+  ],
+  "assets/sprites/goat3_glow.png": [
+   "1c5fcf8813c9e4ed907456b4f0cd9fc3f6e5e56ba9b825e6929fd0ecdfd556e5",
+   134
+  ],
   "assets/sprites/golem.json": [
    "d991448f5c72f8d1ec1ba8d9be56e9737b8a7452f8b5ff0b991efe742e970002",
    500
@@ -2183,7 +2223,7 @@
    1081
   ],
   "package.json": [
-   "049db0a42f39c07571c9f862371756459cd5bd9e0a416b731d8dd74edfbee332",
+   "f8149be8a3b042ce898a51fa0cb6472fe7eda9a948b7b11ce1f3cebce02919cb",
    190
   ]
  }

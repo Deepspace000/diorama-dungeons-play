@@ -16,6 +16,7 @@ import { ASSETS } from './assets.js';
 import { webDesk } from './webdesk.js';
 import { VOICE_LINES, tongue } from './sim/barks.js';
 import { useScript } from './game/script.js';
+import { GOATS, GOAT, goatGoes } from './game/goats.js';
 import { TAVERN_TALK, HOME_AGAIN, AT_PLACE, THANKS, SAYINGS } from './game/talk.js';
 import { sfx, setMuted, isMuted } from './audio.js';
 import { touch, onPinch } from './touch.js';
@@ -53,7 +54,7 @@ scene.background = new THREE.Color(0x0a0818);
 const FOV = 20, PITCH = rad(36);
 const camera = new THREE.PerspectiveCamera(FOV, window.innerWidth / window.innerHeight, 10, 900);
 
-await loadSprites([...Array.from({ length: LOOKS }, (_, i) => (i ? 'hero' + (i + 1) : 'hero')), 'door', 'window', 'sign', 'fire', 'keeper', ...Object.values(GIVERS).map((g) => g.sprite)]);
+await loadSprites([...Array.from({ length: LOOKS }, (_, i) => (i ? 'hero' + (i + 1) : 'hero')), 'door', 'window', 'sign', 'fire', 'keeper', ...GOATS.map((g) => g.coat), ...Object.values(GIVERS).map((g) => g.sprite)]);
 const spriteOf = (look) => (look > 1 ? 'hero' + look : 'hero');
 const portraits = {};                 // the same sprite sheets as flat pictures, for the posters
 for (let look = 1; look <= LOOKS; look++) { const img = new Image(); img.src = `${ASSETS}sprites/${spriteOf(look)}.png`; portraits[look] = img; }
@@ -90,7 +91,7 @@ const blobTex = softTex('fx/blob.png');
 let state = await desk.state(); useScript(state.settings.script);
 if (state.settings.muted || params.has('mute')) setMuted(true);
 
-let chosen = null, hover = null, hoverWho = null;
+let chosen = null, hover = null, hoverWho = null, hoverGoat = null;
 // Gold reaches the pot when the one carrying it does: the game counts it at that moment, and here it spills in with a jingle.
 const pour = (amount) => { sfx(amount >= 60 ? 'jinglebig' : 'jingle'); sparks.burst(town.pot.x, town.pot.y + 0.4, town.pot.z, [2.4, 1.7, 0.4], { count: 12 + Math.min(40, Math.round(amount / 3)), speed: 2.6, up: 3.2, life: 1.2 }); };
 const exactPower = (h) => heroPower({ ...h, mood: moodOf(h) }, true);
@@ -136,7 +137,10 @@ function wanderTo(a, hero) {
   walk(a, out); a.roam = { where, route: out, back: out.slice(0, -1).reverse() }; a.wait = 12 + Math.random() * 16;
   return true;
 }
-const right = new THREE.Vector3(Math.cos(YAW), 0, -Math.sin(YAW));        // which way is "right" on screen, on the ground
+let yaw = YAW + rad(Number(params.get('turn') || 0)), spin = null;                        // which way the town is seen from: turned with the right mouse button
+const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));        // which way is "right" on screen, on the ground
+function turnTo(a) { yaw = a; right.set(Math.cos(yaw), 0, -Math.sin(yaw)); town.turn(yaw); for (const f of folk) f.sprite.group.rotation.y = yaw; }
+turnTo(yaw);
 function freeSpot(but) {
   const taken = [...actors.values()].filter((a) => a !== but && a.spot !== undefined).map((a) => a.spot);
   const open = town.spots.map((s, i) => i).filter((i) => !taken.includes(i));
@@ -244,7 +248,7 @@ function moveActors(dt) {
     a.sx = indoors ? ix : a.x; a.sz = indoors ? iz : a.z; a.shown = indoors ? a.within : !a.hidden && !a.within;       // in the tavern or out of doors, never both
     if (indoors && a.within) s.play(abed ? 'hurt' : 'idle');
     const lying = indoors && abed;                           // flat on the bed, head to the pillow
-    if (lying) { s.group.rotation.set(-1.15, 0, 0, 'YXZ'); s.mesh.rotation.z = Math.PI / 2; } else { s.group.rotation.set(-0.3, YAW, 0, 'YXZ'); s.mesh.rotation.z = 0; }
+    if (lying) { s.group.rotation.set(-1.15, 0, 0, 'YXZ'); s.mesh.rotation.z = Math.PI / 2; } else { s.group.rotation.set(-0.3, place === 'inside' ? YAW : yaw, 0, 'YXZ'); s.mesh.rotation.z = 0; }
     if (lying && Math.random() < dt * 2.2) sparks.burst(ix - 0.8, 1.0, iz, [0.5, 2.2, 1.2], { count: 1, speed: 0.25, up: 0.8, gravity: -0.4, life: 1.3, spread: 0.5 });      // mending
     if (!indoors && a.shown) s.setLight(town.spriteLight(a.sx, 0.8, a.sz, lightBuf)); else if (indoors) s.setLight(noLight);      // out of doors they stand in the stored lamplight
     s.group.visible = a.shown; a.shadow.visible = a.shown && !lying;
@@ -252,6 +256,48 @@ function moveActors(dt) {
     s.update(dt);
     if (a.line) { a.line.age += dt; if (a.line.age > a.line.hold) a.line = null; }
   }
+}
+
+// ── the goats ──  They potter about the village, eating. One that has taken to an adventurer goes where they go.
+const goatImg = Object.fromEntries(GOATS.map((g) => { const i = new Image(); i.src = `${ASSETS}sprites/${g.coat}.png`; return [g.id, i]; }));
+const herd = GOATS.map((g, i) => {
+  const sprite = new PixelSprite(g.coat, { glow: 0 }), shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.8), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, opacity: 0.5 }));
+  shadow.rotation.x = -Math.PI / 2; scene.add(sprite.group, shadow);
+  const a = { goat: g.id, name: g.name, sprite, shadow, x: town.hub[0], z: town.hub[1], to: null, wait: 1 + i * 2, line: null, shown: true, tall: 1.35 };
+  for (let k = 0; k < 80; k++) { const x = town.hub[0] + (Math.random() - 0.5) * 22, z = town.hub[1] + (Math.random() - 0.5) * 18; if (town.openTo(x, z)) { a.x = x; a.z = z; break; } }
+  return a;
+});
+const goatNow = (id) => (state.goats || []).find((g) => g.id === id) || { id, fed: 0, tame: false, with: null };
+const goatOut = (id) => state.runs.some((r) => (r.goats || []).some((g) => g.id === id));
+const straight = (a, x, z) => { const n = Math.ceil(Math.hypot(x - a.x, z - a.z) / 0.35); for (let i = 1; i <= n; i++) if (!town.openTo(a.x + (x - a.x) * i / n, a.z + (z - a.z) * i / n)) return false; return true; };
+function moveGoats(dt) {
+  for (const a of herd) {
+    const g = goatNow(a.goat), s = a.sprite, who = g.with && actors.get(g.with), near = who && who.mode !== 'away' && !who.hidden && !who.within; let speed = 0.8, heel = false;
+    a.shown = place !== 'inside' && !goatOut(a.goat);
+    if (near && a.shown) {                                     // at somebody's heels
+      const d = Math.hypot(who.x - a.x, who.z - a.z); heel = true;
+      if (d > 14) { a.x = who.x + 0.9; a.z = who.z + 0.5; a.to = null; } else if (d > 1.7) { a.to = [who.x, who.z]; speed = d > 4 ? 2.6 : 1.75; } else a.to = null;
+    } else if (!a.to && (a.wait -= dt) <= 0) {
+      a.wait = 4 + Math.random() * 9;
+      for (let k = 0; k < 12; k++) { const t = Math.random() * 6.283, r = 1.5 + Math.random() * 5, x = a.x + Math.cos(t) * r, z = a.z + Math.sin(t) * r; if (Math.hypot(x - town.hub[0], z - town.hub[1]) < 15 && straight(a, x, z)) { a.to = [x, z]; break; } }
+      if (!a.to && !town.openTo(a.x, a.z)) { a.x = town.hub[0] + 1; a.z = town.hub[1] + 1; }       // left somewhere tight by whoever it was following
+    }
+    if (a.to) {
+      const dx = a.to[0] - a.x, dz = a.to[1] - a.z, d = Math.hypot(dx, dz), step = speed * dt;
+      if (d <= step) { a.x = a.to[0]; a.z = a.to[1]; a.to = null; } else { a.x += dx / d * step; a.z += dz / d * step; }
+      if (Math.abs(dx * right.x + dz * right.z) > 0.02) s.face(dx * right.x + dz * right.z >= 0 ? 1 : -1);
+      s.play('walk');
+    } else s.play(heel || a.wait < 1.2 || a.line ? 'idle' : 'graze');
+    a.sx = a.x; a.sz = a.z; s.group.visible = a.shadow.visible = a.shown;
+    if (a.shown) { s.group.rotation.set(-0.3, yaw, 0, 'YXZ'); s.group.position.set(a.x, 0.02, a.z); a.shadow.position.set(a.x, 0.035, a.z); s.setLight(town.spriteLight(a.x, 0.5, a.z, lightBuf)); s.update(dt); }
+    if (a.line) { a.line.age += dt; if (a.line.age > a.line.hold) a.line = null; }
+  }
+}
+function bleat(a, text) { a.line = { text, lines: [text], age: 0, hold: 2.2 }; sfx('bleat'); }
+function goatUnder(cx, cy) {
+  let best = null, bd = 1;
+  for (const a of herd) { if (!a.shown) continue; const p = project(a.x, 0.55, a.z), q = project(a.x, 1.1, a.z), r = Math.max(touch.on ? 24 : 13, Math.abs(p[1] - q[1]) * 1.25), d = Math.hypot(cx - p[0], cy - p[1]) / r; if (d < bd) { bd = d; best = a; } }
+  return best;
 }
 
 // ── camera: the wheel zooms, dragging slides the view ──
@@ -268,7 +314,8 @@ function placeCamera(t) {
   const indoors = place === 'inside', centre = indoors ? inside.centre : town.centre;
   const viewH = (indoors ? Math.max(10.5, 15.5 / camera.aspect) : wholeTown()) / zoom, dist = viewH / (2 * Math.tan(rad(FOV / 2)));
   const tx = centre.x + (indoors ? 0 : pan.x) + mouse.x * 0.4, tz = centre.z + (indoors ? 0 : pan.z) - mouse.y * 0.4;
-  camera.position.set(tx + Math.sin(YAW) * Math.cos(PITCH) * dist, Math.sin(PITCH) * dist + Math.sin(t * 0.2) * 0.1, tz + Math.cos(YAW) * Math.cos(PITCH) * dist);
+  const look = indoors ? YAW : yaw;
+  camera.position.set(tx + Math.sin(look) * Math.cos(PITCH) * dist, Math.sin(PITCH) * dist + Math.sin(t * 0.2) * 0.1, tz + Math.cos(look) * Math.cos(PITCH) * dist);
   camera.lookAt(tx, 0.6, tz); camera.updateMatrixWorld();
 }
 const project = (x, y, z) => { v3.set(x, y, z).project(camera); return [(v3.x * 0.5 + 0.5) * window.innerWidth, (-v3.y * 0.5 + 0.5) * window.innerHeight]; };
@@ -352,11 +399,17 @@ class TownHud extends Hud {
       if (x < listW && y < listH) continue;                  // behind the list of adventurers
       if (lit) this.tag(hero.name, nx, y, '#fff2a8'); else drawText(c, hero.name, x, y, '#ffffff');
     }
+    // the goats: a name for one pointed at or chosen, and a little bar over any that is part of the way to being ready
+    for (const a of herd) {
+      const g = goatNow(a.goat), lit = a === hoverGoat || (view.chosen && view.chosen.goat === a.goat), [gx, gy] = at(a.sx, a.tall, a.sz); if (!a.shown || (gx < 190 && gy < 51 + s.heroes.length * 77)) continue;
+      if (g.fed > 0 && (!g.tame || g.fed < GOAT.least || lit)) { c.fillStyle = 'rgba(8,4,16,0.85)'; c.fillRect(gx - 11, gy - 3, 22, 4); c.fillStyle = g.tame ? (g.fed < GOAT.least ? '#ff8a3a' : '#92e56c') : '#ffcb52'; c.fillRect(gx - 10, gy - 2, Math.round(20 * g.fed / 100), 2); }
+      if (lit) this.tag(a.name, gx, gy - 15, '#fff2a8');
+    }
     // what people are saying
-    for (const a of actors.values()) {
+    for (const a of [...actors.values(), ...herd]) {
       if (!a.line || !a.shown) continue;
       const b = a.line, shown = Math.floor(b.age * 34); let left = shown;
-      const bw = Math.max(...b.lines.map((l) => textWidth(l))) + 10, bh = b.lines.length * 10 + 7, [hx, hy] = at(a.sx, 2.1, a.sz);
+      const bw = Math.max(...b.lines.map((l) => textWidth(l))) + 10, bh = b.lines.length * 10 + 7, [hx, hy] = at(a.sx, a.tall || 2.1, a.sz);
       const bx = Math.max(3, Math.min(W - bw - 3, hx - Math.round(bw / 2))), by = Math.max(3, (a.nameY ?? hy) - bh - 4);
       c.fillStyle = '#17111f'; c.fillRect(bx - 1, by, bw + 2, bh); c.fillRect(bx, by - 1, bw, bh + 2);
       c.fillStyle = '#f6f0df'; c.fillRect(bx, by, bw, bh); c.fillRect(hx, by + bh, 3, 2);
@@ -404,6 +457,7 @@ class TownHud extends Hud {
     else if (view.chosen && view.chosen.id === 'sheet') this.sheet(view.chosen, s, now, W, H);
     else if (view.chosen && view.chosen.id === 'shop') this.shop(view.chosen, s, now, W, H);
     else if (view.chosen && view.chosen.id === 'where') this.chooser(view.chosen, s, now, W, H);
+    else if (view.chosen && view.chosen.goat) this.goat(view.chosen, s, W, H);
     else if (view.chosen && view.chosen.id === 'person') this.person(view.chosen, s, now, W, H);
     else if (view.chosen && view.chosen.id === 'quests') this.questList(s, now, W, H);
     else if (view.chosen && view.chosen.giver) this.giver(view.chosen, s, now, W, H);
@@ -672,6 +726,26 @@ class TownHud extends Hud {
     this.buttons.push({ id: 'nothing', x, y, w, h });
   }
   // Somebody you clicked on: how they are, what they are doing, and what you can do for them.
+  // A goat: how far it is from being ready, feeding it, and whom it goes about with.
+  goat(site, s, W, H) {
+    const c = this.ctx, G = GOATS.find((q) => q.id === site.goat), g = goatNow(G.id), out = goatOut(G.id), who = s.heroes.find((h) => h.id === g.with), ink = '#3d2c22', faint = '#7a5a3a', dark = { fill: ink, edge: '#8a744e', color: '#f6f0df' }, grey = { fill: '#cfc3a4', edge: '#b9ab88', color: '#978a6c', flat: true };
+    const w = Math.min(292, W - 8), text = out ? `${G.name} is down a dungeon with ${who ? who.name : 'somebody'}.` : !g.tame ? `${G.name} would do anything for food. A lot of food. Fill the bar, and ${G.name} will follow an adventurer anywhere, even down a dungeon to fight.` : !who ? `${G.name} is ready. Who should ${G.name} follow?` : g.fed < GOAT.least ? `${G.name} goes about with ${who.name}, but is too hungry for a dungeon.` : `${G.name} goes about with ${who.name}, and will fight beside them. Every trip is hungry work.`;
+    const lines = wrapText(text, w - 70), pick = g.tame && !out ? s.heroes : [], rows = []; let across = w;
+    for (const h of pick) { const bw = textWidth(h.name) + 12; if (across + bw > w - 12) { rows.push([]); across = 10; } rows[rows.length - 1].push([h, across]); across += bw; }
+    const h = Math.max(52, 24 + lines.length * 10) + 20 + (rows.length ? 12 + rows.length * 16 : 0) + 22, x = Math.round((W - w) / 2), y = H - h - 8; let yy = y + Math.max(52, 24 + lines.length * 10);
+    this.panel(x, y, w, h, 'closecard');
+    drawText(c, `${G.name} the goat`, x + 10, y + 9, '#a8641a', 1, false); lines.forEach((t, i) => drawText(c, t, x + 10, y + 22 + i * 10, ink, 1, false));
+    const img = goatImg[G.id]; c.fillStyle = '#b8c88a'; c.fillRect(x + w - 54, y + 12, 44, 36); if (img && img.complete) { c.imageSmoothingEnabled = false; c.drawImage(img, (g.fed < 100 && !out ? 3 + Math.floor(this.time * 3) % 2 : 0) * 30, 0, 30, 24, x + w - 47, y + 19, 30, 24); }
+    // the bar: yellow on the way to being ready, then green, or orange when hungry, with a mark at the least it will set out on
+    const label = g.tame ? (g.fed < GOAT.least ? 'Hungry' : 'Ready') : 'Readiness', bx = x + 10 + textWidth('Readiness') + 6, bw = w - 20 - textWidth('Readiness') - 6 - 30, n = `${g.fed}%`;
+    drawText(c, label, x + 10, yy + 5, ink, 1, false); c.fillStyle = ink; c.fillRect(bx - 1, yy + 3, bw + 2, 11); c.fillStyle = '#cbbd98'; c.fillRect(bx, yy + 4, bw, 9);
+    c.fillStyle = !g.tame ? '#e8a82a' : g.fed < GOAT.least ? '#e0702a' : '#5aa84a'; c.fillRect(bx, yy + 4, Math.round(bw * g.fed / 100), 9); c.fillStyle = 'rgba(255,255,255,0.3)'; c.fillRect(bx, yy + 4, Math.round(bw * g.fed / 100), 3);
+    if (g.tame) { c.fillStyle = ink; c.fillRect(bx + Math.round(bw * GOAT.least / 100), yy + 9, 1, 4); } drawText(c, n, x + w - 10 - textWidth(n), yy + 5, ink, 1, false); yy += 20;
+    if (rows.length) { drawText(c, 'Follows:', x + 10, yy + 1, faint, 1, false); yy += 12; for (const r of rows) { for (const [q, dx] of r) this.button(`goatwith:${G.id}:${q.id === g.with ? 0 : q.id}`, q.name, x + dx, yy, q.id === g.with ? { fill: '#3d7a3a', edge: '#b6f08a', color: '#f6fff0' } : { fill: '#cbbd98', edge: '#8a744e', color: ink, flat: true }); yy += 16; } }
+    const can = !out && g.fed < 100 && s.gold >= GOAT.cost; this.button(can ? `feedgoat:${G.id}` : 'nothing', `Feed ${GOAT.cost} ●`, x + 10, yy + 2, can ? dark : grey);
+    const why = out ? '' : g.fed >= 100 ? 'Full.' : s.gold < GOAT.cost ? 'Not enough gold in the pot.' : `${Math.ceil((100 - g.fed) / GOAT.gives)} more feeds to fill up.`; drawText(c, why, x + 22 + textWidth(`Feed ${GOAT.cost} ●`), yy + 5, faint, 1, false);
+    this.buttons.push({ id: 'nothing', x, y, w, h });
+  }
   person(site, s, now, W, H) {
     const c = this.ctx, hero = s.heroes.find((h) => h.id === site.heroId); if (!hero) return;
     const ink = '#3d2c22', faint = '#8a744e', good = '#3d7a3a', bad = '#a8322a', dark = { fill: '#3d2c22', edge: '#8a744e', color: '#f6f0df' };
@@ -891,7 +965,7 @@ const scaleAt = (z) => wholeTown() / z / window.innerHeight;       // how far ac
 function slide(fromX, fromZ, px, py, k) {
   glide = null;
   const dx = px * k, dy = py * k / Math.sin(PITCH);
-  pan.x = clamp(fromX - dx * right.x - dy * Math.sin(YAW), town.bounds.x0 - town.centre.x + 6, town.bounds.x1 - town.centre.x - 6); pan.z = clamp(fromZ - dx * right.z - dy * Math.cos(YAW), town.bounds.z0 - town.centre.z + 4, town.hills.far - town.centre.z);
+  pan.x = clamp(fromX - dx * right.x - dy * Math.sin(yaw), town.bounds.x0 - town.centre.x + 6, town.bounds.x1 - town.centre.x - 6); pan.z = clamp(fromZ - dx * right.z - dy * Math.cos(yaw), town.bounds.z0 - town.centre.z + 4, town.hills.far - town.centre.z);
 }
 onPinch(() => { drag = null; }, (ratio, x, y, dx, dy) => {
   const old = zoom; zoom = zoomTo = clamp(zoom * ratio, FARTHEST, 3.2);
@@ -901,17 +975,20 @@ onPinch(() => { drag = null; }, (ratio, x, y, dx, dy) => {
 window.addEventListener('pointermove', (e) => {
   const finger = e.pointerType === 'touch';
   if (!finger) mouse.x = e.clientX / window.innerWidth * 2 - 1, mouse.y = e.clientY / window.innerHeight * 2 - 1, mouse.cx = e.clientX, mouse.cy = e.clientY;
+  if (spin) { if (e.buttons & 2) turnTo(spin.yaw - (e.clientX - spin.x) * 0.008); else spin = null; return; }
   if (drag) {
     if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > (finger ? 12 : 6)) drag.moved = true;
     if (drag.moved || !finger) slide(drag.px, drag.pz, e.clientX - drag.x, e.clientY - drag.y, scaleAt(zoom));
   }
   if (finger) return;
   const over = hud.click(e.clientX, e.clientY), overButton = !!over && over !== 'nothing'; hud.hover(e.clientX, e.clientY);
-  hoverWho = over ? null : actorUnder(e.clientX, e.clientY); hover = over || hoverWho ? null : siteUnder(e.clientX, e.clientY);
-  document.body.style.cursor = overButton || hover || hoverWho ? 'pointer' : drag ? 'grabbing' : 'default';
+  hoverWho = over ? null : actorUnder(e.clientX, e.clientY); hoverGoat = over || hoverWho ? null : goatUnder(e.clientX, e.clientY); hover = over || hoverWho || hoverGoat ? null : siteUnder(e.clientX, e.clientY);
+  document.body.style.cursor = overButton || hover || hoverWho || hoverGoat ? 'pointer' : drag ? 'grabbing' : 'default';
 });
 window.addEventListener('pointerdown', async (e) => {
   if (e.pointerType === 'touch' && !e.isPrimary) return;             // the second finger of two
+  if (e.button === 2) { if (place !== 'inside') { spin = { x: e.clientX, yaw }; drag = null; document.body.style.cursor = 'ew-resize'; } return; }
+  if (e.button > 0) return;
   const hit = e.pointerType === 'touch' ? hud.tap(e.clientX, e.clientY) : hud.click(e.clientX, e.clientY);
   if (!hit) { drag = { x: e.clientX, y: e.clientY, px: pan.x, pz: pan.z, moved: false }; return; }
   if (hit === 'nothing') { const off = hud.outside(e.clientX, e.clientY); if (off) press(off); return; }      // the parchment itself, not the town behind it; but beside a box on top of it closes that box
@@ -938,6 +1015,11 @@ async function press(hit) {
   else if (what === 'ask') { if (chosen) chosen.ask = b; }                    // a drink or a bed: show what it does first
   else if (what === 'asknot') { if (chosen && chosen.from === 'person') chosen = person(chosen.heroId); else if (chosen) chosen.ask = null; }
   else if (what === 'treats') chosen = { id: 'sheet', name: 'Kit', heroId: Number(a), at: town.sites[0].at, ask: 'list', from: 'person' };       // the list of treats, and back to their card after
+  else if (what === 'feedgoat') {
+    const goat = Number(a), q0 = herd.find((q) => q.goat === goat), was = goatNow(goat).tame;
+    if (await desk.act('feedgoat', goat)) { const full = !was && (await desk.state()).goats.find((g) => g.id === goat).tame; q0.to = null; q0.wait = 5; if (full) { sfx('chime'); bleat(q0, 'MEHHHH!'); sparks.burst(q0.x, 1.2, q0.z, [2.4, 0.8, 1.2], { count: 26, speed: 1.6, up: 2.4, life: 1.2 }); } else { sfx('coin'); if (Math.random() < 0.3) bleat(q0, ['Nom.', 'Meh!', 'More.'][Math.floor(Math.random() * 3)]); } }
+  }
+  else if (what === 'goatwith') { if (await desk.act('goatwith', Number(a), Number(b))) { sfx('chime'); const q = herd.find((k) => k.goat === Number(a)); if (q && Number(b)) bleat(q, 'Meh!'); } }
   else if (what === 'feed') { if (await desk.act('treat', Number(a), 'meal')) { sfx('coin'); thank(Number(a), 'feed'); } }
   else if (what === 'reward') { if (await desk.act('reward', Number(a))) { sfx('jingle'); thank(Number(a), 'reward'); } }
   else if (what === 'treat') { if (await desk.act('treat', Number(a), b)) { sfx(ACTIVITIES[b] && ACTIVITIES[b].cost ? 'coin' : 'thud'); thank(Number(a), 'treat'); if (chosen && chosen.from === 'person') chosen = person(chosen.heroId); else if (chosen) chosen.ask = null; } else if (chosen) chosen.ask = 'list'; }
@@ -974,11 +1056,14 @@ async function press(hit) {
   else if (what === 'outside') go('outside');
   else if (what === 'menu') desk.title();
 }
+window.addEventListener('contextmenu', (e) => e.preventDefault());
 window.addEventListener('pointerup', (e) => {
+  if (e.button === 2) { spin = null; document.body.style.cursor = 'default'; return; }
   const off = drag && !drag.moved && hud.outside(e.clientX, e.clientY), big = state.away.length || (chosen && ['sheet', 'shop', 'quests', 'where', 'board'].includes(chosen.id));
   if (off && big) press(off);                                        // a click outside a big window only closes it; with a small card up it may also pick the next place or person
   else if (drag && !drag.moved) {
-    const who = actorUnder(e.clientX, e.clientY), s = who ? null : siteUnder(e.clientX, e.clientY);
+    const who = actorUnder(e.clientX, e.clientY), goat = who ? null : goatUnder(e.clientX, e.clientY), s = who || goat ? null : siteUnder(e.clientX, e.clientY);
+    if (goat) { if (chosen && chosen.goat === goat.goat) chosen = null; else { chosen = { id: 'goat', name: goat.name, goat: goat.goat, at: town.sites[0].at }; bleat(goat, ['Meh.', 'Mehhh.', 'Meh?'][Math.floor(Math.random() * 3)]); } drag = null; return; }
     if (who) { chosen = chosen && chosen.id === 'person' && chosen.heroId === who.id ? null : person(who.id); sfx('click'); }
     else if (s && s.id === 'tavern') go('inside'); else if (s && s.id === 'door') go('outside');       // through the door, either way
     else if (s && (s.id === 'keeper' || (SHOPS[s.building] && state.built[s.building]))) { chosen = shopAt(s.building || 'tavern'); sfx('click'); }      // straight to the counter
@@ -1001,6 +1086,7 @@ if (params.has('choose')) chosen = sitesNow().find((s) => s.id === params.get('c
 if (params.has('shop')) chosen = shopAt(params.get('shop'), Number(params.get('for')));
 if (params.has('with') && chosen && chosen.dungeon) chosen.with = params.get('with').split(',').filter(Boolean).map(Number);
 if (params.has('person')) chosen = person(Number(params.get('person')) || state.heroes[0].id);
+if (params.has('goat')) chosen = { id: 'goat', name: 'Goat', goat: Number(params.get('goat')), at: town.sites[0].at };
 if (params.has('sheet')) chosen = { id: 'sheet', name: 'Kit', heroId: Number(params.get('sheet')) || state.heroes[0].id, at: town.sites[0].at, ask: params.get('ask') };
 if (params.has('where')) chosen = { id: 'where', name: 'Where to?', heroId: Number(params.get('where')) || state.heroes[0].id, at: town.sites[0].at, with: (params.get('with') || '').split(',').filter(Boolean).map(Number) };
 
@@ -1110,7 +1196,7 @@ const settled = () => { town.setBuilt(state.built); town.setFound(state.found, s
 desk.onChange((s) => { state = s; useScript(s.settings.script); settled(); sync(false); tabs(); });
 settled(); sync(true);
 if (params.has('lengths')) console.log('error lengths ' + JSON.stringify(Object.fromEntries(Object.entries(town.ways).map(([k, w]) => [k, Math.round(w.reduce((n, p, i) => (i ? n + Math.hypot(p[0] - w[i - 1][0], p[1] - w[i - 1][1]) : 0), 0))]))), Math.round(performance.now()));
-window.__town = town; window.__hud = hud; window.__actors = actors; window.__project = project; window.__showAll = (mode) => { for (const r of state.runs) openFrame(r.id, mode); };       // testing aids
+window.__herd = herd; window.__town = town; window.__hud = hud; window.__actors = actors; window.__project = project; window.__showAll = (mode) => { for (const r of state.runs) openFrame(r.id, mode); };       // testing aids
 
 let last = performance.now(), t = 0, smoke = 0;
 let turn = 0;
@@ -1121,7 +1207,7 @@ function frame(now) {
   if (open && turn++ % 4) return;
   if (!open) governor.frame((now - last) / 1000);
   const dt = Math.min(open ? 0.2 : 0.05, (now - last) / 1000); last = now; t += dt;
-  moveActors(dt); for (const f of folk) f.sprite.update(dt);
+  moveActors(dt); moveGoats(dt); for (const f of folk) f.sprite.update(dt);
   smoke -= dt;
   if (Math.random() < dt * 1.6 && place !== 'inside') { const s = town.sites.filter((q) => q.secret && !foundIt(q.secret)); if (s.length) { const q = s[Math.floor(Math.random() * s.length)]; sparks.burst(q.at.x + (Math.random() - 0.5) * 5, 3.4, q.at.z + (Math.random() - 0.5) * 5, [2.2, 2.0, 1.0], { count: 3, speed: 0.4, up: 0.8, gravity: -0.3, life: 1.6, spread: 0.6 }); } }      // now and then something glints behind the trees
   if (smoke <= 0 && area === 2) { const k = town.hills.chimney; sparks.burst(k.x, k.y, k.z, [0.6, 0.42, 0.34], { count: 1, speed: 0.25, up: 1.0, gravity: -0.35, life: 3.2, spread: 0.2, size: 3 }); }

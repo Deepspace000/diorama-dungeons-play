@@ -10,6 +10,7 @@ import { DungeonRun, TICK, heroStats, heroPower, xpForLevel } from '../sim/run.j
 import { DUNGEONS, getLevel } from '../levels.js';
 import { VOICES } from '../sim/barks.js';
 import { useScript } from './script.js';
+import { GOAT, freshGoats, goatOf, goatGoes } from './goats.js';
 import { WEAPONS, PACKS, KIT, POTION, draughtOf, roman, STYLES, CAST, NAMES, KIN, DRUNK, KNOW_AT, SKILLS, WORN, TONICS, kitCap, kitOf, gearOf } from '../sim/gear.js';
 import { MOBS, HARD } from '../sim/run.js';
 import { QUESTS, QUESTS_AT_ONCE, ASK_AGAIN, PLACES_HIDDEN, askOf, payOf, questsFor } from './quests.js';
@@ -146,7 +147,7 @@ export function shelfOf(shop, hero, gold, built = { tavern: true }, finds = {}) 
 export const shopsOpen = (built) => Object.keys(SHOPS).filter((id) => built[id]);
 
 // What a run needs to know besides its dungeon, its leader and its seed. The windows use this too, so that they show the same run.
-export const runOptions = (rec) => ({ repeat: rec.repeat, mates: rec.mates || [], hard: rec.hard || 0, quests: rec.quests || [] });
+export const runOptions = (rec) => ({ repeat: rec.repeat, mates: rec.mates || [], hard: rec.hard || 0, quests: rec.quests || [], goats: rec.goats || [] });
 // The hardest setting a dungeon can be gone into on: one above the hardest it has been beaten on.
 export const hardestOpen = (clear) => (clear && clear.count ? Math.min(HARD.length - 1, (clear.hard || 0) + 1) : 0);
 export function levelName(id) { return DUNGEONS[id] ? DUNGEONS[id].name : 'somewhere'; }
@@ -166,7 +167,7 @@ export function summarise(done) {
 export class Game {
   constructor(save, now) {
     const s = save && save.version === 2 ? save : Game.fromOldSave(save);
-    Object.assign(this, { gold: 0, gems: 0, fame: 0, materials: {}, heroes: [], runs: [], clears: {}, built: { tavern: true }, nextId: 1, away: [], settings: { nudges: true, notify: null, muted: false }, lastSeen: now, hard: {}, found: [], quests: { active: [], done: {}, wait: {} } }, s);
+    Object.assign(this, { gold: 0, gems: 0, fame: 0, materials: {}, heroes: [], runs: [], clears: {}, built: { tavern: true }, nextId: 1, away: [], settings: { nudges: true, notify: null, muted: false }, lastSeen: now, hard: {}, found: [], quests: { active: [], done: {}, wait: {} }, goats: freshGoats() }, s);
     this.sims = new Map();                   // run id → the worked-out run so far (not saved)
     for (const h of this.heroes) Game.fit(h, now);
     if (!this.offers) this.offers = [];
@@ -260,7 +261,7 @@ export class Game {
   stats(hero) { return heroStats(hero.level, hero.traits, kitOf(hero), moodOf(hero)); }
 
   // What both kinds of window need to see of this, besides what they list for themselves.
-  shared() { return { hard: this.hard, found: this.found, quests: this.quests }; }
+  shared() { return { hard: this.hard, found: this.found, quests: this.quests, goats: this.goats }; }
   // ── quests ──
   // quest: accept (who asks), drop (quest id) or handin (quest id, the adventurer who gets what is given to wear)
   quest(what, id, heroId, now) {
@@ -296,6 +297,15 @@ export class Game {
       this.offers = []; this.fillOffers(now); this.newFaces = this.score();      // word gets round: new faces at the notice board
       return true;
     }
+    if (what === 'feedgoat' || what === 'goatwith') {
+      const g = this.goats.find((q) => q.id === args[0]); if (!g) return false;
+      const out = this.runs.some((r) => (r.goats || []).some((q) => q.id === g.id));
+      if (what === 'feedgoat') { if (out || g.fed >= 100 || this.gold < GOAT.cost) return false; this.gold -= GOAT.cost; g.fed = Math.min(100, g.fed + GOAT.gives); if (g.fed >= 100) g.tame = true; return true; }
+      if (out || !g.tame || (args[1] && !this.hero(args[1]))) return false;
+      for (const q of this.goats) if (args[1] && q !== g && q.with === args[1] && !this.runs.some((r) => (r.goats || []).some((p) => p.id === q.id))) q.with = null;      // one goat to an adventurer
+      if (args[1] && this.goats.some((q) => q !== g && q.with === args[1])) return false;
+      g.with = args[1] || null; return true;
+    }
     if (what === 'quest') return this.quest(args[0], args[1], args[2], now);
     if (what === 'explore') {                           // somebody has looked behind the trees
       const P = PLACES_HIDDEN[args[0]]; if (!P || this.found.includes(args[0])) return false;
@@ -309,7 +319,7 @@ export class Game {
     this.settle(hero, now);
     if (what === 'plan') { const p = plansFor(this.built)[args[1]]; if (!p) return false; hero.plan = { fall: p.fall, ...(p.minutes ? { minutes: p.minutes } : {}), ...(p.activity ? { activity: p.activity } : {}) }; return true; }
     if (what === 'auto') { hero.auto = !hero.auto; return true; }
-    if (what === 'dismiss') { if (this.heroes.length < 2 || hero.runId || hero.haul) return false; this.heroes = this.heroes.filter((h) => h !== hero); return true; }
+    if (what === 'dismiss') { if (this.heroes.length < 2 || hero.runId || hero.haul) return false; this.heroes = this.heroes.filter((h) => h !== hero); for (const g of this.goats) if (g.with === hero.id) g.with = null; return true; }
     const slots = slotsOf(hero);
     if (what === 'buy') {
       const item = shopList(hero, this.gold, this.built, this.materials).find((i) => i.id === args[1]); if (!item || !item.ok) return false;
@@ -408,6 +418,7 @@ export class Game {
     for (const h of crew) if (h.haul) { h.stash = h.haul; h.haul = null; }
     const held = (id) => crew.reduce((n, h) => n + ((h.stash && h.stash.quests && h.stash.quests[id]) || 0), 0);
     const errands = questsFor(levelId, { ...this.quests, active: this.quests.active.map((e) => ({ ...e, got: e.got + held(e.id) })) }, this.runs); if (errands.length) rec.quests = errands;
+    const goats = this.goats.filter((g) => goatGoes(g) && crew.some((h) => h.id === g.with)).map((g) => ({ id: g.id, name: goatOf(g.id).name, coat: goatOf(g.id).coat })); if (goats.length) rec.goats = goats;
     this.runs.push(rec); for (const h of crew) { h.runId = rec.id; h.tonic = null; }      // any tonic is drunk on the way in
     return rec;
   }
@@ -524,6 +535,7 @@ export class Game {
       if (!c.best || result.total > c.best.total) c.best = { letter: result.letter, total: result.total };
     }
     this.fame += fame;
+    for (const r of result.goats || []) { const g = this.goats.find((q) => q.id === r.id); if (g) g.fed = Math.max(0, g.fed - GOAT.trip - (r.out ? GOAT.hurt : 0)); }      // hungry work
     this.runs = this.runs.filter((r) => r.id !== rec.id); this.sims.delete(rec.id);
     const there = crew.filter(Boolean).length || 1, each = Math.floor(result.loot.gold / there);
     let again = false, morale = 0, given = 0;

@@ -263,7 +263,7 @@ export class Hud {
       if (view.drunk) lines.push(['drunk', '#ffcb52']);
       let y = H - 8 - lines.length * 11;
       // whoever came along: a name and a small bar each, above the leader's own block
-      (view.mates || []).forEach((m, i, all) => {
+      [...(view.mates || []), ...(view.goats || [])].forEach((m, i, all) => {
         const my = y - 3 - (all.length - i) * 10, hp = Math.max(0, m.hp), bx = 8 + 58, bw = 40;
         drawText(c, m.name.slice(0, 10), 8, my, m.out ? '#7d7896' : '#cfc8e8');
         if (m.out) { drawText(c, 'out of it', bx, my, '#ff8a6a'); return; }

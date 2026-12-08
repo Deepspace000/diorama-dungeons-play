@@ -138,6 +138,9 @@ export class DungeonRun {
     // their own creature and goes for it. Their spare pack slots carry for everyone.
     this.mates = (opts.mates || []).map((m, i) => this.makeMate(m, i));
     this.trail = []; this.trailN = 0;
+    // Goats that came with them. They are not counted as members of the party: the dungeon is no harder for them.
+    this.goats = (opts.goats || []).map((g, i) => { const hp = Math.round(this.hero.hpMax * 0.6); return { ...g, hp, hpMax: hp, x: 0, y: 0, px: 0, py: 0, face: 1, state: 'climb', still: false, cd: 0.8 + 0.5 * i, hurt: 0, butt: null, out: false, hits: 0 }; });
+    this.steps = [];                        // where the leader has been, for the goats to follow
     this.share = this.many > 1 ? CROWD.learn / CROWD.count[this.many - 1] : 1;      // the share of a kill's experience each one gets: there are that many more to kill
     for (const c of this.mates) { this.hero.slots += Math.max(0, c.slots - c.weapons.length - c.potions); this.startHp += c.hpMax; }
     this.power = this.mates.length ? partyPower([heroSave, ...(opts.mates || [])]) : this.hero.power;
@@ -235,7 +238,8 @@ export class DungeonRun {
     this.route = null; this.seg = 0; this.arriveDo = null; this.fight = null;
     h.node = null; h.x = f.start.x + 0.5; h.y = this.grid.h + 2.4; h.px = h.x; h.py = h.y;
     h.falling = false; h.vy = 0; h.act = null; h.attack = null; h.dodge = null; h.leap = null; h.web = 0; h.state = 'climb';
-    this.trail = []; this.trailN = 0;
+    this.trail = []; this.trailN = 0; this.steps = [];
+    for (const g of this.goats || []) { g.x = g.px = h.x; g.y = g.py = h.y; g.butt = null; if (!g.out) { g.state = 'climb'; if (index > 0) g.hp = Math.min(g.hpMax, g.hp + Math.round(g.hpMax * 0.25)); } }
     for (const c of this.mates) { c.i = 0; c.free = null; c.foe = null; c.dodge = null; c.web = 0; c.x = c.px = h.x; c.y = c.py = h.y; if (!c.out) c.state = 'climb'; }
     if (index > 0) {
       const part = this.party().some((p) => p.traits.includes('Medic')) ? 0.3 : 0.15, heal = Math.min(h.hpMax - h.hp, Math.round(h.hpMax * (part + h.gear.mend)));      // a breather on the ladder
@@ -362,6 +366,7 @@ export class DungeonRun {
     const h = this.hero; h.px = h.x; h.py = h.y;
     for (const m of this.mobs) { m.px = m.x; m.py = m.y; }
     this.tickMates(dt);
+    if (this.goats.length) this.tickGoats(dt);
 
     if (this.ending) {
       this.ending.t += dt;
@@ -556,6 +561,7 @@ export class DungeonRun {
     if (this.ending) return true;
     if (aimed && from.prey.mate) return from.prey.out || from.prey.dodge ? false : this.hurtMate(from.prey, atk, from, how, raw);
     if (h.dodge || h.downed) return false;
+    if (from && this.goats.length) { const g = this.goats.find((q) => !q.out && Math.abs(q.x - h.x) < 3 && Math.abs(q.y - h.y) < 1); if (g && this.rand() < 0.2) return this.hurtGoat(g, atk, from, how); }      // the goat got in the way
     const up = this.mates.filter((c) => !c.out);
     if (!aimed && up.length && this.rand() < up.length / (up.length + 1)) return this.hurtMate(up[Math.floor(this.rand() * up.length)], atk, from, how, raw);      // a companion takes this one
     if (!raw && h.traits.includes('Nimble') && this.rand() < 1 / 6) { this.stats.dodges++; this.emit('slip', { x: h.x, y: h.y + 1.2 }); return true; }      // light on the toes: it goes past
@@ -705,6 +711,51 @@ export class DungeonRun {
     if (c.hp > 0 && c.hp / c.hpMax < 0.35 && c.potions > 0) { c.potions--; c.potionsUsed++; const n = Math.min(c.hpMax - c.hp, c.heals); c.hp += n; this.emit('heal', { x: c.x, y: c.y, amount: n, potion: true }); }
     if (c.hp <= 0 && c.gear.rise && !c.risen) { c.risen = true; c.hp = Math.round(c.hpMax * c.gear.rise); this.emit('rise', { x: c.x, y: c.y, amount: c.hp, who: c.mate }); this.say('rise'); return true; }
     if (c.hp <= 0) { c.hp = 0; c.out = true; c.state = 'down'; this.emit('mateOut', { who: c.mate, name: c.name, x: c.x, y: c.y }); this.say('mateOut'); }
+    return true;
+  }
+
+  // ── goats ──
+  // A goat trots along behind everybody. When a creature is close and on the same floor it puts its head down and charges.
+  tickGoats(dt) {
+    const h = this.hero, S = this.steps, last = S[S.length - 1];
+    if (!last || Math.abs(last.x - h.x) + Math.abs(last.y - h.y) > 1e-4) { S.push({ x: h.x, y: h.y, state: h.state, face: h.face }); if (S.length > 600) { S.shift(); for (const g of this.goats) if (g.i > 0) g.i--; } }
+    let k = this.mates.filter((c) => !c.out).length;
+    for (const g of this.goats) {
+      g.px = g.x; g.py = g.y; if (g.out) continue;
+      k++; g.cd = Math.max(0, g.cd - dt); g.hurt = Math.max(0, g.hurt - dt);
+      if (this.ending) { g.state = this.ending.kind === 'won' ? 'cheer' : this.ending.kind === 'retreat' ? 'retreat' : 'idle'; continue; }
+      if (g.butt) {                                       // there and back again
+        const b = g.butt; b.t += dt; const f = Math.min(1, b.t / 0.55); g.x = b.from + (b.to - b.from) * Math.sin(Math.PI * f); g.state = 'attack';
+        if (!b.hit && f >= 0.5) { b.hit = true; this.buttBy(g, b.foe); }
+        if (f >= 1) { g.x = b.from; g.butt = null; }
+        continue;
+      }
+      if (g.i === undefined || g.i >= S.length) g.i = 0;
+      const want = Math.max(0, S.length - 1 - k * MATE_GAP - 4), gap = want - g.i; let i = g.i + (gap <= 0 ? 0 : gap > 45 ? 3 : gap > 3 ? 2 : 1);
+      if (i === g.i && i < S.length - 1 && S[i].state === 'fall') i++;
+      const p = S[i], moved = i !== g.i; g.i = i; g.x = p.x; g.y = p.y; g.still = !moved;
+      if (moved) { g.state = p.state === 'climb' || p.state === 'fall' ? p.state : 'walk'; g.face = p.face; } else g.state = p.state === 'climb' ? 'climb' : 'idle';
+      if (g.cd > 0 || g.state === 'climb' || g.state === 'fall') continue;
+      const node = this.nav.nearestFloor(g.x, g.y); if (!node || Math.abs(node.h - g.y) > 0.4) continue;
+      const span = this.nav.span(node), foe = this.mobs.find((m) => this.fair(g, m) && !(m.safe > 0) && Math.abs(m.x - g.x) - m.r < 3.2 && (m.span ? Math.abs(m.ground - g.y) < 0.7 : m.y - g.y < 1.7) && m.x > span[0] - 1 - m.r && m.x < span[1] + 1 + m.r);
+      if (!foe) continue;
+      g.face = Math.sign(foe.x - g.x) || g.face; g.cd = 1.5; g.butt = { t: 0, foe, from: g.x, to: clamp(foe.x - g.face * (foe.r + 0.5), span[0], span[1]), hit: false };
+      this.emit('goatSwing', { id: g.id });
+    }
+  }
+  buttBy(g, m) {
+    if (m.dead || m.safe > 0 || Math.abs(m.x - g.x) - m.r > 1.3) return;
+    if (m.mind === 'crab' && m.state === 'shut') { this.emit('block', { id: m.id, x: m.x, y: m.y + m.r }); return; }
+    const d = MOBS[m.kind], weak = d.weak === 'bash', resist = d.resist === 'bash', dmg = Math.max(1, Math.round(this.might(this.hero) * 0.6 * (weak ? 1.5 : resist ? 0.5 : 1) * (0.8 + this.rand() * 0.4)));
+    m.hp -= dmg; m.flash = 0.12; m.vx = g.face * (m.rank === 'boss' ? 0.4 : m.span ? 4 : 1.6); g.hits++;
+    this.emit('hit', { id: m.id, kind: m.kind, x: m.x, y: m.span ? m.y + m.r : m.y, dmg, weak, resist, crit: false, goat: g.id });
+    if (m.rank === 'boss' && !this.flags.bossHalf && m.hp > 0 && m.hp <= m.hpMax / 2) { this.flags.bossHalf = true; this.say('bossHalf'); }
+    if (m.hp <= 0) this.kill(m);
+  }
+  hurtGoat(g, atk, from, how) {
+    const dmg = Math.max(1, Math.round(atk * (0.75 + this.rand() * 0.5))); g.hp -= dmg; g.hurt = 0.24;
+    this.emit('hurt', { x: g.x, y: g.y + 0.7, dmg, by: from.kind, how, goat: g.id });
+    if (g.hp <= 0) { g.hp = 0; g.out = true; g.butt = null; g.state = 'down'; this.emit('goatOut', { id: g.id, name: g.name, x: g.x, y: g.y }); }      // it has had enough, and trots off home
     return true;
   }
 
@@ -1257,6 +1308,7 @@ export class DungeonRun {
       found: { gold: h.gold, gems: h.gems, materials: { ...finds } }, knows: { ...h.knows }, kit: h.kit, traits: h.traits, mood: h.mood,      // what they were carrying before any was lost, and what they now know
       form: this.form, potionsUsed: s.potions, learned: { ...this.learned }, nowKnown, left: { gold: Math.round(this.left.gold), gems: this.left.gems, materials: { ...this.left.materials } }, packFull: this.flags.full,
       said: this.voice.said || null,
+      ...(this.goats.length ? { goats: this.goats.map((g) => ({ id: g.id, name: g.name, out: g.out, hits: g.hits })) } : {}),
       mates: this.mates.map((c) => ({ name: c.name, level: c.level, xp: c.xp, levelsGained: c.levels, hp: c.hp, hpMax: c.hpMax, out: c.out, potionsUsed: c.potionsUsed, learned: { ...c.learned }, gained: Math.round(c.gained * 10) / 10 })), power: this.power,
       ...(this.quests.length ? { quests: this.quests.map((q) => ({ id: q.id, title: q.title, got: kind === 'failed' && q.type === 'find' ? 0 : q.got, n: q.n })) } : {}), hard: this.hardness, level: { id: L.id, name: L.name, level: L.level }, floor: this.floorIndex + 1, floors, secret: s.secrets ? 'looted' : 'none', nudgesUsed: this.nudgesUsed,
     };

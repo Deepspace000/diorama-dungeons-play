@@ -79,6 +79,8 @@ export class RunView {
     const look = run.hero.look > 1 ? 'hero' + run.hero.look : 'hero';
     if (look !== this.heroId) { this.root.remove(this.hero.group); this.heroId = look; this.hero = new PixelSprite(look, { glow: 3.2 }); this.root.add(this.hero.group); }
     this.shake = 0; this.freeze = 0; this.attackT = 0; this.bashT = 0;
+    for (const v of this.goats || []) this.root.remove(v.sprite.group, v.shadow);
+    this.goats = (run.goats || []).map((g) => { const v = { sprite: new PixelSprite(g.coat, { glow: 0 }), shadow: this.shadow(1.2, 0.6), gone: 0 }; this.root.add(v.sprite.group, v.shadow); return v; });
     for (const v of this.mates || []) this.root.remove(v.sprite.group, v.shadow, v.slash.group);       // anyone who came along last time
     this.mates = (run.mates || []).map((c) => { const v = { sprite: new PixelSprite(c.look > 1 ? 'hero' + c.look : 'hero', { glow: 1.5 }), shadow: this.shadow(1.1, 0.65), attackT: 0, gone: 0, slash: new PixelSprite('slash', { lit: false, glow: 0.7 }) }; v.slash.group.visible = false; this.root.add(v.sprite.group, v.shadow, v.slash.group); return v; });
     this.hero.mesh.rotation.z = 0; this.hero.face(1, true); this.hero.play('climb');
@@ -185,6 +187,16 @@ export class RunView {
     if (this.shadowTurn++ % 2 === 0) this.lantern.shadow.needsUpdate = true;
     this.halo.position.set(this.lampAt.x, this.lampAt.y, 0.3); this.halo.material.opacity = 0.14 * flicker;
 
+    (run.goats || []).forEach((g, i) => {
+      const v = this.goats[i]; if (!v) return;
+      const s = v.sprite, x = mix(g.px, g.x), y = mix(g.py, g.y), ladder = g.state === 'climb'; if (g.out) v.gone += dt;
+      const show = !g.out || v.gone < 1.6; s.group.visible = show; v.shadow.visible = show && !ladder && g.state !== 'fall'; if (!show) return;
+      const off = g.out ? -g.face * v.gone * 3 : 0;          // hurt: it bolts back the way it came
+      s.group.position.set(x + off, y, -0.3 - 0.05 * i);
+      const pose = g.out || g.state === 'retreat' ? 'walk' : g.hurt > 0.08 ? 'hurt' : { walk: 'walk', climb: 'climb', fall: 'fall', attack: 'attack', cheer: 'cheer' }[g.state] || 'idle';
+      s.play(pose); s.face(g.out || g.state === 'retreat' ? -g.face : g.face); s.flash = g.hurt > 0.14 ? 0.8 : 0; s.update(ladder && g.still ? 0 : dt);
+      s.setLight(this.world.spriteLight(x, y + 0.5, this.tmp)); v.shadow.position.set(x + off, y + 0.02, 0.1);
+    });
     // companions: in the leader's steps, or off fighting something of their own
     (run.mates || []).forEach((c, i) => {
       const v = this.mates[i]; if (!v) return;
@@ -277,6 +289,8 @@ export class RunView {
         break;
       }
       case 'miss': sp.burst(e.x, e.y, 0.3, SPARK.dust, { count: 3, speed: 1.2, life: 0.3 }); break;
+      case 'goatSwing': sfx('bleat'); break;
+      case 'goatOut': hud.float(`${e.name} has had enough`, e.x, e.y + 1.5, '#ff8a6a'); sfx('bleat'); break;
       case 'mateSwing': { const v = this.mates[e.who - 1]; if (v) { v.attackT = 0.36; v.sprite.play('attack', true); sfx('swing'); if (e.face) { v.slash.group.position.set(e.x + e.face * 0.35, e.y + 0.72, 0.22); v.slash.face(e.face, true); v.slash.play('sweep', true); v.slash.group.visible = true; } } break; }
       case 'downed': hud.float(`${e.name} is down`, e.x, e.y + 2.0, '#ff8a6a', true); sp.burst(e.x, e.y + 0.6, 0.3, SPARK.dust, { count: 14, speed: 1.8, up: 0.8, life: 0.7 }); sfx('retreat'); this.shake = 0.2; break;
       case 'helpUp': hud.float(`${e.by} helps ${e.name} up, +${e.amount} ♥`, e.x, e.y + 2.0, '#92e56c'); sp.burst(e.x, e.y + 0.8, 0.3, SPARK.heal, { count: 20, speed: 1.6, up: 1.6, gravity: -0.6, life: 0.9, spread: 0.5 }); sfx('levelup'); break;

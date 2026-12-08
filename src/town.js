@@ -10,7 +10,7 @@ import { bevelBoxTris, takesBakedLight } from './world.js';
 import { PixelSprite } from './sprite.js';
 import { BUILDINGS, PLOTS } from './game/buildings.js';
 import { buildHills } from './hills.js';
-import { CROPS, SOIL, plant, scarecrow, cottage, well, windmill, sails, SAILS, barn, hives, HIDDEN } from './country.js';
+import { CROPS, SOIL, plant, scarecrow, cottage, garden, tools, well, windmill, sails, SAILS, barn, hives, HIDDEN } from './country.js';
 
 export const YAW = Math.PI / 4;              // the camera looks along the diagonal of the island
 const TEX_UNITS = 4, px = (n) => n / PX;
@@ -394,6 +394,13 @@ export function buildTown() {
     if (!roomFor(x, z, 0.8) || !nearTrail(x, z, 2.2) || trunks.some((q) => Math.hypot(q[0] - x, q[1] - z) < 1.1)) continue;
     B.add('leaves', x, groundAt(x, z) + 0.3, z, 0.8, 0.6, 0.8, { bevel: 0.14, tint: shade(0.8) }); made++;
   }
+  // gardens round the houses, and tools left lying about. Goats walk wherever it is open.
+  const clearOf = (x, z, pad) => land(Math.floor(x), Math.floor(z)) && !inTavern(x, z, pad) && !ponds.some((p) => within(p, x, z, 0.4)) && !trunks.some((q) => Math.hypot(q[0] - x, q[1] - z) < 0.5 + pad) && Math.hypot(x - fire.x, z - fire.z) > 1.3 + pad;
+  const inHouse = (x, z, pad) => lots.some((p) => x > p.x - pad && x < p.x + 3 + pad && z > p.z - pad && z < p.z + 2 + pad), onPlot = (x, z, pad) => plots.some((p) => x > p.x - pad && x < p.x + 3 + pad && z > p.z - pad && z < p.z + 3 + pad);
+  const grand = rng(4242);
+  lots.forEach((p, i) => garden(B, grand, p.x, p.z, i, (x, z) => clearOf(x, z, 0.1) && !onPlot(x, z, 0.1) && !pathCells.has(key(Math.floor(x), Math.floor(z))) && !lots.some((q) => q !== p && x > q.x - 0.2 && x < q.x + 3.2 && z > q.z - 0.2 && z < q.z + 2.2)));
+  tools(B, grand, [['fork', yard.barn.x + 2.3, yard.barn.z + 1.2], ['bucket', yard.barn.x - 0.4, yard.barn.z + 2.6], ['spade', yard.mill.x - 2.0, yard.mill.z + 0.9], ['bucket', hub[0] - 1.9, hub[1] + 0.9]]);
+  const openTo = (x, z) => clearOf(x, z, 0.35) && !inHouse(x, z, 1.15) && !onPlot(x, z, 0.4) && out(x, z) < FIELDS[0] + 1 && Math.hypot(x - pot.x, z - pot.z) > 0.9;
   const TEAL = '#2dffc8', VIOLET = '#9a5cff', PINK = '#ff4fa3', CYAN = '#49c8ff';
   const glow = { '#ffd27a': { emissive: new THREE.Color(0xffb050), emissiveIntensity: 3.0 } };
   for (const c of [TEAL, VIOLET, PINK, CYAN]) glow[c] = { emissive: new THREE.Color(c), emissiveIntensity: 1.1 };
@@ -563,7 +570,7 @@ export function buildTown() {
     ],
     // where adventurers stand about, the way to each dungeon's mouth by dungeon number, and the way in from the road
     spots: [[fire.x - 1.1, fire.z - 0.9], [fire.x + 1.2, fire.z - 1.0], [fire.x - 0.9, fire.z + 1.2], [fire.x + 1.4, fire.z + 0.8], [hub[0] + 0.3, hub[1] - 1.2]],
-    hills: hillLand, lookAt,
+    hills: hillLand, lookAt, openTo, turn(yaw) { flame.group.rotation.y = yaw; },
     // where the people with something to ask stand
     folk: { jory: [tx + T.w + 1.5, tz + T.d + 1.4], agnes: [yard.mill.x + 1.6, yard.mill.z + 2.0], dill: [yard.barn.x + 1.2, yard.barn.z + 2.6], hettie: [yard.hives.x + 1.0, yard.hives.z + 1.6],
       ...Object.fromEntries(secrets.map((s) => [{ orchard: 'orla', shrine: 'moss', cove: 'nan', circle: 'ivo' }[s.id], [s.x + (s.id === 'cove' ? 0.2 : 2.5), s.z + (s.id === 'cove' ? 1.2 : 2.6)]]).filter(([k]) => k)), ...hillLand.folk },

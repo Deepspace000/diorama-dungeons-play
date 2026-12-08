@@ -41,6 +41,43 @@ export function cottage(P, rand, x, z, n, lamp) {
   P.add(DARK, x + 2.1, 0.3, z + 2.14, 0.74, 0.16, 0.2, flat); for (const [dx, c] of [[1.86, C.red], [2.1, C.sun], [2.34, C.pink]]) P.add('leaves_pale', x + dx, 0.44, z + 2.16, 0.16, 0.16, 0.16, { plain: true, tint: c });      // a window box
   lamp(0xffb060, x + 1.6, 1.0, z + 3.0, 6, 6); lamp(0xffb060, x + 3.9, 1.0, z + 1, 4, 5);
 }
+// What people put round their houses: beds of flowers, vines up the walls, and the tools they left out.
+// It has its own chance and gives every box its own place on the texture, so that nothing else in the town moves.
+// open(x, z): is this bit of ground free?
+export function garden(P, r, x, z, n, open) {
+  const high = n % 3 === 1 ? 3 : 2, put = (m, cx, cy, cz, w, h, d, t) => P.add(m, cx, cy, cz, w, h, d, { plain: true, uv: [Math.floor(r() * 64) / 64, Math.floor(r() * 64) / 64], ...(t ? { tint: t } : {}) });
+  const kinds = [[C.red, C.pink, C.white], [C.sun, C.orange, C.white], [C.violet, C.lilac, C.pink], [C.red, C.sun, C.violet], [C.pink, C.white, C.sun, C.lilac]][n % 5];
+  // windows on the two walls that only show when the town is turned round
+  put(LIT, x + 1.5, 0.62, z - 0.03, 0.6, 0.5, 0.06); put(LIT, x - 0.03, 0.62, z + 1, 0.06, 0.5, 0.6); if (high > 2) put(LIT, x + 1.5, 2.0, z - 0.03, 0.5, 0.5, 0.06);
+  // a bed along each wall, leaving the door clear: earth, a low edge of stones, and flowers
+  for (const [x0, z0, x1, z1] of [[x + 1.35, z + 2.35, x + 3.1, z + 3.05], [x + 3.25, z + 0.1, x + 3.95, z + 2.0], [x - 0.95, z + 0.1, x - 0.25, z + 2.0], [x + 0.2, z - 0.95, x + 2.8, z - 0.25]]) {
+    if (![[x0, z0], [x1, z0], [x0, z1], [x1, z1]].every(([a, b]) => open(a, b))) continue;
+    const w = x1 - x0, d = z1 - z0; put('#5a3a24', (x0 + x1) / 2, 0.04, (z0 + z1) / 2, w, 0.12, d);
+    for (let i = 0; i <= w / 0.34; i++) put('rock', x0 + i * 0.34, 0.08, z0 > z ? z1 : z0, 0.26, 0.18, 0.16); for (let i = 0; i <= d / 0.34; i++) put('rock', x0 > x ? x1 : x0, 0.08, z0 + i * 0.34, 0.16, 0.18, 0.26);
+    for (let i = 0; i < w * d * 15; i++) {
+      const fx = x0 + 0.1 + r() * (w - 0.2), fz = z0 + 0.1 + r() * (d - 0.2), h = 0.18 + r() * 0.3, c = kinds[Math.floor(r() * kinds.length)];
+      put('leaves_pale', fx, 0.08 + h / 2, fz, 0.07, h, 0.07, C.green); put('leaves_pale', fx, 0.14 + h, fz, 0.2, 0.14, 0.2, dim(c, r, 0.88)); if (i % 3 === 0) put('leaves_pale', fx, 0.22 + h, fz, 0.08, 0.06, 0.08, C.sun);
+    }
+  }
+  // vines: each starts at the foot of a wall and feels its way up, with a flower here and there
+  if (n % 2 === 0) for (const [wall, from] of [['e', 0.25], ['e', 1.7], ['s', 2.75], ['w', 0.5], ['n', 2.4]]) {
+    let a = from;
+    for (let y = 0.1; y < high * (0.7 + r() * 0.35); y += 0.13) {
+      a = Math.max(0.08, Math.min(wall === 'n' || wall === 's' ? 2.92 : 1.92, a + (r() - 0.5) * 0.26));
+      const s = 0.16 + r() * 0.16, [vx, vz] = wall === 'e' ? [x + 3.06, z + a] : wall === 'w' ? [x - 0.06, z + a] : wall === 's' ? [x + a, z + 2.06] : [x + a, z - 0.06];
+      put('leaves_pale', vx, y, vz, s, s, s, dim(C.green, r, 0.62)); if (r() < 0.45) put('leaves_pale', vx, y + (r() - 0.5) * 0.2, vz, 0.13, 0.13, 0.28, dim(C.green, r, 0.8)); if (r() < 0.16) put('leaves_pale', vx, y + 0.05, vz, 0.2, 0.12, 0.2, kinds[0]);
+    }
+  }
+  if (n % 3 === 0 && open(x + 0.2, z + 2.6)) bucket(P, put, x + 0.15, z + 2.5, n);
+  if (n % 3 === 1 && open(x - 0.3, z + 2.4)) spade(put, x + 0.2, z + 2.2);
+  if (n % 4 === 2 && open(x + 3.4, z + 2.4)) fork(put, x + 3.2, z + 2.2);
+}
+const IRON = '#8a90a4';
+function bucket(P, put, x, z, n) { put(n % 2 ? WOOD : IRON, x, 0.16, z, 0.3, 0.3, 0.3); put('#4a3020', x, 0.1, z, 0.32, 0.05, 0.32); put('#4a3020', x, 0.26, z, 0.32, 0.05, 0.32); put('#3a8ac0', x, 0.315, z, 0.22, 0.02, 0.22); put(IRON, x, 0.46, z, 0.3, 0.03, 0.03); for (const s of [-1, 1]) put(IRON, x + s * 0.14, 0.38, z, 0.03, 0.18, 0.03); }
+function spade(put, x, z) { put(WOOD, x, 0.72, z, 0.07, 0.86, 0.07); put(WOOD, x, 1.17, z, 0.26, 0.07, 0.07); put(IRON, x, 0.2, z, 0.26, 0.34, 0.05); }
+function fork(put, x, z) { put(WOOD, x, 0.46, z, 0.07, 0.92, 0.07); put(IRON, x, 0.95, z, 0.34, 0.06, 0.06); for (const d of [-0.14, 0, 0.14]) put(IRON, x + d, 1.12, z, 0.045, 0.32, 0.045); }
+// a few more left about the farm
+export function tools(P, r, spots) { const put = (m, cx, cy, cz, w, h, d, t) => P.add(m, cx, cy, cz, w, h, d, { plain: true, uv: [0, 0], ...(t ? { tint: t } : {}) }); for (const [what, x, z] of spots) if (what === 'bucket') bucket(P, put, x, z, 1); else (what === 'spade' ? spade : fork)(put, x, z); }
 export function well(P, x, z) {
   for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; P.add('rock', x + Math.cos(a) * 0.62, 0.3, z + Math.sin(a) * 0.62, 0.46, 0.6, 0.46, { bevel: 0.06 }); } P.add('#123a52', x, 0.36, z, 0.9, 0.1, 0.9, flat);
   for (const s of [-1, 1]) P.add(DARK, x + s * 0.62, 1.1, z, 0.12, 1.4, 0.12, o); P.add('shingles', x, 1.9, z, 1.8, 0.3, 1.2, { tint: ROOFS[0] }); P.add('shingles', x, 2.14, z, 1.8, 0.24, 0.6, { tint: ROOFS[0] }); P.add(DARK, x, 1.5, z, 1.3, 0.1, 0.1, o); P.add(WOOD, x + 0.1, 0.86, z, 0.26, 0.26, 0.26, flat);
