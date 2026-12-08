@@ -43,7 +43,7 @@ export const ACTIVITIES = {
   sketch:   { at: 'green', name: 'Sketching outdoors', doing: 'Sketching', yes: 'Go and draw', cost: 2, seconds: 300, morale: 12, craft: true },
   read:     { at: 'library', name: 'Reading up on creatures', doing: 'Reading', yes: 'Go and read', cost: 10, seconds: 300, morale: 4, learn: 2 },
 };
-export const MATERIAL_PRICE = { glowcap: 4, 'crystal shard': 8, 'beetle shell': 10, 'bat wing': 10, 'spider silk': 12, 'spore cap': 12 };      // what the trader pays
+export const MATERIAL_PRICE = { glowcap: 4, 'crystal shard': 8, 'beetle shell': 10, 'bat wing': 10, 'spider silk': 12, 'spore cap': 12, 'wasp wing': 16, 'frog skin': 18, 'crab claw': 20, 'fire scale': 24, 'lamp glass': 28, 'golem brick': 34 };      // what the trader pays
 export const BREW = { item: 'glowcap', amount: 3 };              // what the herbatorium needs for one healing draught
 export const findsWorth = (materials) => Object.entries(materials || {}).reduce((a, [k, v]) => a + v * (MATERIAL_PRICE[k] || 3), 0);
 

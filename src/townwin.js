@@ -10,12 +10,13 @@ import { Sparks } from './fx.js';
 import { Lens } from './post.js';
 import { Governor } from './pace.js';
 import { Hud, drawText, textWidth, wrapText, drawIcon, drawSlot } from './hud.js';
-import { DUNGEONS, sizeFeel } from './levels.js';
+import { DUNGEONS, AREAS, sizeFeel } from './levels.js';
 import { PITCHES, POSTER_STYLE, STRENGTHS } from './game/posters.js';
 import { ASSETS } from './assets.js';
 import { webDesk } from './webdesk.js';
 import { VOICE_LINES, tongue } from './sim/barks.js';
 import { sfx, setMuted, isMuted } from './audio.js';
+import { touch, onPinch } from './touch.js';
 import { Game, moodOf, moodWord, shelfOf, shopsOpen, giveTo, plansFor, planIndex, slotsOf, MORALE, LOOKS, HEALTH, isDrunk, REWARD, rewardWait } from './game/state.js';
 import { BUILDINGS, ACTIVITIES, BREW, SHOPS, MATERIAL_PRICE, describe } from './game/buildings.js';
 import { heroStats, heroPower, partyPower, MOBS } from './sim/run.js';
@@ -65,7 +66,11 @@ const inside = buildTavernInside();
 scene.add(town.group, inside.group);
 let place = params.get('place') === 'inside' ? 'inside' : 'outside', fade = 0;      // which of the two you are looking at
 const sitesNow = () => (place === 'inside' ? inside.sites : town.sites);
-function go(where) { place = where; fade = 1; chosen = null; hover = null; pan.set(0, 0, 0); zoomTo = 1; sfx('thud'); }
+// The town and the Painted Hills are one picture: going from one to the other slides the view along the road.
+let area = 1, glide = null;
+const areaCentre = (n) => (n === 2 ? town.hills.centre.z - town.centre.z : 0);
+function lookTo(n) { glide = { x: 0, z: areaCentre(n) }; chosen = null; hover = null; if (zoomTo > 1.6) zoomTo = 1; }
+function go(where) { glide = null; place = where; fade = 1; chosen = null; hover = null; pan.set(0, 0, 0); zoomTo = 1; sfx('thud'); }
 const lens = new Lens(renderer, { flat: true }), governor = new Governor(renderer, lens);
 const sparks = new Sparks(scene);
 const blobTex = softTex('fx/blob.png');
@@ -85,10 +90,10 @@ const HOME_AGAIN = { won: ['Back in one piece.', 'That went well.', 'Told you I 
 const actors = new Map(), lightBuf = [0, 0, 0], noLight = [0, 0, 0];
 // Left to themselves, adventurers wander off to wherever suits them: a walk from town.strolls, or a building if it has been built.
 const LIKES = {
-  quiet: ['pond', 'trail5', 'green'], chatty: ['trader', 'park'], funny: ['park', 'trail2'], dark: ['mine', 'trail3'], angry: ['road', 'smith', 'trail4'],
-  scared: [], neurotic: ['library', 'trail1'], optimistic: ['park', 'trail2', 'pond'], rigid: ['road', 'armourer', 'trail1'], depressed: ['pond', 'mine'],
+  quiet: ['pond', 'trail5', 'green', 'bridge'], chatty: ['trader', 'park'], funny: ['park', 'trail2'], dark: ['mine', 'trail3'], angry: ['road', 'smith', 'trail4'],
+  scared: [], neurotic: ['library', 'trail1'], optimistic: ['park', 'trail2', 'pond', 'bridge'], rigid: ['road', 'armourer', 'trail1'], depressed: ['pond', 'mine', 'bridge'],
 };
-const AT_PLACE = { pond: ['Peaceful.', 'I like the water.'], mine: ['Who boarded this up? And why?', 'Something is down there.'], road: ['Nobody coming. Good.', 'Long road.'], park: ['Hello, cat.', 'Lovely evening.'],
+const AT_PLACE = { pond: ['Peaceful.', 'I like the water.'], mine: ['Who boarded this up? And why?', 'Something is down there.'], road: ['Nobody coming. Good.', 'Long road.'], bridge: ['You can see the Painted Hills from here.', 'Six more dungeons over there.', 'This bridge creaks.'], park: ['Hello, cat.', 'Lovely evening.'],
   library: ['So many books.'], smith: ['That edge wants work.'], trader: ['How much? For that?'], green: ['The light is good here.'], armourer: ['Solid work, that.'] };
 const THANKS = { feed: ['Hot food! Thank you.', 'I was starving.', 'Is there more?'], treat: ['For me? Thank you.', 'I needed this.', 'Time off. Lovely.'], reward: ['Gold! Thank you.', 'That is very kind.', 'I will spend it badly.'] };
 // Where somebody is. An adventurer is only ever in one place: in the tavern (within), somewhere out
@@ -236,11 +241,16 @@ function moveActors(dt) {
 // ── camera: the wheel zooms, dragging slides the view ──
 const VIEW = town.view;                       // how much of the island is in sight, top to bottom, before any zooming
 let zoom = Number(params.get('zoom') || 1), zoomTo = zoom, drag = null;
+// On a window taller than it is wide the town is drawn lower down, clear of the list of adventurers, and a little bigger.
+const upright = () => window.innerHeight > window.innerWidth * 1.05, LOWER = 0.14;
+const wholeTown = () => Math.max(VIEW, VIEW * (upright() ? 1.5 : 1.8) / camera.aspect);
 const pan = new THREE.Vector3(), v3 = new THREE.Vector3(), mouse = { x: 0, y: 0, cx: -1, cy: -1 };
 function placeCamera(t) {
   zoom += (zoomTo - zoom) * 0.12;
+  if (glide) { pan.x += (glide.x - pan.x) * 0.07; pan.z += (glide.z - pan.z) * 0.07; if (Math.hypot(glide.x - pan.x, glide.z - pan.z) < 0.05) glide = null; }
+  if (place !== 'inside') area = town.lookAt(town.centre.z + pan.z);
   const indoors = place === 'inside', centre = indoors ? inside.centre : town.centre;
-  const viewH = (indoors ? Math.max(10.5, 15.5 / camera.aspect) : Math.max(VIEW, VIEW * 1.8 / camera.aspect)) / zoom, dist = viewH / (2 * Math.tan(rad(FOV / 2)));
+  const viewH = (indoors ? Math.max(10.5, 15.5 / camera.aspect) : wholeTown()) / zoom, dist = viewH / (2 * Math.tan(rad(FOV / 2)));
   const tx = centre.x + (indoors ? 0 : pan.x) + mouse.x * 0.4, tz = centre.z + (indoors ? 0 : pan.z) - mouse.y * 0.4;
   camera.position.set(tx + Math.sin(YAW) * Math.cos(PITCH) * dist, Math.sin(PITCH) * dist + Math.sin(t * 0.2) * 0.1, tz + Math.cos(YAW) * Math.cos(PITCH) * dist);
   camera.lookAt(tx, 0.6, tz); camera.updateMatrixWorld();
@@ -250,7 +260,7 @@ function actorUnder(cx, cy) {                              // the adventurer und
   let best = null, bd = Infinity;
   for (const a of actors.values()) {
     if (!a.shown) continue;
-    const foot = project(a.sx, 0, a.sz), head = project(a.sx, 1.9, a.sz), tall = Math.max(22, foot[1] - head[1]), d = Math.hypot((cx - foot[0]) / Math.max(12, tall * 0.42), (cy - (foot[1] + head[1]) / 2) / (tall * 0.62));
+    const foot = project(a.sx, 0, a.sz), head = project(a.sx, 1.9, a.sz), tall = Math.max(touch.on ? 44 : 22, foot[1] - head[1]), d = Math.hypot((cx - foot[0]) / Math.max(touch.on ? 22 : 12, tall * 0.42), (cy - (foot[1] + head[1]) / 2) / (tall * 0.62));
     if (d < 1 && d < bd) { bd = d; best = a; }
   }
   return best;
@@ -273,7 +283,7 @@ function statusOf(h, s, now) {
   const runRec = s.runs.find((r) => r.id === h.runId), d = doingNow(h, now), mateAt = runRec ? (runRec.party || []).indexOf(h.id) : -1, lead = mateAt >= 0 ? s.heroes.find((q) => q.id === runRec.heroId) : null;
   const live = runRec && runRec.status ? (mateAt >= 0 ? (runRec.status.mates || [])[mateAt] : runRec.status) : null, mending = !runRec && !h.haul && (h.health ?? 1) < 0.995, a = actors.get(h.id);
   let status = !a || a.within || a.goal === 'in' ? 'At the tavern' : a.post && SHOPS[a.post] ? `At the ${BUILDINGS[a.post].name.toLowerCase()}` : a.roam ? 'Out for a stroll' : 'In the yard', color = '#9fe8d8';
-  if (runRec) { const t = Math.max(0, (now - runRec.startedAt) / 1000); status = t > 0 ? `${lead ? `With ${lead.name}: ` : ''}${DUNGEONS[runRec.levelId].name}  ${runRec.status && runRec.status.floors > 1 ? `${runRec.status.floor}/${runRec.status.floors}  ` : ''}${clock(t)}` : 'Getting ready'; color = '#ffcb52'; if (live && live.out) { status = 'Out of it: waiting up top'; color = '#ff8a8a'; } }
+  if (runRec) { const t = Math.max(0, (now - runRec.startedAt) / 1000); status = t > 0 ? `${lead ? `With ${lead.name}: ` : ''}${DUNGEONS[runRec.levelId].name}  ${!lead && runRec.status && runRec.status.floors > 1 ? `${runRec.status.floor}/${runRec.status.floors}  ` : ''}${clock(t)}` : 'Getting ready'; color = '#ffcb52'; if (live && live.out) { status = 'Out of it: waiting up top'; color = '#ff8a8a'; } }
   else if (h.haul) { status = `${h.haul.gold ? `To the pot with ${h.haul.gold} ●` : 'Coming home empty-handed'}  ${clock(Math.max(0, h.haul.until - now) / 1000)}`; color = '#ffcb52'; }
   else if (d) { status = `${d.why === 'patch' ? 'Being patched up' : d.why === 'mend' ? 'Recuperating' : (ACTIVITIES[d.what] || ACTIVITIES.rest).doing}  ${clock((d.until - now) / 1000)}`; color = '#c98bff'; }
   else if (h.morale < MORALE.spent) { status = 'Worn out'; color = '#ff8a8a'; }
@@ -290,13 +300,18 @@ class TownHud extends Hud {
     this.time += dt; c.clearRect(0, 0, W, H); this.buttons = []; this.pot = view.pot;
 
     // name tags on places: the two that matter always, the rest when pointed at or chosen
+    const tags = [];
     for (const site of sitesNow()) {
+      if (place !== 'inside' && (site.area || 1) !== area && site !== view.hover) continue;                // the other island's names wait until you look that way
       if (!(site.id === 'tavern' || site.dungeon || site.id === 'board' || site.id === 'door' || site.id === 'pot' || (site.building && (s.built || {})[site.building]) || site === view.hover || site === view.chosen)) continue;
       let [sx, sy] = at(site.at.x, site.at.y + (site.id === 'tavern' ? 4.2 : site.plot || place === 'inside' ? 1.4 : 2.2), site.at.z);
       const rated = site.dungeon && DUNGEONS[site.dungeon].power;
       const fresh = s.newFaces && (site.id === 'tavern' || site.id === 'board');      // word has got round: there are new posters up
       { const label = rated ? `${site.name}  ${rated[0]}-${rated[1]}` : site.name, half = textWidth(label) / 2 + 6; if (sy < 55 + s.heroes.length * 77 && sx - half < 190) sx = Math.round(190 + half); }      // never tucked under the list of adventurers
-      this.tag(rated ? `${site.name}  ${rated[0]}-${rated[1]}` : site.id === 'pot' ? `● ${view.pot}` : fresh ? `${site.name}: new faces!` : site.name, sx, sy, fresh ? (Math.floor(this.time * 2) % 2 ? '#fff2a8' : '#ffcb52') : site === view.chosen ? '#fff2a8' : site === view.hover ? '#ffffff' : '#cfc8e8');
+      const text = rated ? `${site.name}  ${rated[0]}-${rated[1]}` : site.id === 'pot' ? `● ${view.pot}` : fresh ? `${site.name}: new faces!` : site.name, wide = textWidth(text) / 2 + 5;
+      for (let n = 0; n < 6; n++) { const hit = tags.find((q) => Math.abs(q.x - sx) < q.wide + wide && Math.abs(q.y - sy) < 14); if (!hit) break; sy = hit.y + (sy >= hit.y ? 14 : -14); }      // never one on top of another
+      tags.push({ x: sx, y: sy, wide });
+      this.tag(text, sx, sy, fresh ? (Math.floor(this.time * 2) % 2 ? '#fff2a8' : '#ffcb52') : site === view.chosen ? '#fff2a8' : site === view.hover ? '#ffffff' : '#cfc8e8');
     }
     // a name over whoever is pointed at or chosen
     for (const a of actors.values()) {
@@ -398,7 +413,8 @@ class TownHud extends Hud {
       my += 66;
     }
     const mw = this.button('mute', view.muted ? '♪ off' : '♪ on', W - 6 - textWidth(view.muted ? '♪ off' : '♪ on') - 8, 5);
-    if (desk.title) this.button('menu', 'Menu', W - 6 - mw - 3 - textWidth('Menu') - 8, 5);
+    let left = W - 6 - mw - 3; if (desk.title) { left -= textWidth('Menu') + 8; this.button('menu', 'Menu', left, 5); left -= 3; }
+    if (place !== 'inside') { const label = area === 2 ? 'Go to the town' : 'Go to the Painted Hills', lw = textWidth(label) + 8; this.button(`look:${area === 2 ? 1 : 2}`, label, left - lw > 190 ? left - lw : W - 6 - lw, left - lw > 190 ? 5 : 21, { edge: '#ffb86a' }); }
     if (place === 'inside') this.button('outside', 'Step outside', Math.round((W - textWidth('Step outside') - 8) / 2), 5);
     if (fade > 0) { c.fillStyle = `rgba(4,2,10,${Math.min(1, fade)})`; c.fillRect(0, 0, W, H); }
   }
@@ -415,10 +431,10 @@ class TownHud extends Hud {
   }
   // "Where to?" for one adventurer: every dungeon they could set off for, and how its rating sits with their power
   chooser(site, s, now, W, H) {
-    const c = this.ctx, hero = s.heroes.find((h) => h.id === site.heroId), list = Object.values(DUNGEONS);       // anyone may be sent anywhere; the ratings say how wise it is
+    const c = this.ctx, hero = s.heroes.find((h) => h.id === site.heroId), page = site.page || area, list = Object.values(DUNGEONS).filter((d) => (d.area || 1) === page);       // anyone may be sent anywhere; the ratings say how wise it is
     if (!hero) return;
     const others = s.heroes.filter((q) => q.id !== hero.id && free(q, now)), going = (site.with || []).filter((id) => others.some((q) => q.id === id)), crew = [hero, ...going.map((id) => s.heroes.find((q) => q.id === id))];
-    const row = others.length ? 15 : 0, w = Math.min(310, W - 12), h = 43 + row + list.length * 24, x = Math.round((W - w) / 2), y = Math.max(4, H - h - 10);
+    const row = others.length ? 15 : 0, w = Math.min(310, W - 12), h = 59 + row + list.length * 24, x = Math.round((W - w) / 2), y = Math.max(4, H - h - 10);
     const mine = crew.length > 1 ? partyPower(crew.map((q) => ({ ...q, mood: moodOf(q) }))) : powerOf(hero), dark = { fill: '#3d2c22', edge: '#8a744e', color: '#f6f0df' };
     this.panel(x, y, w, h);
     drawText(c, crew.length > 1 ? `Where should ${hero.name} lead them?` : `Where should ${hero.name} go?`, x + 10, y + 8, '#3d2c22', 1, false);
@@ -430,8 +446,9 @@ class TownHud extends Hud {
     }
     const hurtOne = crew.find((q) => (q.health ?? 1) < 0.995), hurt = hurtOne ? `${hurtOne.name} is at ${Math.round(hurtOne.health * 100)}% health, and would set out like that.` + ((hurtOne.health ?? 1) < 0.5 ? ' Food or rest first?' : '') : isDrunk(hero, now) ? 'Still drunk: swings will go wide.' : '';
     if (hurt) { c.fillStyle = '#eadfc4'; c.fillRect(x, y - 15, w, 13); c.fillStyle = '#3d2c22'; c.fillRect(x - 2, y - 17, w + 4, 2); c.fillRect(x - 2, y - 17, 2, 15); c.fillRect(x + w, y - 17, 2, 15); drawText(c, hurt, x + 10, y - 11, '#a8322a', 1, false); }
+    { let bx = x + 10; for (const [n, name] of Object.entries(AREAS)) bx += this.button(`page:${n}`, name, bx, y + 21 + row, Number(n) === page ? { fill: '#3d2c22', edge: '#8a744e', color: '#f6f0df' } : { fill: '#cbbd98', edge: '#8a744e', color: '#3d2c22', flat: true }) + 4; }       // one page for each area
     list.forEach((d, i) => {
-      const yy = y + 24 + row + i * 24, cl = s.clears[d.id], p = d.power, tag = `Power ${p[0]}-${p[1]}`;
+      const yy = y + 40 + row + i * 24, cl = s.clears[d.id], p = d.power, tag = `Power ${p[0]}-${p[1]}`;
       drawText(c, d.name, x + 10, yy, '#3d2c22', 1, false);
       drawText(c, tag, x + w - 48 - textWidth(tag), yy, mine < p[0] ? '#a8322a' : mine < p[1] ? '#b8741a' : '#3d7a3a', 1, false);
       drawText(c, cl ? `took ${clock(cl.lastTime)}, best grade ${cl.best ? cl.best.letter : '-'}` : sizeFeel(d.par), x + 10, yy + 10, '#8a744e', 1, false);
@@ -720,7 +737,8 @@ class TownHud extends Hud {
       lines.push('', 'What building costs:');
       for (const [id, B] of Object.entries(BUILDINGS).sort((p, q) => p[1].cost - q[1].cost)) if (B.cost) lines.push([B.name, (s.built || {})[id] ? 'built' : `${B.cost} ●`]);      // a pair is set out in two columns
     } else if (site.id === 'boarded') lines.push(...wrapText('Nailed shut, and for good reason. Whatever is down there is beyond your adventurers for now.', w - 20));
-    else if (site.id === 'road') lines.push(...wrapText('The road leads out to more caves fit for a beginner. It is not open yet.', w - 20));
+    else if (site.id === 'road') { lines.push(...wrapText('The road goes over a bridge to the Painted Hills. There are six dungeons there. They are harder than the five around the town, with more traps, jumps and hidden rooms.', w - 20)); buttons.push(['look:2', 'Go to the Painted Hills']); }
+    else if (site.id === 'roadback') { lines.push(...wrapText('The bridge leads back to the town.', w - 20)); buttons.push(['look:1', 'Go to the town']); }
     else if (site.building || site.id === 'beds') {
       const id = site.building || 'loft', B = BUILDINGS[id], up = !!(s.built || {})[id];
       if (site.id === 'beds') lines.push(...wrapText(`${s.hire.beds} beds, ${s.heroes.length} taken.`, w - 20));
@@ -753,24 +771,38 @@ class TownHud extends Hud {
     this.buttons.push({ id: 'nothing', x, y, w, h });
   }
 }
-const hud = new TownHud(document.getElementById('hud'));
+const hud = new TownHud(document.getElementById('hud'), { least: 420 });
 const xpFrom = (level) => { let t = 0; for (let l = 1; l < level; l++) t += Math.round(500 * Math.pow(1.6, Math.min(l, 8) - 1) / 10) * 10; return t; };
 
 // ── the player's hands ──
 window.addEventListener('wheel', (e) => { zoomTo = clamp(zoomTo - e.deltaY * 0.001, 0.7, 3.2); }, { passive: true });
+// two fingers: the spot of town between them stays between them
+const scaleAt = (z) => wholeTown() / z / window.innerHeight;       // how far across the town one screen pixel goes
+function slide(fromX, fromZ, px, py, k) {
+  glide = null;
+  const dx = px * k, dy = py * k / Math.sin(PITCH);
+  pan.x = clamp(fromX - dx * right.x - dy * Math.sin(YAW), -town.size.w / 2, town.size.w / 2); pan.z = clamp(fromZ - dx * right.z - dy * Math.cos(YAW), -town.size.d / 2, town.hills.far - town.centre.z);
+}
+onPinch(() => { drag = null; }, (ratio, x, y, dx, dy) => {
+  const old = zoom; zoom = zoomTo = clamp(zoom * ratio, 0.7, 3.2);
+  slide(pan.x, pan.z, window.innerWidth / 2 - x, window.innerHeight * (upright() ? 0.5 + LOWER : 0.5) - y, scaleAt(old) - scaleAt(zoom));
+  slide(pan.x, pan.z, dx, dy, scaleAt(zoom));
+});
 window.addEventListener('pointermove', (e) => {
-  mouse.x = e.clientX / window.innerWidth * 2 - 1; mouse.y = e.clientY / window.innerHeight * 2 - 1; mouse.cx = e.clientX; mouse.cy = e.clientY;
+  const finger = e.pointerType === 'touch';
+  if (!finger) mouse.x = e.clientX / window.innerWidth * 2 - 1, mouse.y = e.clientY / window.innerHeight * 2 - 1, mouse.cx = e.clientX, mouse.cy = e.clientY;
   if (drag) {
-    const k = (Math.max(VIEW, VIEW * 1.8 / camera.aspect) / zoom) / window.innerHeight, dx = (e.clientX - drag.x) * k, dy = (e.clientY - drag.y) * k / Math.sin(PITCH);
-    pan.x = clamp(drag.px - dx * right.x - dy * Math.sin(YAW), -town.size.w / 2, town.size.w / 2); pan.z = clamp(drag.pz - dx * right.z - dy * Math.cos(YAW), -town.size.d / 2, town.size.d / 2);
-    if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > 6) drag.moved = true;
+    if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > (finger ? 12 : 6)) drag.moved = true;
+    if (drag.moved || !finger) slide(drag.px, drag.pz, e.clientX - drag.x, e.clientY - drag.y, scaleAt(zoom));
   }
+  if (finger) return;
   const over = hud.click(e.clientX, e.clientY), overButton = !!over && over !== 'nothing'; hud.hover(e.clientX, e.clientY);
   hoverWho = over ? null : actorUnder(e.clientX, e.clientY); hover = over || hoverWho ? null : siteUnder(e.clientX, e.clientY);
   document.body.style.cursor = overButton || hover || hoverWho ? 'pointer' : drag ? 'grabbing' : 'default';
 });
 window.addEventListener('pointerdown', async (e) => {
-  const hit = hud.click(e.clientX, e.clientY);
+  if (e.pointerType === 'touch' && !e.isPrimary) return;             // the second finger of two
+  const hit = e.pointerType === 'touch' ? hud.tap(e.clientX, e.clientY) : hud.click(e.clientX, e.clientY);
   if (!hit) { drag = { x: e.clientX, y: e.clientY, px: pan.x, pz: pan.z, moved: false }; return; }
   if (hit === 'nothing') return;                                   // the parchment itself: not the town behind it
   sfx('click');
@@ -811,6 +843,8 @@ window.addEventListener('pointerdown', async (e) => {
   else if (what === 'awayok') desk.awaySeen();
   else if (what === 'notify') desk.setting('notify', a === 'yes');
   else if (what === 'mute') { setMuted(!isMuted()); desk.setting('muted', isMuted()); }
+  else if (what === 'look') lookTo(Number(a));
+  else if (what === 'page') { if (chosen) chosen.page = Number(a); }
   else if (what === 'outside') go('outside');
   else if (what === 'menu') desk.title();
 });
@@ -824,14 +858,17 @@ window.addEventListener('pointerup', (e) => {
   }
   drag = null;
 });
+window.addEventListener('pointercancel', () => { drag = null; });
 window.addEventListener('keydown', (e) => { if (e.key === 'm' || e.key === 'M') setMuted(!isMuted()); if (e.key === 'Escape') chosen = null; });
 
 function resize() {
   const w = window.innerWidth, h = window.innerHeight;
-  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); lens.setSize(); hud.resize(w, h);
+  renderer.setSize(w, h, false); camera.aspect = w / h; if (upright()) camera.setViewOffset(w, h, 0, -h * LOWER, w, h); else camera.clearViewOffset(); camera.updateProjectionMatrix(); lens.setSize(); hud.resize(w, h);
 }
 window.addEventListener('resize', resize);
 resize();
+if (params.get('area') === '2') pan.z = areaCentre(2);
+if (params.has('at')) { const [ax, az] = params.get('at').split(',').map(Number); pan.set(ax - town.centre.x, 0, az - town.centre.z); }       // testing aid: look at this spot
 if (params.has('choose')) chosen = sitesNow().find((s) => s.id === params.get('choose')) || null;       // testing aids
 if (params.has('shop')) chosen = shopAt(params.get('shop'), Number(params.get('for')));
 if (params.has('with') && chosen && chosen.dungeon) chosen.with = params.get('with').split(',').filter(Boolean).map(Number);
@@ -847,24 +884,26 @@ if (params.has('where')) chosen = { id: 'where', name: 'Where to?', heroId: Numb
 // Closing it never stops the run.
 const frames = new Map(), minis = new Map(); let topZ = 10, miniTop = 34;
 const runTitle = (rec) => { const n = (rec.mates || []).length; return `${rec.hero.name}${n === 1 ? ` and ${rec.mates[0].name}` : n ? ` and ${n} others` : ''} in ${DUNGEONS[rec.levelId].name}`; };
-const dockSize = () => { const w = Math.max(250, Math.min(430, Math.round(window.innerWidth * 0.29))); return [w, Math.round(w * 0.6) + 24]; };
+const headRoom = () => Math.max(44, hud.zoom * 20 + 4);          // clear of the Menu and sound buttons, which grow with the lettering
+const barHeight = () => (touch.on ? 44 : 24);
+const dockSize = () => { const w = Math.max(250, Math.min(430, Math.round(window.innerWidth * 0.29))); return [w, Math.round(w * 0.6) + barHeight()]; };
 function layout() {                                        // docked frames go down the right-hand side; minimised boxes follow under them
-  const [dw0, dh0] = dockSize(), docked = [...frames.values()].filter((b) => b.mode === 'dock').length, room = window.innerHeight - 50;
+  const [dw0, dh0] = dockSize(), docked = [...frames.values()].filter((b) => b.mode === 'dock').length, head = headRoom(), room = window.innerHeight - head - 6;
   // as many as five: they shrink to fit, and go two abreast only when they would get too small to watch
   let cols = 1, rows = Math.max(1, docked), dh = Math.min(dh0, Math.floor(room / rows) - 6);
   if (dh < 125 && docked > 3) { cols = 2; rows = Math.ceil(docked / 2); dh = Math.min(dh0, Math.floor(room / rows) - 6); }
-  const dw = Math.min(dw0, Math.round((dh - 24) / 0.6)), keep = (v, lo, hi) => Math.max(lo, Math.min(hi, v)); let n = 0;
+  const dw = Math.min(dw0, Math.round((dh - barHeight()) / 0.6)), keep = (v, lo, hi) => Math.max(lo, Math.min(hi, v)); let n = 0;
   for (const box of frames.values()) {
     box.classList.toggle('min', box.mode === 'min'); box.classList.toggle('max', box.mode === 'max');
     if (box.mode === 'min') continue;
     const f = box.float; f.left = keep(f.left, 60 - f.width, window.innerWidth - 60); f.top = keep(f.top, 0, Math.max(0, window.innerHeight - 30));      // never lost off the edge when the game's own window shrinks
-    if (box.mode === 'dock') { Object.assign(box.style, { left: window.innerWidth - (cols - n % cols) * (dw + 6) + 'px', top: 44 + Math.floor(n / cols) * (dh + 6) + 'px', width: dw + 'px', height: dh + 'px' }); n++; }
+    if (box.mode === 'dock') { Object.assign(box.style, { left: window.innerWidth - (cols - n % cols) * (dw + 6) + 'px', top: head + Math.floor(n / cols) * (dh + 6) + 'px', width: dw + 'px', height: dh + 'px' }); n++; }
     else if (box.mode === 'max') Object.assign(box.style, { left: '0px', top: '0px', width: window.innerWidth + 'px', height: window.innerHeight + 'px' });
     else Object.assign(box.style, { left: box.float.left + 'px', top: box.float.top + 'px', width: box.float.width + 'px', height: box.float.height + 'px' });
     box.side.textContent = box.mode === 'dock' ? '<' : '>'; box.side.title = box.mode === 'dock' ? 'Float again' : 'Small, at the side';
     box.big.textContent = box.mode === 'max' ? '-' : '+'; box.big.title = box.mode === 'max' ? 'Back to a window' : 'Fill the window';
   }
-  miniTop = docked ? 44 + rows * (dh + 6) : 44;
+  miniTop = docked ? head + rows * (dh + 6) : head;
   tabs();
 }
 // the tabs for minimised runs: press one and its window is back as it was
@@ -886,8 +925,9 @@ function openFrame(runId, mode = 'float') {
   const make = (tag, cls, text, title) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; if (title) e.title = title; return e; };
   const box = make('div', 'runframe'), bar = make('div', 'bar'), name = make('span'), tools = make('span', 'tools'), frame = make('iframe');
   const small = make('button', '', '_', 'Minimise: just the facts'), side = make('button'), big = make('button'), shut = make('button', 'shut', 'x', 'Close (the run carries on)');
-  const bw = Math.max(320, Math.min(720, Math.round(W * 0.5))), bh = Math.max(230, Math.min(470, Math.round(H * 0.56)));
-  Object.assign(box, { mode, side, big, who: rec ? rec.hero.name : 'Your adventurer', float: { width: bw, height: bh, left: Math.max(4, Math.min(W - bw - 6, Math.round(W * 0.4) + n * 26)), top: Math.max(4, Math.min(H - bh - 6, 40 + n * 26)) } });
+  const share = touch.on ? 0.66 : 0.5, bw = Math.max(320, Math.min(touch.on ? 940 : 720, Math.round(W * share))), bh = Math.max(230, Math.min(touch.on ? 740 : 470, Math.round(H * (touch.on ? 0.68 : 0.56))));       // bigger on a tablet, so that its buttons are
+  Object.assign(box, { mode, side, big, who: rec ? rec.hero.name : 'Your adventurer', float: { width: bw, height: bh, left: Math.max(4, Math.min(W - bw - 6, Math.round(W * 0.4) + n * 26)), top: Math.max(4, Math.min(H - bh - 6, headRoom() + n * 26)) } });
+  if (touch.on && upright()) box.float = { width: W - 24, height: Math.min(bh, Math.round(H * 0.5)), left: 12, top: Math.max(4, H - Math.min(bh, Math.round(H * 0.5)) - 58 - n * 26) };       // a tablet held upright: across the foot of the page
   name.textContent = rec ? runTitle(rec) : 'A dungeon run';
   frame.src = new URL(`./dungeon.html?run=${runId}` + (params.get('slot') ? `&slot=${params.get('slot')}` : ''), location.href).href;
   tools.append(small, side, big, shut); bar.append(name, tools); box.append(bar, frame); document.body.append(box); frames.set(runId, box);
@@ -953,12 +993,13 @@ function frame(now) {
   const dt = Math.min(open ? 0.2 : 0.05, (now - last) / 1000); last = now; t += dt;
   moveActors(dt);
   smoke -= dt;
+  if (smoke <= 0 && area === 2) { const k = town.hills.chimney; sparks.burst(k.x, k.y, k.z, [0.6, 0.42, 0.34], { count: 1, speed: 0.25, up: 1.0, gravity: -0.35, life: 3.2, spread: 0.2, size: 3 }); }
   if (smoke <= 0) { smoke = 0.22; sparks.burst(town.chimney.x, town.chimney.y, town.chimney.z, [0.42, 0.4, 0.5], { count: 1, speed: 0.25, up: 1.0, gravity: -0.35, life: 3.2, spread: 0.2, size: 3 }); }
   sparks.update(dt);
   placeCamera(t);
   town.update(t, dt, renderer.domElement.height, FOV); inside.update(t, dt);
   fade = Math.max(0, fade - dt * 2.5);
-  lens.render(scene, camera, place === 'inside' ? 0.5 : 0.52, place === 'inside' ? 0.24 : 0.15);
+  lens.render(scene, camera, (place === 'inside' ? 0.5 : 0.52) - (upright() ? LOWER : 0), place === 'inside' ? 0.24 : 0.15);
   town.setGold(state.gold);
   hud.drawTown(dt, { state, now: Date.now(), chosen, hover, muted: isMuted(), pot: state.gold });
   window.__frames = (window.__frames || 0) + 1;

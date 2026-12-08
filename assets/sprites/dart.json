@@ -1,0 +1,16 @@
+{
+  "frameW": 13,
+  "frameH": 5,
+  "count": 1,
+  "pxPerUnit": 16,
+  "anchorX": 6,
+  "baseline": 2,
+  "anims": {
+    "fly": {
+      "frames": [
+        0
+      ],
+      "fps": 1
+    }
+  }
+}

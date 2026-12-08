@@ -8,6 +8,7 @@ import { rng } from './sim/rng.js';
 import { bevelBoxTris, takesBakedLight } from './world.js';
 import { PixelSprite } from './sprite.js';
 import { BUILDINGS, PLOTS } from './game/buildings.js';
+import { buildHills } from './hills.js';
 
 export const YAW = Math.PI / 4;              // the camera looks along the diagonal of the island
 const TEX_UNITS = 4, px = (n) => n / PX;
@@ -50,7 +51,7 @@ export class Bricks {
   }
   // o.plain: a simple box with square edges, a quarter of the work, for blocks nobody sees closely
   add(mat, cx, cy, cz, w, h, d, o = {}) {
-    const tint = o.tint || [1, 1, 1], uo = Math.floor(this.rand() * 64) / 64, vo = Math.floor(this.rand() * 64) / 64;
+    const tint = o.tint || [1, 1, 1], [uo, vo] = o.uv || [Math.floor(this.rand() * 64) / 64, Math.floor(this.rand() * 64) / 64];
     for (const tri of o.plain ? plainBoxTris(w - 0.035, h - 0.035, d - 0.035) : bevelBoxTris(w - (o.gap ?? 0.035), h - (o.gap ?? 0.035), d - (o.gap ?? 0.035), o.bevel ?? 0.07)) {
       const n = tri.n, ax = Math.abs(n[0]), ay = Math.abs(n[1]), az = Math.abs(n[2]), name = n[1] > 0.9 && o.top ? o.top : mat;
       if (!this.buckets.has(name)) this.buckets.set(name, []);
@@ -412,8 +413,9 @@ export function buildTown() {
     S.build(staked, glow); H.build(built, glow); built.visible = false; group.add(staked, built);
     return { building: p.building, staked, built };
   });
+  let hillLand = null; const lightHere = (...a) => B.lightAt(...a);
   // sprites take the same stored light, softened as the lantern's is in the dungeons
-  const spriteLight = (x, y, z, out) => { B.lightAt(x, y, z, 0, 0, 1, out, true); const k = 0.7 / (1 + 0.3 * Math.max(out[0], out[1], out[2])); out[0] *= k; out[1] *= k; out[2] *= k; return out; };
+  const spriteLight = (x, y, z, out) => { (hillLand && z > hillLand.edge ? hillLand.lightAt : lightHere)(x, y, z, 0, 0, 1, out, true); const k = 0.7 / (1 + 0.3 * Math.max(out[0], out[1], out[2])); out[0] *= k; out[1] *= k; out[2] *= k; return out; };
   for (const s of fittings) s.setLight(spriteLight(s.group.position.x, s.group.position.y + 0.6, s.group.position.z, [0, 0, 0]));
 
   // the heap of gold in the pot: it grows with what is in it
@@ -441,6 +443,12 @@ export function buildTown() {
   });
   const points = new THREE.Points(flyGeo, flies); points.frustumCulled = false; group.add(points);
 
+  // ── area two, over the bridge at the end of the road ──
+  hillLand = buildHills({ Bricks, through, road: roadOut, group, halo, flies }); strolls.bridge = hillLand.stroll;
+  // The sun's shadows reach over one island at a time: whichever is being looked at.
+  let shadowed = 1; const sunAt = sun.position.clone(), aimAt = sun.target.position.clone();
+  const lookAt = (z) => { const area = z > hillLand.edge ? 2 : 1; if (area !== shadowed) { shadowed = area; const off = area === 2 ? hillLand.centre.z - 2 - D / 2 : 0; sun.position.set(sunAt.x, sunAt.y, sunAt.z + off); sun.target.position.set(aimAt.x, 0, aimAt.z + off); sun.shadow.needsUpdate = true; } return area; };
+
   return {
     group, size: { w: W, d: D }, view: 56, centre: new THREE.Vector3(W / 2 + 1.5, 0, D / 2 + 2), home: new THREE.Vector3(hub[0], 0, hub[1] - 1), chimney: new THREE.Vector3(tx + 4.6, 5.7, tz + 1.5),
     // things the player can point at
@@ -449,13 +457,15 @@ export function buildTown() {
       { id: 'cave', name: 'Glowcap Hollow', at: new THREE.Vector3(hx + 1.4, 1.4, hz + 0.5), reach: 2.2, level: 1, dungeon: 1 },
       { id: 'boarded', name: 'Boarded-up mine', at: new THREE.Vector3(mx + 0.5, 1.0, mz + 1.2), reach: 1.8 },
       { id: 'pot', name: 'Gold pot', at: new THREE.Vector3(pot.x, 0.9, pot.z), reach: 0.9 },
-      { id: 'road', name: 'The road out', at: new THREE.Vector3(roadOut[roadOut.length - 1][0], 0.6, D - 1.6), reach: 1.7 },
+      { id: 'road', name: 'The road out', area: 1, at: new THREE.Vector3(roadOut[roadOut.length - 1][0], 0.6, D - 1.6), reach: 1.7 },
       ...field.map((f) => ({ id: 'cave' + f.dungeon, name: f.name, at: new THREE.Vector3(f.x + 0.5, 1.4, f.z + 2.2), reach: 2.0, level: 1, dungeon: f.dungeon })),
       ...plots.map((p) => ({ id: p.id, name: p.name, at: new THREE.Vector3(p.x + 1.5, 0.5, p.z + 1.5), reach: 1.9, plot: true, building: p.building })),
+      ...hillLand.sites,
     ],
     // where adventurers stand about, the way to each dungeon's mouth by dungeon number, and the way in from the road
     spots: [[fire.x - 1.1, fire.z - 0.9], [fire.x + 1.2, fire.z - 1.0], [fire.x - 0.9, fire.z + 1.2], [fire.x + 1.4, fire.z + 0.8], [hub[0] + 0.3, hub[1] - 1.2]],
-    wayToCave: ways[1], ways, roadIn: roadOut.slice().reverse(), spriteLight, strolls, hub, door: [tx + 2.5, tz + T.d + 0.6],
+    hills: hillLand, lookAt,
+    wayToCave: ways[1], ways: { ...ways, ...hillLand.ways }, roadIn: roadOut.slice().reverse(), spriteLight, strolls, hub, door: [tx + 2.5, tz + T.d + 0.6],
     pot: new THREE.Vector3(pot.x, 1.0, pot.z), setGold(n) { const high = 0.04 + 0.5 * Math.min(1, n / 800); heap.scale.y = high; heap.position.y = 0.8 + high / 2; },
     // where someone stands when they are at a building, and which buildings are standing
     places: Object.fromEntries(plots.map((p) => [p.building, [p.x + 1.5 + (p.building === 'park' || p.building === 'green' ? 0 : 0), p.building === 'park' || p.building === 'green' ? p.z + 1.9 : p.z + 3.5]])),

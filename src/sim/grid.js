@@ -2,10 +2,11 @@
 // No drawing here: this is shared by the simulation and by whatever shows it.
 //
 // Cells:  '#' rock   '.' air   '=' half-height step   'H' ladder   '%' cracked wall (rock until broken)
+//         '-' a thin platform: open air with a ledge along the top of the cell to stand on
 
 export class Grid {
   constructor(w, h, fill = '#') { this.w = w; this.h = h; this.cells = new Array(w * h).fill(fill); }
-  clone() { const g = new Grid(this.w, this.h); g.cells = this.cells.slice(); return g; }
+  clone() { const g = new Grid(this.w, this.h); g.cells = this.cells.slice(); if (this.jumps) g.jumps = true; return g; }
   get(x, y) {
     if (y >= this.h) return '.';                              // open sky above the dungeon
     if (x < 0 || x >= this.w || y < 0) return '#';
@@ -16,12 +17,14 @@ export class Grid {
   solid(x, y) { const c = this.get(x, y); return c === '#' || c === '%'; }
   step(x, y) { return this.get(x, y) === '='; }
   ladder(x, y) { return this.get(x, y) === 'H'; }
+  platform(x, y) { return this.get(x, y) === '-'; }
   air(x, y) { return !this.solid(x, y); }
   // Height someone stands at in this cell, or null if there is no footing.
   standHeight(x, y) {
     if (y >= this.h) return null;
     if (this.step(x, y)) return y + 0.5;
-    if (this.air(x, y) && this.solid(x, y - 1)) return y;
+    if (this.platform(x, y)) return null;                     // no room to stand inside a platform
+    if (this.air(x, y) && (this.solid(x, y - 1) || this.platform(x, y - 1))) return y;
     return null;
   }
   // Is the straight line between two points free of rock? Used for light and sight.
@@ -45,6 +48,8 @@ export class Grid {
 // Ways of getting from one standing place to the next.
 //   walk: level ground or a half step     hop: a full block up or down
 //   drop: step off an edge and fall       climb: up or down a ladder
+//   jump: leap over a gap of one to three blocks, landing up to one block higher or two lower.
+//         Only on floors laid out for it (grid.jumps), so the older floors are walked as they always were.
 const MAX_SAFE_FALL = 5;     // adventurers will not step off anything higher than this
 
 export class Nav {
@@ -72,8 +77,25 @@ export class Nav {
         }
       }
       if (hit) out.push(hit);
+      if (g.jumps && n.floor && !(hit && (hit.kind === 'walk' || hit.kind === 'hop'))) { const j = this.jumpFrom(n, dir); if (j) out.push(j); }
     }
     return out;
+  }
+  // The nearest footing across a gap, if it can be leapt.
+  jumpFrom(n, dir) {
+    const g = this.grid;
+    for (let d = 1; d <= 4; d++) {
+      const x = n.x + dir * d;
+      if (d > 1) for (const yy of [n.y + 1, n.y, n.y - 1, n.y - 2]) {
+        const m = this.node(x, yy);
+        if (!m || !m.floor || m.h % 1 !== 0 || (yy > n.y && d > 3)) continue;
+        if (yy > n.y && !g.air(n.x, n.y + 2)) continue;
+        if (!g.air(x, yy + 1)) continue;
+        return { to: m, kind: 'jump', cost: 2 + d * 0.7, dist: d };
+      }
+      for (let yy = n.y; yy <= n.y + 2; yy++) if (!g.air(x, yy) || g.platform(x, yy)) return null;      // something in the way
+    }
+    return null;
   }
   // Shortest way from one standing place to another, as a list of moves. null if there is none.
   path(from, to) {
@@ -91,7 +113,7 @@ export class Nav {
     }
     if (!prev.has(to.key)) return null;
     const steps = [];
-    for (let k = to.key; prev.has(k); k = prev.get(k).from.key) { const p = prev.get(k); steps.unshift({ node: p.edge.to, kind: p.edge.kind, fall: p.edge.fall || 0, from: p.from }); }
+    for (let k = to.key; prev.has(k); k = prev.get(k).from.key) { const p = prev.get(k); steps.unshift({ node: p.edge.to, kind: p.edge.kind, fall: p.edge.fall || 0, from: p.from, ...(p.edge.dist ? { dist: p.edge.dist } : {}) }); }
     return steps;
   }
   // The stretch of floor a creature can shuffle along without climbing or falling: [left, right] in block units.

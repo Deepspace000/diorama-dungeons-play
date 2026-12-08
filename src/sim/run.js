@@ -60,7 +60,32 @@ export const MOBS = {
   bossBat:    { hp: 26, atk: 3, r: 0.75, xp: 8,  gold: 25, weak: 'stab', atkCd: 1.5, rank: 'boss', mind: 'bat', flies: true, brood: 'bat' },
   bossSpider: { hp: 24, atk: 3, r: 0.8,  xp: 9,  gold: 30, weak: 'bash', atkCd: 1.7, rank: 'boss', mind: 'spider', flies: true, brood: 'spider' },
   bossSpore:  { hp: 46, atk: 3, r: 0.9,  xp: 10, gold: 35, weak: 'slash', resist: 'bash', speed: 0.6, atkCd: 1.7, rank: 'boss', mind: 'sporeling', brood: 'sporeling' },
+  // the Painted Hills
+  wasp:       { hp: 5,  atk: 2, r: 0.32, xp: 2,  gold: 4,  weak: 'slash', atkCd: 1.3, mind: 'wasp', flies: true },
+  frog:       { hp: 8,  atk: 2.4, r: 0.42, xp: 3, gold: 4, weak: 'stab', resist: 'bash', atkCd: 1.4, mind: 'frog' },
+  crab:       { hp: 8,  atk: 2.5, r: 0.45, xp: 3, gold: 5, weak: 'bash', resist: 'slash', speed: 1.2, atkCd: 1.4, mind: 'crab' },
+  mimic:      { hp: 10, atk: 3, r: 0.45, xp: 4,  gold: 14, weak: 'bash', speed: 1.5, period: 0.7, atkCd: 1.4, mind: 'mimic' },
+  salamander: { hp: 8,  atk: 2.4, r: 0.45, xp: 4, gold: 6, weak: 'stab', speed: 0.9, atkCd: 1.6, mind: 'salamander' },
+  wisp:       { hp: 7,  atk: 2.2, r: 0.35, xp: 4, gold: 6, weak: 'slash', resist: 'bash', atkCd: 1.5, mind: 'wisp', flies: true },
+  golem:      { hp: 14, atk: 3.2, r: 0.5, xp: 5, gold: 8,  weak: 'bash', resist: 'stab', speed: 0.7, atkCd: 2.6, mind: 'golem' },
+  bossWasp:   { hp: 34, atk: 2.8, r: 0.8, xp: 14, gold: 40, weak: 'slash', atkCd: 1.3, rank: 'boss', mind: 'wasp', flies: true, brood: 'wasp' },
+  bossFrog:   { hp: 44, atk: 3.2, r: 1.1, xp: 16, gold: 45, weak: 'stab', resist: 'bash', atkCd: 1.5, rank: 'boss', mind: 'frog', brood: 'frog' },
+  bossCrab:   { hp: 40, atk: 3.2, r: 1.1, xp: 18, gold: 50, weak: 'bash', resist: 'slash', speed: 1.0, atkCd: 1.4, rank: 'boss', mind: 'crab', brood: 'crab' },
+  bossSalamander: { hp: 44, atk: 3, r: 1.1, xp: 20, gold: 55, weak: 'stab', speed: 0.7, atkCd: 1.6, rank: 'boss', mind: 'salamander', brood: 'salamander' },
+  bossWisp:   { hp: 42, atk: 3, r: 0.8, xp: 22, gold: 60, weak: 'slash', resist: 'bash', atkCd: 1.4, rank: 'boss', mind: 'wisp', flies: true, brood: 'wisp' },
+  bossGolem:  { hp: 60, atk: 3.6, r: 1.2, xp: 28, gold: 80, weak: 'bash', resist: 'stab', speed: 0.6, atkCd: 2.4, rank: 'boss', mind: 'golem' },
 };
+
+// Traps. live: the seconds out of each round (every) that a trap on a timer is dangerous.
+// Pits have spikes, water or embers at the bottom for whoever misses a jump.
+export const TRAPS = {
+  spikes: { every: 2.7, live: 1.0, atk: 3 }, flame: { every: 3.0, live: 1.2, atk: 3 }, blade: { every: 2.8, live: 0.9, atk: 4 },
+  rock: { atk: 4 }, dart: { atk: 2.6 },
+};
+const PIT = { spikes: 3, embers: 2.5, water: 0 };
+
+// The hidden rooms on a floor. The older floors have one at most.
+export const secretsOf = (f) => f.secrets || (f.secret ? [f.secret] : []);
 
 export class DungeonRun {
   constructor(level, heroSave, seed = 1, opts = {}) {
@@ -83,6 +108,7 @@ export class DungeonRun {
       slots: heroSave.slots || PACKS[0].slots, auto: heroSave.auto !== false, knows: { ...(heroSave.knows || {}) }, look: heroSave.look || 1, voice: this.voice.voice, voiceKnown: heroSave.voiceKnown !== false, style: heroSave.style || 'steady', kin: heroSave.kin || null, speed: (traits.includes('Hasty') ? 1.08 : 1) * (this.style.walk || 1) * gear.walk,
       state: 'climb', node: null, vy: 0, falling: false, cd: 0.4, hurt: 0, web: 0, act: null, attack: null, dodge: null, guard: 0, stepT: 0,
     };
+    if (level.goldStack) this.hero.goldStack = level.goldStack;
     if (heroSave.health !== undefined && heroSave.health < 1) this.hero.hp = Math.max(1, Math.round(s.hpMax * heroSave.health));      // they set out as hurt as they were
     this.drunkFor = heroSave.drunk || 0;    // seconds of the run they will still be feeling their last drink
     if (heroSave.limber) { this.hero.atk = Math.round(this.hero.atk * 1.05 * 10) / 10; this.hero.speed *= 1.06; }      // fresh from exercise
@@ -99,7 +125,7 @@ export class DungeonRun {
     this.stats = { taken: 0, kills: 0, spawned: 0, weakHits: 0, crits: 0, dodges: 0, cleanFights: 0, deeds: 0, deedsOffered: 0, goldPossible: 0, xp: 0, levels: 0, secrets: 0, potions: 0, swaps: 0 };
     for (const f of level.floors) {                        // what the whole dungeon holds, for the treasure grade
       for (const st of f.stops) { if (st.gold) this.stats.goldPossible += st.gold * (st.type === 'treasure' && this.repeat ? 0.5 : 1); if (st.type === 'cocoon') this.stats.deedsOffered++; }
-      if (f.secret) this.stats.goldPossible += f.secret.gold + f.secret.gems * 15;
+      for (const s of secretsOf(f)) this.stats.goldPossible += s.gold + s.gems * 15;
     }
     this.flags = { arrived: false, stairs: false, bossHalf: false, full: false };
     this.fight = null; this.replan = false; this.nextIdle = 9; this.nextMuse = 18 + this.rand() * 14;
@@ -151,7 +177,7 @@ export class DungeonRun {
   packUsed() { return slotsUsed(this.hero); }
   // Put something found into the pack. Returns how much of it fitted; the rest stays where it lay.
   stow(what, n, item) {
-    const h = this.hero, size = what === 'gold' ? STACK.gold : what === 'gems' ? STACK.gems : STACK.material;
+    const h = this.hero, size = what === 'gold' ? h.goldStack || STACK.gold : what === 'gems' ? STACK.gems : STACK.material;
     const have = what === 'gold' ? h.gold : what === 'gems' ? h.gems : (h.materials[item] || 0);
     let room = (size - have % size) % size + Math.max(0, h.slots - this.packUsed()) * size;
     // coins and gems come first: mushrooms and shards are tipped out to make room for them
@@ -176,21 +202,23 @@ export class DungeonRun {
     const h = this.hero, f = this.level.floors[index];
     this.floorIndex = index; this.floor = f;
     this.grid = f.grid.clone(); this.nav = new Nav(this.grid);
-    this.mobs = []; this.clouds = [];
+    this.mobs = []; this.clouds = []; this.bolts = [];
+    this.traps = (f.traps || []).map((t, i) => ({ ...t, i, phase: this.rand() * 3, seen: false, rolled: false, spent: false, cool: 0, fall: null, waited: 0 }));
     this.emit('floor', { index, count: this.level.floors.length });
     for (const m of f.mobs) this.spawn(m.kind, m.x, m.y, m);
-    this.secret = { state: f.secret ? 'hidden' : 'none', rolled: false };       // hidden → wanted → open → looted
+    this.secrets = secretsOf(f).map((at) => ({ at, state: 'hidden', rolled: false }));       // each: hidden → wanted → open → looted
+    this.secret = this.secrets[0] || { at: null, state: 'none', rolled: false };             // the one being dealt with, or the first
     this.stopAt = 0; this.done = {};
     this.route = null; this.seg = 0; this.arriveDo = null; this.fight = null;
     h.node = null; h.x = f.start.x + 0.5; h.y = this.grid.h + 2.4; h.px = h.x; h.py = h.y;
-    h.falling = false; h.vy = 0; h.act = null; h.attack = null; h.dodge = null; h.web = 0; h.state = 'climb';
+    h.falling = false; h.vy = 0; h.act = null; h.attack = null; h.dodge = null; h.leap = null; h.web = 0; h.state = 'climb';
     this.trail = []; this.trailN = 0; this.foe = null;
     for (const c of this.mates) { c.i = 0; c.x = c.px = h.x; c.y = c.py = h.y; if (!c.out) c.state = 'climb'; }
     if (index > 0) {
       const part = this.party().some((p) => p.traits.includes('Medic')) ? 0.3 : 0.15, heal = Math.min(h.hpMax - h.hp, Math.round(h.hpMax * part));      // a breather on the ladder
       if (heal > 0) { h.hp += heal; this.emit('heal', { x: h.x, y: this.grid.h - 2, amount: heal }); }
       for (const c of this.mates) if (!c.out) c.hp = Math.min(c.hpMax, c.hp + Math.round(c.hpMax * part));
-      this.say('deeper');
+      if (!this.level.area || !this.say('place', this.level.theme)) this.say('deeper');
     }
   }
 
@@ -198,7 +226,7 @@ export class DungeonRun {
     const d = MOBS[kind], ground = d.flies ? null : this.nav.nearestFloor(x, y), span = ground ? this.nav.span(ground) : null;
     const m = {
       id: this.nextId++, kind, mind: d.mind, name: extra.name || kind, rank: d.rank || 'normal', x, y, px: x, py: y, homeX: x, homeY: y, ground: ground ? ground.h : y,
-      hp: Math.round(d.hp * this.tough), hpMax: Math.round(d.hp * this.tough), atk: d.atk * this.tough, r: d.r, face: -1, awake: !!extra.awake, state: extra.state || { bat: 'sleep', spider: 'lurk', boss: 'sleep' }[d.mind] || 'idle',
+      hp: Math.round(d.hp * this.tough), hpMax: Math.round(d.hp * this.tough), atk: d.atk * this.tough, r: d.r, face: -1, awake: !!extra.awake, state: extra.state || { bat: 'sleep', spider: 'lurk', boss: 'sleep', mimic: 'box' }[d.mind] || 'idle',
       t: 0, cd: extra.awake ? 0.5 : 0, cd2: 0, flash: 0, vx: extra.vx || 0, cycle: this.rand(), hop: 0, timer: 0, side: 1, dead: false, safe: extra.awake ? 0.25 : 0,
       span: span ? [span[0] - 0.5 + d.r * 0.7, span[1] + 0.5 - d.r * 0.7] : null, dropTo: extra.dropTo,
     };
@@ -215,9 +243,10 @@ export class DungeonRun {
     if (kind === 'potion') { if (!this.drink()) return false; this.nudgesUsed++; return true; }
     if (kind === 'auto') { this.hero.auto = !this.hero.auto; this.armedFor = null; this.emit('auto', { on: this.hero.auto }); return true; }
     if (kind.startsWith('equip:')) { const w = kind.slice(6), h = this.hero; if (w === h.wield || !h.weapons.includes(w)) return false; this.equip(w, 'told'); this.nudgesUsed++; return true; }
-    if (kind === 'secret') {
-      if (this.secret.state !== 'hidden') return false;
-      const S = this.floor.secret, h = this.hero;
+    if (kind === 'secret' || kind.startsWith('secret:')) {      // 'secret:1' is the second hidden room of the floor
+      const s = this.secrets[Number(kind.slice(7)) || 0];
+      if (!s || s.state !== 'hidden' || this.secrets.some((q) => q.state === 'wanted' || q.state === 'open')) return false;
+      const S = s.at, h = this.hero; this.secret = s;
       if (!h.node || !this.nav.path(h.node, this.nav.node(S.standAt[0], S.standAt[1]))) { this.say('noReach'); return false; }
       this.secret.state = 'wanted'; this.nudgesUsed++; this.replan = true; this.say('secretNudge');
       return true;
@@ -249,6 +278,8 @@ export class DungeonRun {
     for (const m of this.mobs) if (!m.dead) this.tickMob(m, dt);
     this.mobs = this.mobs.filter((m) => !m.dead);
     this.tickClouds(dt);
+    if (this.traps.length) this.tickTraps(dt);
+    if (this.bolts.length) this.tickBolts(dt);
   }
 
   // ── the adventurer ──
@@ -264,6 +295,7 @@ export class DungeonRun {
       return;
     }
     if (h.falling) { this.follow(dt); return; }
+    if (h.leap) { this.tickLeap(dt); return; }
     if (h.attack) {
       const a = h.attack; a.t += dt; h.state = 'attack';
       if (!a.hit && a.t >= 0.13) { a.hit = true; this.strike(a.target); }
@@ -318,7 +350,7 @@ export class DungeonRun {
     if (this.style.muse && this.t > this.nextMuse && h.state === 'walk' && h.node && h.node.floor && !h.node.ladder && !this.fight) {      // a dreamer stops to look at something
       this.nextMuse = this.t + 22 + this.rand() * 16; this.say('muse'); this.doAct('muse', 2.4, () => {}); return;
     }
-    if (this.t > this.nextIdle && h.state === 'walk') { this.nextIdle = this.t + 14 + this.rand() * 10; this.say('idle'); }      // how often this really comes out depends on their voice
+    if (this.t > this.nextIdle && h.state === 'walk') { this.nextIdle = this.t + 14 + this.rand() * 10; this.say(this.level.area && this.rand() < 0.6 ? 'idleHills' : 'idle'); }      // how often this really comes out depends on their voice
   }
 
   nearestThreat() {
@@ -337,6 +369,7 @@ export class DungeonRun {
   }
   strike(m) {
     const h = this.hero;
+    if (m.mind === 'crab' && m.state === 'shut' && !m.dead && this.inReach(m, 1.3)) { this.emit('block', { id: m.id, x: m.x, y: m.y + m.r }); this.say('blocked'); return; }      // rings off the shell
     if (m.dead || m.safe > 0 || !this.inReach(m, 1.3)) { this.emit('miss', { x: h.x + h.face * 0.9, y: h.y + 0.9 }); return; }
     if (this.drunk() && this.rand() < DRUNK.miss) { this.emit('miss', { x: h.x + h.face * 0.9, y: h.y + 0.9, drunk: true }); this.say('drunkMiss'); return; }      // the drink swings wide
     const d = MOBS[m.kind], weak = d.weak === h.weapon, resist = d.resist === h.weapon, crit = this.rand() < (h.traits.includes('Lucky') ? 0.2 : 0.1) + h.gear.luck;
@@ -403,7 +436,7 @@ export class DungeonRun {
     this.emit('hurt', { x: h.x, y: h.y + 1.2, dmg, by: from ? from.kind : how, how });
     if (h.hp > 0 && h.hp / h.hpMax < 0.35 && h.auto) this.drink();          // a healing draught, drunk in the nick of time
     if (h.hp <= 0) { h.hp = 0; this.say('fall'); this.ending = { t: 0, kind: 'failed', dur: 2.6 }; return true; }
-    if (h.hp / h.hpMax < 0.35) this.say('lowHealth'); else if (how === 'slam' || how === 'charge') this.say('slammed'); else if (how === 'spores') this.say('spores'); else this.say('hurt');
+    if (h.hp / h.hpMax < 0.35) this.say('lowHealth'); else if (how === 'slam' || how === 'charge' || how === 'squash') this.say('slammed'); else if (how === 'spores') this.say('spores'); else this.say('hurt');
     return true;
   }
 
@@ -485,8 +518,9 @@ export class DungeonRun {
     if (!h.node) { this.route = [{ node: nav.node(f.start.x, f.start.y), kind: 'climb' }]; this.seg = 0; return; }
     const at = (xy) => nav.node(xy[0], xy[1]);
     let target = null, act = null;
-    if (this.secret.state === 'wanted') { target = at(f.secret.standAt); act = () => { h.face = Math.sign(f.secret.wall[0][0] + 0.5 - h.x) || -1; this.doAct('bash', 1.1, () => this.openSecret()); }; }
-    else if (this.secret.state === 'open') { target = at(f.secret.chestStandAt); act = () => { h.face = Math.sign(f.secret.chest.x - h.x) || -1; this.doAct('loot', 0.9, () => this.lootSecret()); }; }
+    const S = this.secret.at;
+    if (this.secret.state === 'wanted') { target = at(S.standAt); act = () => { h.face = Math.sign(S.wall[0][0] + 0.5 - h.x) || -1; this.doAct('bash', 1.1, () => this.openSecret()); }; }
+    else if (this.secret.state === 'open') { target = at(S.chestStandAt); act = () => { h.face = Math.sign(S.chest.x - h.x) || -1; this.doAct('loot', 0.9, () => this.lootSecret()); }; }
     else {
       const stop = f.stops[this.stopAt];
       if (!stop) return;
@@ -501,22 +535,26 @@ export class DungeonRun {
   doAct(anim, dur, done) { this.hero.act = { anim, t: 0, dur: dur * (anim === 'descend' || anim === 'bash' || anim === 'muse' ? 1 : this.style.work || 1), done }; this.emit('act', { anim }); }
 
   watchSecret() {
-    const h = this.hero, s = this.secret, S = this.floor.secret;
-    if (s.state !== 'hidden' || !h.node || s.rolled) return;
-    if (h.node.x === S.noticeAt[0] && h.node.y === S.noticeAt[1]) {
+    const h = this.hero;
+    if (!h.node || this.secret.state === 'wanted' || this.secret.state === 'open') return;
+    for (const s of this.secrets) {
+      const S = s.at;
+      if (s.state !== 'hidden' || s.rolled || h.node.x !== S.noticeAt[0] || h.node.y !== S.noticeAt[1]) continue;
       s.rolled = true;
-      if ((h.traits.includes('Curious') || h.gear.spots) && this.rand() < 0.5) { s.state = 'wanted'; this.replan = true; this.say('secretNotice'); }
+      const keen = h.traits.includes('Curious') || h.gear.spots;
+      if ((keen || this.level.area) && this.rand() < (keen ? 0.5 : 0.15)) { s.state = 'wanted'; this.secret = s; this.replan = true; this.say('secretNotice'); return; }      // in the Painted Hills anyone may have a stroke of luck
     }
   }
   openSecret() {
-    for (const [x, y] of this.floor.secret.wall) this.grid.set(x, y, '.');
+    const S = this.secret.at;
+    for (const [x, y] of S.wall) this.grid.set(x, y, '.');
     this.nav.build(); this.hero.node = this.nav.node(this.hero.node.x, this.hero.node.y);
-    this.secret.state = 'open'; this.emit('crumble', { cells: this.floor.secret.wall }); this.say('secretOpen');
+    this.secret.state = 'open'; this.emit('crumble', { cells: S.wall, which: this.secrets.indexOf(this.secret) }); this.say('secretOpen');
   }
   lootSecret() {
-    const S = this.floor.secret, h = this.hero;
+    const S = this.secret.at, h = this.hero;
     const gems = this.stow('gems', S.gems), gold = this.stow('gold', Math.round(S.gold * (this.style.finds || 1))); this.secret.state = 'looted'; this.stats.secrets++;
-    this.emit('chest', { which: 'secret', x: S.chest.x, y: S.chest.y, gold, gems }); this.say('secretLoot');
+    this.emit('chest', { which: 'secret', secret: this.secrets.indexOf(this.secret), x: S.chest.x, y: S.chest.y, gold, gems }); this.say('secretLoot');
   }
 
   // Reaching one of the floor's stops. Each kind does its own thing; most then move on to the next.
@@ -576,6 +614,8 @@ export class DungeonRun {
     }
     const ax = A.x + 0.5, dir = Math.sign(bx - ax) || h.face, mv = WALK * h.speed * slow * (this.drunk() ? DRUNK.slow : 1) * dt;
     h.face = dir;
+    if (this.traps.length && this.holdFor(dir)) return;
+    if (step.kind === 'jump') { this.leapTo(step); return; }
     if (step.kind === 'drop') {
       const edge = (ax + bx) / 2;
       if (!h.falling) {
@@ -606,7 +646,7 @@ export class DungeonRun {
     const h = this.hero, first = !h.node;
     h.node = node; this.seg++;
     if (first) return;
-    if (!this.flags.arrived && node.floor && !node.ladder) { this.flags.arrived = true; this.say('arrive'); }
+    if (!this.flags.arrived && node.floor && !node.ladder) { this.flags.arrived = true; if (this.level.area) this.say('place', this.level.theme); else this.say('arrive'); }
     if (!this.flags.stairs && node.h % 1 !== 0) { this.flags.stairs = true; this.say('stairs'); }
   }
 
@@ -638,7 +678,8 @@ export class DungeonRun {
     if (d.brood && !m.dead && m.awake && !m.brooded && m.hp <= m.hpMax / 2) {
       m.brooded = true;
       for (const s of [-1, 1]) {
-        if (d.brood === 'bat') this.spawn('bat', m.x + s * 1.4, m.y + 0.4, { awake: true, state: 'hover' });
+        if (d.brood === 'wasp' || d.brood === 'wisp') this.spawn(d.brood, m.x + s * 1.3, m.y + 0.3, { awake: true });
+        else if (d.brood === 'bat') this.spawn('bat', m.x + s * 1.4, m.y + 0.4, { awake: true, state: 'hover' });
         else if (d.brood === 'spider') this.spawn('spider', this.hero.x + s * 1.6, m.homeY, { awake: true, state: 'drop', dropTo: this.hero.y + 1.15 });
         else this.spawn(d.brood, clamp(m.x + s * 1.2, m.span[0] - 0.4, m.span[1] + 0.4), m.ground, { awake: true, vx: s * 2.4 });
       }
@@ -718,6 +759,203 @@ export class DungeonRun {
     if (adx > m.r + 0.5 && dy < 2.2) m.x = clamp(m.x + m.face * d.speed * dt, m.span[0], m.span[1]);
     if (m.cd <= 0 && adx < m.r + 1.6 && dy < 1.5) { m.cd = 5; m.state = 'puff'; m.timer = 0.45; this.emit('windup', { id: m.id }); }
     else if (adx <= m.r + 0.45 && dy < 1 && m.cd2 <= 0) { m.cd2 = d.atkCd; this.emit('lunge', { id: m.id }); this.hurtHero(m.atk, m, 'bump'); }
+  }
+  // ── the Painted Hills: jumping ──
+  leapTo(step) {
+    const h = this.hero, A = h.node, B = step.node;
+    h.x += Math.sign(A.x + 0.5 - h.x) * Math.min(Math.abs(A.x + 0.5 - h.x), 0.2);
+    let slip = 0.05 + (this.drunk() ? 0.18 : 0) + (h.web > 0 ? 0.1 : 0) + (step.dist - 2) * 0.015;
+    if (h.traits.includes('Nimble')) slip *= 0.3;
+    let under = null;
+    if (this.rand() < slip) {                             // short of the far side: down into whatever is below, if there is a way back out
+      const col = Math.floor(A.x + 0.5 + Math.sign(B.x - A.x) * (step.dist * 0.6));
+      for (let y = Math.min(A.y, B.y) - 2; y >= 0 && !under; y--) { const n = this.nav.node(col, y); if (n && n.floor) under = n; else if (this.grid.solid(col, y)) break; }
+      if (under && !this.nav.path(under, B)) under = null;
+    }
+    h.leap = { t: 0, dur: 0.26 + 0.125 * step.dist, from: h.x, fromY: h.y, to: B.x + 0.5, node: B, under, vy: 0 };
+    h.face = Math.sign(B.x - A.x) || h.face; h.state = 'fall'; this.stats.jumps = (this.stats.jumps || 0) + 1;
+    this.emit('jump', { x: h.x, y: h.y }); this.say(under ? 'jumpMiss' : 'jump');
+  }
+  tickLeap(dt) {
+    const h = this.hero, L = h.leap, f = Math.min(1, (L.t += dt) / L.dur); h.state = 'fall';
+    if (L.under && f > 0.5) {
+      const tx = L.under.x + 0.5; h.x += Math.sign(tx - h.x) * Math.min(Math.abs(tx - h.x), 2.4 * dt);
+      L.vy -= GRAVITY * dt; h.y += L.vy * dt;
+      if (h.y > L.under.h) return;
+      const deep = L.fromY - L.under.h, pit = this.traps.find((t) => PIT[t.kind] !== undefined && t.roof === undefined && L.under.x >= t.x0 && L.under.x <= t.x1 && Math.abs(t.y - L.under.h) < 0.6), kind = pit ? pit.kind : 'fall';
+      h.x = tx; h.y = L.under.h; h.leap = null; h.node = L.under; this.dropRoute();
+      this.emit(kind === 'water' ? 'splash' : 'land', { x: h.x, y: h.y, fall: deep });
+      const harm = pit ? PIT[kind] : 1; if (harm) this.hurtHero(harm * this.tough, null, kind === 'fall' ? 'fall' : kind); else this.say('splash');
+      return;
+    }
+    const high = 0.55 + 0.16 * Math.abs(L.to - L.from);
+    h.x = L.from + (L.to - L.from) * f; h.y = L.fromY + (L.node.h - L.fromY) * f + Math.sin(Math.PI * f) * high;
+    if (f >= 1) { h.leap = null; h.x = L.to; h.y = L.node.h; this.emit('land', { x: h.x, y: h.y, fall: 1 }); this.arrive(L.node); }
+  }
+
+  // ── the Painted Hills: traps ──
+  // Where a trap on a timer is in its round: 0 to 1 while dangerous, below 0 while safe (the seconds until it is not).
+  trapPhase(t, at = this.t) { const T = TRAPS[t.kind], q = (at + t.phase) % T.every; return q < T.live ? q / T.live : q - T.every; }
+  // Is there a trap just ahead that the adventurer has spotted and should wait for? True to stand still.
+  holdFor(dir) {
+    const h = this.hero;
+    for (const t of this.traps) {
+      if (t.roof === undefined || t.spent || Math.abs(t.y - h.y) > 1) continue;
+      const near = dir > 0 ? t.x0 - h.x : h.x - (t.x1 + 1);             // blocks to its nearer edge
+      if (near < 0.15 || near > 0.9) continue;
+      if (!t.rolled) {
+        t.rolled = true;
+        const p = h.traits.includes('Curious') || h.gear.spots ? 0.92 : h.style === 'reckless' ? 0.35 : h.style === 'thinker' || h.style === 'fussy' ? 0.85 : h.style === 'dreamy' ? 0.45 : 0.62;
+        t.seen = this.rand() < p * (this.drunk() ? 0.5 : 1);
+        if (t.seen) { this.emit('trapSeen', { trap: t.i, x: (t.x0 + t.x1 + 1) / 2, y: t.y }); this.say('trapSee', t.kind); }
+      }
+      if (!t.seen) continue;
+      if (t.kind === 'dart') { t.spent = true; t.dodged = true; this.stats.traps = (this.stats.traps || 0) + 1; this.say('trapDodge'); continue; }      // steps over the plate
+      if (t.kind === 'rock') { if (!t.fall) { t.fall = { y: t.roof - 0.4, vy: 0, wait: 0.5 }; this.emit('trapStir', { trap: t.i, x: t.x0 + 0.5, y: t.roof }); } h.state = 'idle'; return true; }       // sets it off from a safe distance
+      const cross = (t.x1 - t.x0 + 1.9) / (WALK * h.speed * (h.web > 0 ? 0.5 : 1) * (this.drunk() ? DRUNK.slow : 1)), q = this.trapPhase(t);
+      if ((q >= 0 || -q < cross) && t.waited < 5) { t.waited += TICK; h.state = 'idle'; return true; }
+      if (!t.dodged) { t.dodged = true; this.stats.traps = (this.stats.traps || 0) + 1; this.say('trapDodge'); }
+    }
+    return false;
+  }
+  tickTraps(dt) {
+    const h = this.hero, on = (x0, x1, t) => h.x > x0 && h.x < x1 && h.y - t.y < 0.7 && h.y - t.y > -0.5 && !h.leap;
+    for (const t of this.traps) {
+      if (t.roof === undefined) continue;                                // a pit: only those who fall in it feel it
+      t.cool = Math.max(0, t.cool - dt);
+      const T = TRAPS[t.kind];
+      if (t.kind === 'rock') {
+        if (t.fall) {
+          const F = t.fall; if (F.wait > 0) { F.wait -= dt; continue; }
+          F.vy -= GRAVITY * 0.8 * dt; F.y += F.vy * dt;
+          if (!F.hit && Math.abs(h.x - t.x0 - 0.5) < 0.62 && F.y < h.y + 1.8 && F.y > h.y - 0.4) { F.hit = true; this.hurtHero(T.atk * this.tough, null, 'rock'); this.sayTrap(t); }
+          if (F.y <= t.y + 0.3) { t.fall = null; t.spent = true; this.emit('smash', { trap: t.i, x: t.x0 + 0.5, y: t.y }); }
+        } else if (!t.spent && on(t.x0 - 0.2, t.x1 + 1.2, t)) { t.fall = { y: t.roof - 0.4, vy: 0, wait: 0.08 }; this.emit('trapStir', { trap: t.i, x: t.x0 + 0.5, y: t.roof }); }
+      } else if (t.kind === 'dart') {
+        if (!t.spent && on(t.x0 + 0.1, t.x1 + 0.9, t)) {
+          t.spent = true; const face = h.face, wall = this.wallFrom(h.x, t.y + 1, face);
+          this.emit('plate', { trap: t.i, x: t.x0 + 0.5, y: t.y }); for (let k = 0; k < 3; k++) this.after(0.15 + k * 0.28, () => this.shoot(wall - face * 0.3, t.y + 0.7 + (k % 2) * 0.3, -face * 9, 0, T.atk * this.tough, 'dart'));
+        }
+      } else {
+        const q = this.trapPhase(t);
+        if (q >= 0 && t.cool <= 0 && on(t.x0 - 0.1, t.x1 + 1.1, t)) { t.cool = T.live + 0.3; this.emit('trapHit', { trap: t.i, kind: t.kind, x: h.x, y: h.y }); this.hurtHero(T.atk * this.tough, null, t.kind); this.sayTrap(t); }
+      }
+    }
+  }
+  sayTrap(t) { if (!this.ending) this.say('trapHit', t.kind); }
+  wallFrom(x, y, dir) { let cx = Math.floor(x); const cy = Math.floor(y); while (!this.grid.solid(cx, cy) && Math.abs(cx - x) < 14) cx += dir; return dir > 0 ? cx : cx + 1; }
+
+  // ── things in flight: darts from the walls, fire from a lizard ──
+  shoot(x, y, vx, vy, atk, kind, from = null) { if (this.ending || this.finished) return; this.bolts.push({ x, y, px: x, py: y, vx, vy, atk, kind, life: 2.4, from }); this.emit('shot', { x, y, kind }); }
+  tickBolts(dt) {
+    const h = this.hero;
+    for (const b of this.bolts) {
+      b.px = b.x; b.py = b.y; b.life -= dt; b.x += b.vx * dt; b.y += b.vy * dt;
+      if (this.grid.solid(Math.floor(b.x), Math.floor(b.y))) { b.life = 0; this.emit('fizzle', { x: b.px, y: b.py, kind: b.kind }); continue; }
+      if (b.past || Math.abs(b.x - h.x) > 0.35 || b.y < h.y - 0.1 || b.y > h.y + 1.8) continue;
+      if (!this.ending && this.rand() < (h.traits.includes('Nimble') ? 0.5 : 0.28)) { b.past = true; this.stats.dodges++; this.say('duck'); continue; }      // ducks under it
+      b.life = 0; this.emit('fizzle', { x: b.x, y: b.y, kind: b.kind }); this.hurtHero(b.atk, b.from, b.kind); if (b.kind === 'dart' && !this.ending) this.say('trapHit', 'dart');
+    }
+    this.bolts = this.bolts.filter((b) => b.life > 0);
+  }
+
+  // ── the Painted Hills: creatures ──
+  sees(m, reach, tall = 2.2) { const h = this.hero; return Math.abs(h.x - m.x) < reach + m.r && Math.abs(h.y - m.y) < tall && h.state !== 'climb' && !h.falling && !h.leap && this.grid.clear(m.x, m.y + 0.5, h.x, h.y + 0.9); }
+  // Wasps: never still. They circle at arm's length and dart straight in, again and again.
+  mind_wasp(m, dt) {
+    const h = this.hero, chest = h.y + 0.95;
+    if (!m.awake) { m.y = m.homeY + Math.sin(m.t * 3) * 0.12; if (this.sees(m, 5, 3)) { this.wake(m); m.state = 'circle'; m.side = Math.sign(m.x - h.x) || 1; m.timer = 0.7; } return; }
+    if (m.state !== 'sting') m.state = 'circle';
+    m.face = Math.sign(h.x - m.x) || m.face;
+    const toward = (tx, ty, v) => { const ex = tx - m.x, ey = ty - m.y, l = Math.hypot(ex, ey) || 1, mv = Math.min(l, v * dt); m.x += ex / l * mv; m.y += ey / l * mv; return l; };
+    if (m.state === 'circle') {
+      const l = toward(h.x + m.side * (0.95 + m.r), chest + 0.35 + Math.sin(m.t * 5) * 0.35, 4.2); m.timer -= dt;
+      if (m.timer <= 0 && l < 0.6) { m.state = 'sting'; m.timer = 0.34; m.bit = false; this.emit('swoop', { id: m.id }); }
+    } else {
+      toward(h.x - m.side * 0.2, chest, 6.5); m.timer -= dt;
+      if (!m.bit && Math.abs(h.x - m.x) < 0.3 + m.r && Math.abs(chest - m.y) < 0.8) { m.bit = true; this.hurtHero(m.atk, m, 'sting'); }
+      if (m.timer <= 0) { m.state = 'circle'; if (this.rand() < 0.5) m.side = -m.side; m.timer = (m.rank === 'boss' ? 0.45 : 0.75) + this.rand() * 0.6; }
+    }
+  }
+  // Frogs: sit, crouch, and come down on whoever is in front. From further off, the tongue.
+  mind_frog(m, dt) {
+    const h = this.hero, d = MOBS[m.kind], dx = h.x - m.x, adx = Math.abs(dx);
+    if (!m.awake) { if (this.sees(m, 5, 1.8)) { this.wake(m); m.state = 'sit'; m.timer = 0.6; } return; }
+    if (m.state === 'idle') m.state = 'sit';
+    if (m.state !== 'leap') m.face = Math.sign(dx) || m.face;
+    m.timer -= dt;
+    if (m.state === 'sit' && m.timer <= 0) {
+      if (adx > m.r + 1 && adx < m.r + 3.4 && Math.abs(h.y - m.y) < 1 && m.cd2 <= 0) { m.state = 'tongue'; m.timer = 0.4; m.cd2 = 3.2; m.bit = false; this.emit('tongue', { id: m.id }); }
+      else if (adx < 7) { m.state = 'crouch'; m.timer = 0.32; this.emit('windup', { id: m.id }); } else m.timer = 0.4;
+    } else if (m.state === 'tongue') {
+      if (!m.bit && m.timer < 0.22) { m.bit = true; if (adx < m.r + 3.5 && Math.abs(h.y - m.y) < 1.2) this.hurtHero(m.atk * 0.8, m, 'tongue'); }
+      if (m.timer <= 0) { m.state = 'sit'; m.timer = 0.7; }
+    } else if (m.state === 'crouch' && m.timer <= 0) { m.state = 'leap'; m.timer = 0; m.air = 0; m.fromX = m.x; m.toX = clamp(m.x + m.face * Math.min(3, Math.max(0.6, adx - 0.3)), m.span[0], m.span[1]); this.emit('leap', { id: m.id }); }
+    else if (m.state === 'leap') {
+      m.air += dt; const f = Math.min(1, m.air / 0.5); m.x = m.fromX + (m.toX - m.fromX) * f; const g = this.nav.groundAt(m.x, m.ground); m.y = g + Math.sin(Math.PI * f) * (1.1 + m.r * 0.4);
+      if (f >= 1) { m.y = m.ground = g; m.state = 'sit'; m.timer = d.atkCd * 0.6 + this.rand() * 0.4; if (m.rank === 'boss') this.emit('slam', { id: m.id, x: m.x, y: m.y }); if (Math.abs(h.x - m.x) < m.r + 0.45 && Math.abs(h.y - m.y) < 1) this.hurtHero(m.atk, m, 'squash'); }
+    }
+  }
+  // Crabs: pinch, then pull everything in behind the shell, and nothing gets through until it opens again.
+  mind_crab(m, dt) {
+    const h = this.hero, d = MOBS[m.kind], dx = h.x - m.x, adx = Math.abs(dx), dy = Math.abs(h.y - m.y);
+    if (!m.awake) { if (this.sees(m, 5, 1.8)) { this.wake(m); m.state = 'walk'; m.timer = 2; } return; }
+    if (m.state === 'idle') { m.state = 'walk'; m.timer = 1.5; }
+    m.timer -= dt; m.face = Math.sign(dx) || m.face;
+    if (m.state === 'shut') { if (m.timer <= 0) { m.state = 'walk'; m.timer = 1.9 + this.rand() * 0.8; } return; }
+    if (m.timer <= 0 && adx < 3) { m.state = 'shut'; m.timer = 0.95; this.emit('shut', { id: m.id }); return; }
+    if (adx > m.r + 0.5 && dy < 2.2) m.x = clamp(m.x + m.face * d.speed * dt, m.span[0], m.span[1]);
+    if (adx <= m.r + 0.55 && dy < 1 && m.cd <= 0) { m.cd = d.atkCd; this.emit('lunge', { id: m.id }); this.hurtHero(m.atk, m, 'pinch'); }
+  }
+  // Mimics: a chest, until somebody is close enough to open it.
+  mind_mimic(m, dt) {
+    const h = this.hero;
+    if (!m.awake) { m.hop = 0; if (Math.abs(h.x - m.x) < 1.35 && Math.abs(h.y - m.y) < 1 && !h.falling && !h.leap) { this.wake(m); m.state = 'bite'; m.cd = 0.25; } return; }
+    this.mind_slime(m, dt);
+  }
+  // Salamanders: stand off and spit fire along the passage; bite anyone who gets close.
+  mind_salamander(m, dt) {
+    const h = this.hero, d = MOBS[m.kind], dx = h.x - m.x, adx = Math.abs(dx), dy = Math.abs(h.y - m.y), big = m.rank === 'boss';
+    if (!m.awake) { if (this.sees(m, 6, 1.8)) { this.wake(m); m.state = 'walk'; m.cd = 0.7; } return; }
+    if (m.state === 'idle') m.state = 'walk';
+    if (m.state === 'spit') {
+      m.timer -= dt;
+      if (m.timer <= 0) { m.state = 'walk'; const mx = m.x + m.face * m.r, my = m.y + (big ? 1.0 : 0.6), l = Math.max(1, adx), vy = clamp((h.y + 0.8 - my) / l * 5.5, -2, 2); for (let k = 0; k < (big ? 3 : 1); k++) this.after(k * 0.22, () => { if (!m.dead) this.shoot(mx, my, m.face * 5.5, vy, m.atk, 'fire', m); }); }
+      return;
+    }
+    m.face = Math.sign(dx) || m.face;
+    if (adx > 2.2 && dy < 2.2) m.x = clamp(m.x + m.face * d.speed * dt, m.span[0], m.span[1]);
+    if (m.cd <= 0 && adx > 1.1 + m.r && adx < 7 && dy < 1.6 && this.grid.clear(m.x, m.y + 0.6, h.x, h.y + 0.8)) { m.cd = big ? 2.3 : 2.1; m.state = 'spit'; m.timer = 0.45; this.emit('windup', { id: m.id }); }
+    else if (adx <= m.r + 0.6 && dy < 1 && m.cd2 <= 0) { m.cd2 = d.atkCd; this.emit('lunge', { id: m.id }); this.hurtHero(m.atk, m, 'bite'); }
+  }
+  // Wisps: a light that comes and goes. While it is faint nothing touches it, and it moves round behind.
+  mind_wisp(m, dt) {
+    const h = this.hero, d = MOBS[m.kind];
+    if (!m.awake) { m.y = m.homeY + Math.sin(m.t * 1.4) * 0.15; if (this.sees(m, 4.5, 3)) { this.wake(m); m.state = 'bright'; m.timer = 2; m.side = Math.sign(m.x - h.x) || 1; } return; }
+    if (m.state === 'idle') { m.state = 'bright'; m.timer = 1.6; }
+    m.timer -= dt; m.face = Math.sign(h.x - m.x) || m.face;
+    const tx = h.x + m.side * (0.6 + m.r), ty = h.y + 0.95 + Math.sin(m.t * 2.2) * 0.2, l = Math.hypot(tx - m.x, ty - m.y) || 1, mv = Math.min(l, (m.state === 'faint' ? 3.2 : 1.9) * dt); m.x += (tx - m.x) / l * mv; m.y += (ty - m.y) / l * mv;
+    if (m.state === 'faint') { m.safe = 0.1; if (m.timer <= 0) { m.state = 'bright'; m.timer = 2.0 + this.rand() * 0.8; m.cd = 0.45; m.safe = 0; } return; }
+    if (m.cd <= 0 && Math.abs(h.x - m.x) < m.r + 0.75 && Math.abs(h.y + 0.95 - m.y) < 1) { m.cd = d.atkCd; this.emit('lunge', { id: m.id }); this.hurtHero(m.atk, m, 'chill'); }
+    if (m.timer <= 0) { m.state = 'faint'; m.timer = 1.0; m.side = -m.side; this.emit('fade', { id: m.id, x: m.x, y: m.y }); }
+  }
+  // Golems: slow, heavy, and they let you know it is coming. The biggest throws bricks at anyone who stands off.
+  mind_golem(m, dt) {
+    const h = this.hero, d = MOBS[m.kind], dx = h.x - m.x, adx = Math.abs(dx), dy = Math.abs(h.y - m.y), big = m.rank === 'boss', reach = m.r + 0.9;
+    if (!m.awake) { if (this.sees(m, 3.2, 1.8)) { this.wake(m); m.state = 'rise'; m.timer = 0.7; } return; }
+    m.timer -= dt;
+    if (m.state === 'rise' || m.state === 'recover') { if (m.timer <= 0) { m.state = 'walk'; m.cd = Math.max(m.cd, 0.3); } return; }
+    if (m.state === 'windup') {
+      if (m.timer > 0) return;
+      m.state = 'recover'; m.timer = big && m.hp < m.hpMax / 2 ? 0.6 : 0.95; this.emit('slam', { id: m.id, x: m.x + m.face * 0.6, y: m.y });
+      if (adx < reach + 0.25 && dy < 1) { if (!h.attack && !h.act && h.web <= 0 && this.rand() < 0.3) { this.stats.dodges++; this.say('dodge'); } else this.hurtHero(m.atk, m, 'slam'); }
+      return;
+    }
+    if (m.state === 'idle') m.state = 'walk';
+    m.face = Math.sign(dx) || m.face;
+    if (adx > reach - 0.3 && dy < 2.2) m.x = clamp(m.x + m.face * d.speed * dt, m.span[0], m.span[1]);
+    if (adx < reach && dy < 1 && m.cd <= 0) { m.state = 'windup'; m.timer = 0.6; m.cd = d.atkCd; this.emit('windup', { id: m.id }); }
+    else if (big && adx > 2.6 && adx < 9 && m.cd2 <= 0) { m.cd2 = 2.8; this.shoot(m.x + m.face * m.r, m.y + 1.5, m.face * 6, 0, m.atk * 0.8, 'brick', m); }
   }
   cloud(x, y, r, dur) { this.clouds.push({ x, y, r, left: dur, beat: 0.5 }); this.emit('cloud', { x, y, r, dur }); }
   tickClouds(dt) {

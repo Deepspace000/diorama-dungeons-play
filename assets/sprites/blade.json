@@ -1,0 +1,16 @@
+{
+  "frameW": 30,
+  "frameH": 18,
+  "count": 1,
+  "pxPerUnit": 16,
+  "anchorX": 15,
+  "baseline": 0,
+  "anims": {
+    "hang": {
+      "frames": [
+        0
+      ],
+      "fps": 1
+    }
+  }
+}

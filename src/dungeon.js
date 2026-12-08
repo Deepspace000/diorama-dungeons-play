@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { getLevel } from './levels.js';
 import { webDesk } from './webdesk.js';
-import { DungeonRun, TICK, MOBS, heroStats } from './sim/run.js';
+import { DungeonRun, TICK, MOBS, heroStats, secretsOf } from './sim/run.js';
 import { CREATURE, CAST, KNOW_AT } from './sim/gear.js';
 import { moraleChange, LOOKS } from './game/state.js';
 import { conduct } from './game/conduct.js';
@@ -20,6 +20,7 @@ import { Lens } from './post.js';
 import { Governor } from './pace.js';
 import { Hud } from './hud.js';
 import { sfx, setMuted, isMuted, playMusic } from './audio.js';
+import { touch, onPinch } from './touch.js';
 
 window.addEventListener('error', (e) => console.error('page error:', e.message));
 window.addEventListener('unhandledrejection', (e) => console.error('page error:', e.reason && (e.reason.stack || e.reason)));
@@ -53,9 +54,10 @@ let record = desk && params.has('run') ? (await desk.run(Number(params.get('run'
 const levelId = record ? record.levelId : Number(params.get('dungeon') || 1);
 const level = getLevel(levelId);
 await loadSprites([...Array.from({ length: LOOKS }, (_, i) => (i ? 'hero' + (i + 1) : 'hero')), 'slime', 'slimelet', 'bat', 'spider', 'boss', 'beetle', 'sporeling', 'bossBeetle', 'bossBat', 'bossSpider', 'bossSpore',
+  ...(level.area === 2 ? ['wasp', 'frog', 'crab', 'mimic', 'salamander', 'wisp', 'golem', 'bossWasp', 'bossFrog', 'bossCrab', 'bossSalamander', 'bossWisp', 'bossGolem', 'jet', 'blade', 'boulder', 'dart', 'ember', 'brickbat'] : []),
   'chest', 'cocoon', 'spring', 'slash', 'glowcap', 'vein', 'fire']);
 const lens = new Lens(renderer), governor = new Governor(renderer, lens);
-const hud = new Hud(document.getElementById('hud'));
+const hud = new Hud(document.getElementById('hud'), { bigger: 0.4 });
 const sparks = new Sparks(scene);
 const view = new RunView(scene, sparks, hud);
 
@@ -263,25 +265,31 @@ async function setOff() {
 function hintsOff() { if (desk) desk.setting('hints', false); else { save.hints = false; storeSave(); } }
 
 // ── the player's hands ──
-// The cracked wall can be clicked to send the adventurer to look at it.
-function overSecretWall(cx, cy) {
-  if (!run || run.secret.state !== 'hidden' || !nudges || mode !== 'run') return false;
+// A cracked wall can be clicked to send the adventurer to look at it. Gives the number of the hidden room behind it, or -1.
+function overSecretWall(cx, cy) { return !run || !nudges || mode !== 'run' ? -1 : secretsOf(run.floor).findIndex((s, i) => run.secrets[i].state === 'hidden' && overWall(s, cx, cy)); }
+function overWall(secret, cx, cy) {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const [wx, wy] of run.floor.secret.wall) for (const [ox, oy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+  for (const [wx, wy] of secret.wall) for (const [ox, oy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
     const p = project(wx + ox, wy + oy, 1.5); x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]);
   }
-  return cx > x0 - 8 && cx < x1 + 8 && cy > y0 - 8 && cy < y1 + 8;
+  const near = touch.on ? 20 : 8;
+  return cx > x0 - near && cx < x1 + near && cy > y0 - near && cy < y1 + near;
 }
 let pull = null;                                             // the report card being dragged up or down
 window.addEventListener('wheel', (e) => { if (mode === 'report' && hud.scrollReport(e.deltaY * 0.3)) return; zoomTo = clamp(zoomTo - e.deltaY * 0.0012, 0, 1); }, { passive: true });
+onPinch(() => { pull = null; }, (ratio) => { zoomTo = clamp(zoomTo + Math.log(ratio) * 0.9, 0, 1); });       // two fingers zoom, as the wheel does
 window.addEventListener('pointermove', (e) => {
-  mouse.x = e.clientX / window.innerWidth * 2 - 1; mouse.y = e.clientY / window.innerHeight * 2 - 1;
+  if (e.pointerType !== 'touch') { mouse.x = e.clientX / window.innerWidth * 2 - 1; mouse.y = e.clientY / window.innerHeight * 2 - 1; }
   if (pull && hud.report) { const R = hud.report, d = (e.clientY - pull.y) / hud.zoom; pull.y = e.clientY; hud.scrollReport(pull.bar && R.bar ? d * R.max / R.bar.travel : -d); }
-  document.body.style.cursor = hud.hover(e.clientX, e.clientY) || overSecretWall(e.clientX, e.clientY) ? 'pointer' : 'default';
+  if (e.pointerType === 'touch') return;
+  document.body.style.cursor = hud.hover(e.clientX, e.clientY) || overSecretWall(e.clientX, e.clientY) >= 0 ? 'pointer' : 'default';
 });
 window.addEventListener('pointerdown', (e) => {
-  const hit = hud.click(e.clientX, e.clientY);
+  const finger = e.pointerType === 'touch', before = hud.armed, hit = finger ? hud.tap(e.clientX, e.clientY) : hud.click(e.clientX, e.clientY);
   if (hit) sfx('click');
+  if (mode === 'naming') { if (hit === 'setoff') nameDone(); return; }
+  hud.armed = null;
+  if (finger && hit && /^pack:(equip|potion)/.test(hit) && before !== hit) { hud.armed = hit; return; }       // no pointer to hold over it: the first tap says what it is, the second uses it
   if (mode === 'hint') { if (hit === 'hintsoff') hintsOff(); if (hud.hint.age > 0.3) setOff(); return; }       // any click starts; the button also silences hints for good
   if (hit === 'hintsoff') { hintsOff(); hud.hint = null; return; }
   if (hit === 'hintbox') { hud.hint = null; return; }
@@ -294,16 +302,29 @@ window.addEventListener('pointerdown', (e) => {
   else if (hit === 'nudges') { nudges = !nudges; if (run) run.allowNudges = nudges; if (desk) desk.setting('nudges', nudges); else { save.nudges = nudges; storeSave(); } }
   else if (hit === 'speed') speed = speed >= 4 ? 1 : speed * 2;
   else if (hit === 'mute') { setMuted(!isMuted()); if (desk) desk.setting('muted', isMuted()); }
-  else if (!hit && overSecretWall(e.clientX, e.clientY) && nudge('secret')) { sfx('click'); sparks.burst(run.floor.secret.wall[0][0] + 0.5, run.floor.secret.wall[0][1] + 1, 1.6, [2.2, 2.0, 1.2], { count: 12, speed: 1.6, life: 0.6 }); }
+  else if (!hit) {
+    const i = overSecretWall(e.clientX, e.clientY);
+    if (i >= 0 && nudge(i ? 'secret:' + i : 'secret')) { const [wx, wy] = secretsOf(run.floor)[i].wall[0]; sfx('click'); sparks.burst(wx + 0.5, wy + 1, 1.6, [2.2, 2.0, 1.2], { count: 12, speed: 1.6, life: 0.6 }); }
+  }
 });
 for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, () => { pull = null; });
+// a name can be typed straight in, or in the text box a tablet needs before it will show its keyboard
+const nameBox = document.getElementById('name');
+function nameDone() { const name = hud.key({ key: 'Enter' }); nameBox.blur(); nameBox.style.display = 'none'; window.scrollTo(0, 0); if (name) { sfx('click'); named(name); } }
+nameBox.addEventListener('input', () => { const text = hud.typeName(nameBox.value); if (nameBox.value !== text) nameBox.value = text; });
+nameBox.addEventListener('blur', () => window.scrollTo(0, 0));
+nameBox.addEventListener('pointerdown', (e) => e.stopPropagation());
+function placeNameBox() {
+  const box = mode === 'naming' && hud.naming && hud.naming.box; if (!box) { if (nameBox.style.display === 'block') nameBox.style.display = 'none'; return; }
+  const [x, y, w, h] = box; Object.assign(nameBox.style, { display: 'block', left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
+  if (document.activeElement !== nameBox) nameBox.value = hud.naming.text;
+}
 window.addEventListener('keydown', async (e) => {
+  if (mode === 'naming' && document.activeElement === nameBox) { if (e.key === 'Enter') { e.preventDefault(); nameDone(); } return; }
   const by = { ArrowUp: -14, ArrowDown: 14, PageUp: -80, PageDown: 80, Home: -9999, End: 9999 }[e.key];
   if (by && mode === 'report' && hud.scrollReport(by)) { e.preventDefault(); return; }
   if (mode === 'naming') {
-    const name = hud.key(e); e.preventDefault();
-    if (!name) return;
-    sfx('click'); named(name);
+    e.preventDefault(); if (e.key === 'Enter') nameDone(); else hud.key(e);
     return;
   }
   if (mode === 'hint') { e.preventDefault(); if (!e.repeat && hud.hint.age > 0.3) { sfx('click'); setOff(); } return; }       // any key
@@ -327,6 +348,8 @@ else if (desk && !params.has('intro')) { hud.say('That adventurer is already hom
 else if (!desk && save.name) startSolo();
 else { mode = 'naming'; hud.askName(''); }
 
+window.__hud = hud;                                         // testing aid
+
 // ── every frame ──
 let last = performance.now(), t = 0, talked = 0;
 function frame(now) {
@@ -348,12 +371,12 @@ function frame(now) {
   }
   if (mode === 'run' && run && firstRun && !remarked && run.t > 9 && !run.ending) {       // a word about the newcomer, once
     remarked = true;
-    if (run.t < 45 && hintsOn()) { hud.showHint(SECOND_HINT, 'Click here to close', true); if (desk) desk.setting('toldFirst', true); }
+    if (run.t < 45 && hintsOn()) { hud.showHint(SECOND_HINT, touch.on ? 'Tap here to close' : 'Click here to close', true); if (desk) desk.setting('toldFirst', true); }
   }
   if (run) view.frame(run, mode === 'run' ? alpha : 1, dt, t);
   // a glint on the cracked wall now and then, so a watchful player may think to click it
-  if (mode === 'run' && nudges && run.secret.state === 'hidden' && Math.random() < dt * 1.4) {
-    const wall = run.floor.secret.wall, [wx, wy] = wall[Math.floor(Math.random() * wall.length)];
+  if (mode === 'run' && nudges) for (const [i, s] of secretsOf(run.floor).entries()) if (run.secrets[i].state === 'hidden' && Math.random() < dt * 1.4) {
+    const wall = s.wall, [wx, wy] = wall[Math.floor(Math.random() * wall.length)];
     sparks.burst(wx + 0.5, wy + 0.5, 1.6, [2.4, 2.2, 1.4], { count: 1, speed: 0.3, up: 0.2, gravity: 0, life: 0.7, spread: 0.8 });
   }
   sparks.update(dt);
@@ -366,6 +389,7 @@ function frame(now) {
     floor: run ? run.floorIndex + 1 : 1, floors: level.floors.length, veil, drunk: !!run && mode === 'run' && run.drunk(), mates: run ? run.mates : [], power: run ? run.power : 0, minimap: run && mode !== 'naming' ? { floors: maps, hero: run.hero, mobs: run.mobs, total: level.floors.length } : null });
   if (hud.hint && hud.hint.floating && hud.hint.typed > (hud.hint.ticked || 0) + 2) { hud.hint.ticked = hud.hint.typed; sfx('talk'); }
   if (hud.bubble && hud.bubble.typed > talked + 2) { talked = hud.bubble.typed; sfx('talk'); } else if (!hud.bubble || hud.bubble.typed < talked) talked = 0;
+  placeNameBox();
   if (hud.reportSound) { sfx(hud.reportSound); hud.reportSound = null; }
   window.__frames = (window.__frames || 0) + 1;
   requestAnimationFrame(frame);

@@ -1,6 +1,6 @@
 // A reference page, not part of the game: draws every dungeon's floors and lists every creature,
 // straight from the same data the game uses.
-import { DUNGEONS, getLevel } from './levels.js';
+import { AREAS, DUNGEONS, getLevel } from './levels.js';
 import { MOBS } from './sim/run.js';
 
 const ASSETS = new URL('../assets/', import.meta.url).href;
@@ -19,14 +19,29 @@ export const CREATURES = {
   bossBat: ['The Dusk Mother', 'Boss of Dusk Depths. Swoops hard; calls two bats at half health.'],
   bossSpider: ['The Broodweaver', "Boss of Spinner's Deep. Keeps spinning fresh web; calls two spiders at half health."],
   bossSpore: ['The Bloom', 'Boss of Sporefall. Wide spore clouds; calls two sporelings at half health.'],
+  wasp: ['Wasp', 'Hovers out of reach, then darts in to sting.'],
+  frog: ['Frog', 'Leaps about, and pulls the adventurer in with its tongue from a distance.'],
+  crab: ['Crab', 'Pinches, then shuts itself in its shell. Blows do nothing until it opens.'],
+  mimic: ['Mimic', 'Looks just like a small chest until somebody comes near. Then it bites.'],
+  salamander: ['Salamander', 'Spits fire from across the room.'],
+  wisp: ['Wisp', 'Fades out, when nothing can hit it, then comes back bright and strikes.'],
+  golem: ['Golem', 'Stands still as a statue, then walks up and pounds the floor. Slow but strong.'],
+  bossWasp: ['The Rose Queen', 'Boss of Rosestone Cellars. Stings hard; calls wasps at half health.'],
+  bossFrog: ['Old Gulper', 'Boss of Peachstone Steps. A long tongue and a heavy leap; calls frogs at half health.'],
+  bossCrab: ['The Cistern King', 'Boss of Turquoise Cistern. Shuts its shell between pinches; calls crabs at half health.'],
+  bossSalamander: ['The Kilnmother', 'Boss of Orange Kilns. Spits fire; calls salamanders at half health.'],
+  bossWisp: ['The Pale Lamp', 'Boss of Lilac Vaults. Can only be hit while it is bright; calls wisps at half health.'],
+  bossGolem: ['The Keep Warden', 'Boss of Citrine Keep. Pounds the floor with both fists.'],
 };
 const MARK = {        // colours on the maps
   rock: '#1d1833', air: '#5d568a', step: '#8f88b8', ladder: '#c79a5a', crack: '#ff8a3a',
   start: '#ffffff', creature: '#ff5a6e', boss: '#ff3ad0', chest: '#ffcb52', treasure: '#fff2a8', gather: '#2dffc8', fountain: '#49c8ff', rest: '#ff9a40', cocoon: '#e8e2f6', exit: '#9a5cff', secret: '#ffb060', web: '#b9b1c8',
+  platform: '#e0a878', water: '#3f8fd0', spikes: '#c8d0dc', flame: '#ff6a2a', blade: '#8fe0ff', rock2: '#a08870', dart: '#b0e04a', embers: '#e0452a',
 };
-const SHAPE = { zigzag: 'halls joined by ladders', stair: 'long stairs and drops', shaft: 'a shaft with ledges', ring: 'a loop round a middle room' };
+const SHAPE = { zigzag: 'halls joined by ladders', stair: 'long stairs and drops', shaft: 'a shaft with ledges', ring: 'a loop round a middle room', rooms: 'rooms, gaps and platforms' };
 const KEY = [['air', 'open cave'], ['step', 'half step (stairs)'], ['ladder', 'ladder'], ['creature', 'creature'], ['boss', 'boss'], ['gather', 'something to gather'], ['chest', 'small chest'], ['treasure', 'the treasure'],
-  ['fountain', 'spring (full heal)'], ['rest', 'campfire (rest)'], ['cocoon', 'trapped moth'], ['web', 'curtain of web'], ['crack', 'cracked wall'], ['secret', 'secret chest'], ['exit', 'way down'], ['start', 'way in']];
+  ['fountain', 'spring (full heal)'], ['rest', 'campfire (rest)'], ['cocoon', 'trapped moth'], ['web', 'curtain of web'], ['crack', 'cracked wall'], ['secret', 'secret chest'], ['exit', 'way down'], ['start', 'way in'],
+  ['platform', 'platform'], ['spikes', 'spikes'], ['flame', 'flame jet'], ['blade', 'swinging blade'], ['rock2', 'falling rock'], ['dart', 'dart plate'], ['embers', 'pit or fall of embers'], ['water', 'water']];
 
 function drawFloor(f, cell = 7) {
   const g = f.grid, c = el('canvas'); c.width = g.w * cell; c.height = g.h * cell;
@@ -41,11 +56,13 @@ function drawFloor(f, cell = 7) {
     if (ch === '.') put(xx, yy, MARK.air);
     else if (ch === '=') { put(xx, yy, MARK.air); x.fillStyle = MARK.step; x.fillRect(xx * cell, (g.h - yy) * cell - cell / 2, cell, cell / 2); }
     else if (ch === 'H') { put(xx, yy, MARK.air); put(xx, yy, MARK.ladder, 3); }
+    else if (ch === '-') { put(xx, yy, MARK.air); x.fillStyle = MARK.platform; x.fillRect(xx * cell, (g.h - yy) * cell - cell, cell, 3); }
     else if (ch === '%') put(xx, yy, MARK.crack);
   }
+  for (const t of f.traps || []) { x.fillStyle = MARK[t.kind === 'rock' ? 'rock2' : t.kind]; x.fillRect(t.x0 * cell, (g.h - t.y) * cell - 3, (t.x1 - t.x0 + 1) * cell, 3); }
   put(f.start.x, f.start.y, MARK.start, 5, 'dot');
   for (const s of f.stops) if (s.type !== 'prowl') put(s.x - 0.5, Math.floor(s.type === 'exit' ? 0 : s.y), MARK[s.type] || '#fff', s.type === 'treasure' ? cell + 2 : 5, s.type === 'gather' ? 'dot' : undefined);
-  if (f.secret) put(f.secret.chest.x - 0.5, f.secret.chest.y, MARK.secret, 5);
+  for (const s of f.secrets || (f.secret ? [f.secret] : [])) put(s.chest.x - 0.5, s.chest.y, MARK.secret, 5);
   for (const m of f.mobs) { const boss = MOBS[m.kind].rank === 'boss'; put(m.x - 0.5, Math.floor(m.y), boss ? MARK.boss : MARK.creature, boss ? cell + 4 : 5, 'dot'); }
   return c;
 }
@@ -53,10 +70,12 @@ function drawFloor(f, cell = 7) {
 // ── dungeons ──
 out.append(el('h2', '', 'Dungeons'));
 const key = el('div', 'key'); for (const [k, label] of KEY) key.append(el('span', '', `<i style="background:${MARK[k]}"></i>${label}`)); out.append(key);
+let shown = 0;
 for (const d of Object.values(DUNGEONS)) {
   const L = getLevel(d.id), counts = {};
   let stops = 0, secrets = 0;
-  for (const f of L.floors) { for (const m of f.mobs) counts[m.kind] = (counts[m.kind] || 0) + 1; stops += f.stops.filter((s) => s.type === 'gather' || s.type === 'chest').length; if (f.secret) secrets++; }
+  for (const f of L.floors) { for (const m of f.mobs) counts[m.kind] = (counts[m.kind] || 0) + 1; stops += f.stops.filter((s) => s.type === 'gather' || s.type === 'chest').length; secrets += f.secrets ? f.secrets.length : f.secret ? 1 : 0; }
+  if ((d.area || 1) !== shown) { shown = d.area || 1; out.append(el('h2', '', AREAS[shown])); }
   out.append(el('h2', '', `${d.id}. ${d.name}`));
   const who = Object.entries(counts).map(([k, n]) => (MOBS[k].rank === 'boss' ? `the boss, ${CREATURES[k][0]}` : `${n} ${CREATURES[k][0].toLowerCase()}${n > 1 ? 's' : ''}`)).join(', ');
   const shapes = [...new Set(L.floors.map((f) => SHAPE[f.shape] || 'laid out by hand'))].join(', ');

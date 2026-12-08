@@ -1,0 +1,31 @@
+{
+  "frameW": 18,
+  "frameH": 18,
+  "count": 3,
+  "pxPerUnit": 16,
+  "anchorX": 9,
+  "baseline": 17,
+  "anims": {
+    "box": {
+      "frames": [
+        0
+      ],
+      "fps": 1
+    },
+    "idle": {
+      "frames": [
+        1,
+        1,
+        2
+      ],
+      "fps": 4
+    },
+    "bite": {
+      "frames": [
+        2,
+        1
+      ],
+      "fps": 7
+    }
+  }
+}

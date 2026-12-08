@@ -1,0 +1,41 @@
+{
+  "frameW": 32,
+  "frameH": 30,
+  "count": 6,
+  "pxPerUnit": 16,
+  "anchorX": 15,
+  "baseline": 29,
+  "anims": {
+    "idle": {
+      "frames": [
+        0
+      ],
+      "fps": 1
+    },
+    "rise": {
+      "frames": [
+        1
+      ],
+      "fps": 1
+    },
+    "walk": {
+      "frames": [
+        2,
+        3
+      ],
+      "fps": 3
+    },
+    "windup": {
+      "frames": [
+        4
+      ],
+      "fps": 1
+    },
+    "recover": {
+      "frames": [
+        5
+      ],
+      "fps": 1
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "frameW": 22,
+  "frameH": 40,
+  "count": 3,
+  "pxPerUnit": 16,
+  "anchorX": 11,
+  "baseline": 39,
+  "anims": {
+    "burn": {
+      "frames": [
+        0,
+        1,
+        2
+      ],
+      "fps": 14
+    }
+  }
+}

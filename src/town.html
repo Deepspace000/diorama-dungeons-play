@@ -3,12 +3,18 @@
 <head>
   <meta charset="utf-8">
   <title>Diorama Dungeons: Pocket Quests</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="apple-mobile-web-app-title" content="Diorama">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="theme-color" content="#0a0818">
+  <link rel="apple-touch-icon" href="../assets/icon/apple-touch-icon.png">
+  <link rel="icon" href="../assets/icon/icon-192.png">
+  <link rel="manifest" href="../assets/icon/manifest.webmanifest">
+  <link rel="stylesheet" href="./page.css">
   <style>
-    html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
-    canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-    #hud { image-rendering: pixelated; pointer-events: none; }
     /* a dungeon run shown in a frame that floats over the town: drag the bar, or pull any corner or side */
-    .runframe { position: fixed; display: flex; flex-direction: column; box-sizing: border-box; padding: 0 3px 5px; overflow: hidden;
+    .runframe { position: fixed; display: flex; flex-direction: column; box-sizing: border-box; padding: 0 3px 5px;
       background: #1c1430; border: 2px solid #5a4c86; box-shadow: 0 10px 34px rgba(0, 0, 0, 0.65); }
     .runframe .bar { flex: none; height: 24px; display: flex; align-items: center; justify-content: space-between; padding: 0 4px 0 9px; cursor: move; user-select: none; touch-action: none;
       color: #d6ccf2; font: 12px/1 ui-monospace, Consolas, monospace; letter-spacing: 0.04em; }
@@ -20,17 +26,25 @@
     .runframe iframe { flex: 1; width: 100%; border: 0; background: #000; display: block; }
     body.pulling iframe { pointer-events: none; }
     .runframe.min { display: none; }
-    .runframe .pull { position: absolute; z-index: 1; touch-action: none; }
+    /* the handles reach outside the window as well as into it, so that a finger can find them; the mark drawn is at the corner itself */
+    .runframe .pull { --in: 5px; --out: 4px; position: absolute; z-index: 1; touch-action: none; }
+    .touch .runframe .pull { --in: 8px; --out: 20px; }
     .runframe.max .pull { display: none; }
-    .runframe .n, .runframe .s { left: 0; right: 0; height: 5px; cursor: ns-resize; } .runframe .e, .runframe .w { top: 0; bottom: 0; width: 5px; cursor: ew-resize; }
-    .runframe .n, .runframe .nw, .runframe .ne { top: 0; } .runframe .s, .runframe .sw, .runframe .se { bottom: 0; } .runframe .w, .runframe .nw, .runframe .sw { left: 0; } .runframe .e, .runframe .ne, .runframe .se { right: 0; }
-    .runframe .nw, .runframe .ne, .runframe .sw, .runframe .se { width: 14px; height: 14px; box-sizing: border-box; border: 0 solid #9a88d0; } .runframe .ne { width: 7px; height: 7px; }
+    .runframe .n, .runframe .s { left: 0; right: 0; height: calc(var(--in) + var(--out)); cursor: ns-resize; } .runframe .e, .runframe .w { top: 0; bottom: 0; width: calc(var(--in) + var(--out)); cursor: ew-resize; }
+    .runframe .nw, .runframe .ne, .runframe .sw, .runframe .se { --in: 12px; width: calc(var(--in) + var(--out)); height: calc(var(--in) + var(--out)); } .runframe .ne { --in: 5px; }
+    .touch .runframe .nw { --in: 22px; } .touch .runframe .ne { --in: 8px; } .touch .runframe .sw, .touch .runframe .se { --in: 9px; --out: 28px; }      /* mostly outside: the pack is just within that corner */
+    .runframe .n, .runframe .nw, .runframe .ne { top: calc(-2px - var(--out)); } .runframe .s, .runframe .sw, .runframe .se { bottom: calc(-2px - var(--out)); } .runframe .w, .runframe .nw, .runframe .sw { left: calc(-2px - var(--out)); } .runframe .e, .runframe .ne, .runframe .se { right: calc(-2px - var(--out)); }
     .runframe .nw, .runframe .se { cursor: nwse-resize; } .runframe .ne, .runframe .sw { cursor: nesw-resize; }
-    .runframe .nw { border-width: 2px 0 0 2px; } .runframe .ne { border-width: 2px 2px 0 0; } .runframe .sw { border-width: 0 0 2px 2px; } .runframe .se { border-width: 0 2px 2px 0; }
-    .runframe .pull:hover { border-color: #ffcb52; }
+    .runframe .pull::after { position: absolute; width: 12px; height: 12px; border: 0 solid #9a88d0; } .touch .runframe .pull::after { width: 18px; height: 18px; }
+    .runframe .nw::after { content: ''; top: var(--out); left: var(--out); border-width: 3px 0 0 3px; } .runframe .ne::after { content: ''; top: var(--out); right: var(--out); border-width: 3px 3px 0 0; }
+    .runframe .sw::after { content: ''; bottom: var(--out); left: var(--out); border-width: 0 0 3px 3px; } .runframe .se::after { content: ''; bottom: var(--out); right: var(--out); border-width: 0 3px 3px 0; }
+    .runframe .pull:hover::after { border-color: #ffcb52; }
+    .touch .runframe .bar { height: 44px; font-size: 15px; } .touch .runframe .bar button { width: 44px; height: 36px; font-size: 18px; }
+    .touch .runframe .bar .tools { gap: 5px; margin-right: 4px; }
     /* a tab for each minimised run, along the foot of the window and above everything else */
     #tabs { position: fixed; left: 8px; right: 8px; bottom: 0; z-index: 100000; display: flex; flex-wrap: wrap-reverse; justify-content: center; gap: 4px; pointer-events: none; }
     #tabs button { pointer-events: auto; max-width: 260px; height: 26px; padding: 0 11px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; border: 2px solid #9a88d0; border-bottom: 0; background: #2a1f48; color: #f0eaff; font: 12px/1 ui-monospace, Consolas, monospace; cursor: pointer; }
+    .touch #tabs button { height: 44px; padding: 0 18px; font-size: 15px; max-width: 340px; }
     #tabs button:hover { background: #5a4c86; } #tabs button.home { border-color: #ffcb52; color: #ffcb52; }
   </style>
   <script type="importmap">

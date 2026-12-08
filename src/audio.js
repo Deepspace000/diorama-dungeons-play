@@ -6,19 +6,24 @@ export const MUSIC_SLOTS = {
   report: 'report.ogg',    // once, on the report card
 };
 
+// A tablet allows sound only after a tap, and for each page on its own. So a dungeon shown in a frame
+// over the town plays through the town's sound, which has been tapped awake already.
 let ctx = null, master = null, noiseBuf = null, muted = false, music = null, musicSlot = null, have = null;
 const base = new URL('../assets/music/', import.meta.url).href;
 
 function ready() {
+  if (!ctx) { try { if (window.parent !== window && window.parent.__sound) ({ ctx, master, noiseBuf } = window.parent.__sound()); } catch { /* shown on somebody else's page */ } }
   if (!ctx) {
     ctx = new AudioContext();
     master = ctx.createGain(); master.gain.value = 0.5; master.connect(ctx.destination);
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
-  if (ctx.state === 'suspended') ctx.resume();
+  if (ctx.state !== 'running') ctx.resume();
   return ctx;
 }
+window.__sound = () => { ready(); return { ctx, master, noiseBuf }; };
+for (const type of ['pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(type, () => { if (!muted) try { ready(); } catch { /* no sound here */ } }, true);
 function tone(type, f0, f1, dur, vol, delay = 0) {
   const t = ctx.currentTime + delay, o = ctx.createOscillator(), g = ctx.createGain();
   o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
@@ -49,6 +54,18 @@ const SOUNDS = {
   roar: () => { tone('sawtooth', 110, 48, 0.8, 0.3); noise(0.7, 0.2, 300, 90, 0.7); },
   windup: () => tone('sine', 90, 190, 0.5, 0.2),
   slam: () => { tone('sine', 120, 32, 0.45, 0.6); noise(0.3, 0.4, 500, 60, 0.6, 0, 'lowpass'); },
+  jump: () => { tone('sine', 210, 430, 0.13, 0.14); noise(0.06, 0.06, 900, 1800, 1); },
+  splash: () => { noise(0.4, 0.3, 900, 2600, 0.7); noise(0.5, 0.2, 400, 160, 0.8, 0.05, 'lowpass'); tone('sine', 300, 700, 0.1, 0.1, 0.1); },
+  notice: () => notes([880, 1175], 'square', 0.06, 0.06, 0.07),
+  clank: () => { tone('square', 1480, 1240, 0.09, 0.07); tone('triangle', 2210, 1980, 0.22, 0.1); noise(0.05, 0.16, 3600, 1800, 2); },
+  flame: () => { noise(0.45, 0.22, 500, 1500, 0.6); tone('sawtooth', 90, 60, 0.35, 0.06); },
+  blade: () => { noise(0.22, 0.2, 2600, 900, 2); tone('triangle', 1900, 1500, 0.25, 0.08); },
+  dart: () => { noise(0.1, 0.16, 3200, 1400, 2); tone('triangle', 900, 500, 0.06, 0.08); },
+  plate: () => { tone('square', 240, 180, 0.05, 0.1); noise(0.04, 0.12, 1600, 900, 2, 0.02); },
+  crackle: () => { for (let i = 0; i < 5; i++) noise(0.05, 0.16, 900 + Math.random() * 700, 300, 1.5, i * 0.06); },
+  buzz: () => { tone('sawtooth', 190, 250, 0.35, 0.07); tone('sawtooth', 197, 240, 0.35, 0.06); },
+  croak: () => { tone('sawtooth', 130, 95, 0.12, 0.14); tone('sawtooth', 140, 85, 0.2, 0.15, 0.14); },
+  fade: () => notes([1175, 988, 784], 'sine', 0.3, 0.06, 0.09),
   land: () => { tone('sine', 150, 55, 0.14, 0.3); noise(0.08, 0.14, 500, 150, 0.8); },
   coin: () => notes([1568, 2093], 'square', 0.07, 0.07, 0.06),
   // a purse emptied into the pot: a scatter of small bright rings, a few for a little, a long spill for a lot

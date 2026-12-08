@@ -1,0 +1,23 @@
+{
+  "frameW": 64,
+  "frameH": 46,
+  "count": 3,
+  "pxPerUnit": 16,
+  "anchorX": 34,
+  "baseline": 26,
+  "anims": {
+    "idle": {
+      "frames": [
+        0,
+        1
+      ],
+      "fps": 12
+    },
+    "sting": {
+      "frames": [
+        2
+      ],
+      "fps": 1
+    }
+  }
+}

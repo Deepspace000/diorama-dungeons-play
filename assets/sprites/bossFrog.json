@@ -1,0 +1,34 @@
+{
+  "frameW": 62,
+  "frameH": 46,
+  "count": 4,
+  "pxPerUnit": 16,
+  "anchorX": 28,
+  "baseline": 45,
+  "anims": {
+    "idle": {
+      "frames": [
+        0
+      ],
+      "fps": 1
+    },
+    "crouch": {
+      "frames": [
+        1
+      ],
+      "fps": 1
+    },
+    "leap": {
+      "frames": [
+        2
+      ],
+      "fps": 1
+    },
+    "tongue": {
+      "frames": [
+        3
+      ],
+      "fps": 1
+    }
+  }
+}

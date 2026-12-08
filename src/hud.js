@@ -1,3 +1,4 @@
+import { touch } from './touch.js';
 import { WEAPONS, STACK, plainOf } from './sim/gear.js';
 
 // Everything drawn over the scene, in a hand-made pixel font on a small canvas that is scaled up
@@ -111,7 +112,8 @@ export function wrapText(text, maxPx) {
 }
 
 export class Hud {
-  constructor(canvas) {
+  constructor(canvas, { least = 300, bigger = 0 } = {}) {      // least: how many font pixels wide the page must be; bigger: how readily the lettering goes up a size on a tablet
+    this.least = least; this.bigger = bigger;
     this.canvas = canvas; this.ctx = canvas.getContext('2d');
     this.floats = []; this.bubble = null; this.buttons = []; this.mouse = { x: -1, y: -1 };
     this.report = null; this.naming = null; this.titleT = 0; this.warnT = 0; this.time = 0; this.bannerT = 0; this.bannerText = '';
@@ -119,7 +121,7 @@ export class Hud {
   resize(cssW, cssH) {
     if (this.css && (this.css[0] !== cssW || this.css[1] !== cssH)) this.shrink = 0;      // a window of another size: work out the lettering afresh
     this.css = [cssW, cssH];
-    this.zoom = Math.max(1, Math.min(3, Math.round(Math.min(cssH / 330, cssW / 300))) - (this.shrink || 0));      // screen pixels per font pixel: big, but never so big that a narrow window runs out of room
+    this.zoom = Math.max(1, Math.min(3, Math.round(Math.min(cssH / 330, cssW / this.least) + (touch.on ? this.bigger : 0))) - (this.shrink || 0));      // screen pixels per font pixel: big, but never so big that a narrow window runs out of room
     this.canvas.width = Math.ceil(cssW / this.zoom); this.canvas.height = Math.ceil(cssH / this.zoom);
   }
   // ── things the game tells the HUD ──
@@ -130,7 +132,7 @@ export class Hud {
   askName(suggestion) { this.naming = { text: suggestion || '', age: 0 }; }
   // A box of advice that waits for any key. It carries a button to turn such hints off for good.
   // floating: it sits near the top while the game carries on under it, types itself out, and closes itself after a while.
-  showHint(text, prompt = 'Press any key to start', floating = false) { this.hint = { text, prompt, floating, age: 0 }; }
+  showHint(text, prompt = touch.on ? 'Tap to start' : 'Press any key to start', floating = false) { this.hint = { text, prompt, floating, age: 0 }; }
   startRun() { this.hint = null; if (this.shrink) { this.shrink = 0; this.resize(...this.css); } this.report = null; this.naming = null; this.titleT = 0; this.floats = []; this.bubble = null; this.warnT = 0; }
   warn() { this.warnT = 6; }
   banner(text) { this.bannerText = text; this.bannerT = 3.2; }
@@ -151,6 +153,8 @@ export class Hud {
     drawText(c, n, bx + bw + 5, y, ink ? '#8a744e' : '#92e56c', 1, !ink);
   }
 
+  // The name as typed in a real text box: the same letters and length as by key.
+  typeName(text) { if (this.naming) this.naming.text = [...text].filter((ch) => FONT[ch] && /[A-Za-z0-9 '\-]/.test(ch)).join('').slice(0, 12); return this.naming ? this.naming.text : ''; }
   // Typing a name. Returns the finished name when Enter is pressed.
   key(e) {
     const n = this.naming; if (!n) return null;
@@ -164,6 +168,24 @@ export class Hud {
     const x = cssX / this.zoom, y = cssY / this.zoom;
     for (const b of this.buttons) if (x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h) return b.id;
     return null;
+  }
+  // A finger, which is wider than a pointer: whatever it lands on, or else the nearest button whose
+  // edge it is close to, as if every button were at least 44 screen pixels each way.
+  tap(cssX, cssY) {
+    const x = cssX / this.zoom, y = cssY / this.zoom, want = 44 / this.zoom, direct = this.buttons.find((b) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h);
+    let hit = direct;
+    if (!direct || direct.id === 'nothing' || direct.id === 'hintbox') {
+      let best = Infinity;
+      for (const b of this.buttons) {
+        if (b.id === 'nothing' || b.id === 'hintbox') continue;
+        const dx = Math.max(b.x - x, x - b.x - b.w, 0), dy = Math.max(b.y - y, y - b.y - b.h, 0), d = Math.hypot(dx, dy);
+        if (dx <= Math.max(0, (want - b.w) / 2) && dy <= Math.max(0, (want - b.h) / 2) && d < best) { best = d; hit = b; }
+      }
+    }
+    const real = hit && hit.id !== 'nothing' && hit.id !== 'hintbox', spot = real ? { x: hit.x + hit.w / 2, y: hit.y + hit.h / 2 } : { x, y };
+    this.mouse.x = spot.x; this.mouse.y = spot.y;            // lights up what was pressed, or shows what there is to say about it
+    clearTimeout(this.lift); this.lift = setTimeout(() => { this.mouse.x = this.mouse.y = -1; this.armed = null; }, real && !hit.id.startsWith('pack:') ? 180 : 5000);
+    return hit ? hit.id : null;
   }
   hover(cssX, cssY) { this.mouse.x = cssX / this.zoom; this.mouse.y = cssY / this.zoom; return !!this.click(cssX, cssY); }
 
@@ -299,7 +321,7 @@ export class Hud {
     const c = this.ctx, items = [];
     for (const w of h.weapons) items.push({ icon: w, lit: w === h.wield, id: w === h.wield ? null : `pack:equip:${w}`, tip: `${WEAPONS[w].name}, ${WEAPONS[w].blow}` + (w === h.wield ? ' (in hand)' : '') });
     for (let i = 0; i < h.potions; i++) items.push({ icon: 'potion', id: 'pack:potion', tip: 'Healing draught' });
-    for (let g = h.gold; g > 0; g -= STACK.gold) items.push({ icon: 'coin', tip: `${Math.min(g, STACK.gold)} gold` });
+    const bar = h.goldStack || STACK.gold; for (let g = h.gold; g > 0; g -= bar) items.push({ icon: 'coin', tip: `${Math.min(g, bar)} gold` });
     for (let g = h.gems; g > 0; g -= STACK.gems) items.push({ icon: 'gem', tip: `${Math.min(g, STACK.gems)} gem${Math.min(g, STACK.gems) > 1 ? 's' : ''}` });
     for (const [k, v] of Object.entries(h.materials)) for (let g = v; g > 0; g -= STACK.material) items.push({ icon: 'sack', tip: `${Math.min(g, STACK.material)} ${k}` });
     const n = Math.max(h.slots, items.length), x0 = W - 8 - n * 13, y = W < 560 && view.mobs.some((m) => m.rank === 'boss' && m.awake) ? H - 50 : H - 21, can = view.nudges && !this.report;
@@ -307,7 +329,7 @@ export class Hud {
     for (let i = 0; i < n; i++) {
       const it = items[i], x = x0 + i * 13, hot = this.mouse.x >= x && this.mouse.x < x + 13 && this.mouse.y >= y && this.mouse.y < y + 13;
       drawSlot(c, x, y, it && it.icon, { lit: (it && it.lit) || (hot && can && it && it.id) });
-      if (it && hot) tip = it.tip + (can && it.id ? (it.icon === 'potion' ? ': click to drink' : ': click to use') : '');
+      if (it && hot) tip = it.tip + (can && it.id ? `: ${touch.on ? 'tap again' : 'click'} to ${it.icon === 'potion' ? 'drink' : 'use'}` : '');
       if (it && it.id && can) this.buttons.push({ id: it.id, x, y, w: 13, h: 13 });
     }
     const full = items.length >= h.slots, label = `Pack ${Math.min(items.length, h.slots)}/${h.slots}`;
@@ -363,7 +385,7 @@ export class Hud {
   }
   drawNaming(dt, W, H) {
     const c = this.ctx, n = this.naming; n.age += dt;
-    const w = 210, h = 86, x = Math.round((W - w) / 2), y = Math.round((H - h) / 2) - 10;
+    const w = 210, h = touch.on ? 98 : 86, x = Math.round((W - w) / 2), y = touch.on ? Math.round(H * 0.1) : Math.round((H - h) / 2) - 10;      // near the top on a tablet, clear of its keyboard
     this.panel(x, y, w, h);
     const mid = (text, yy, color, s = 1) => drawText(c, text, x + Math.round((w - textWidth(text, s)) / 2), yy, color, s, false);
     mid('A new adventurer arrives', y + 12, '#3d2c22');
@@ -371,8 +393,10 @@ export class Hud {
     mid('What is their name?', y + 40, '#7a5a3a');
     const shown = n.text + (Math.floor(n.age * 2.5) % 2 ? '_' : ' ');
     c.fillStyle = '#fbf6e6'; c.fillRect(x + 40, y + 52, w - 80, 14); c.fillStyle = '#b9a67e'; c.fillRect(x + 40, y + 66, w - 80, 1);
-    drawText(c, shown, x + Math.round((w - textWidth(n.text + '_')) / 2), y + 56, '#2a2038', 1, false);
-    mid('Enter to set off', y + 72, '#9a8460');
+    if (n.text || !touch.on) drawText(c, shown, x + Math.round((w - textWidth(n.text + '_')) / 2), y + 56, '#2a2038', 1, false);
+    n.box = [x + 36, y + 46, w - 72, 24].map((v) => v * this.zoom);        // where the unseen typing box goes, in screen pixels
+    if (touch.on) { const go = 'Set off'; this.button('setoff', go, x + Math.round((w - textWidth(go) - 8) / 2), y + 76, { fill: '#3d2c22', edge: '#8a744e', color: '#f6f0df' }); if (!n.text) mid('Tap to type', y + 56, '#b9a67e'); }
+    else mid('Enter to set off', y + 72, '#9a8460');
   }
   // The report card scrolls when the window is too short for all of it. by: font pixels, down is more.
   scrollReport(by) { const R = this.report; if (!R || !R.max) return false; R.scroll = Math.max(0, Math.min(R.max, (R.scroll || 0) + by)); R.held = true; return true; }

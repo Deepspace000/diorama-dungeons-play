@@ -68,6 +68,7 @@ export const PACKS = [
   { name: "Explorer's pack", slots: 12, cost: 280 },
 ];
 export const STACK = { gold: 40, gems: 5, material: 5 };        // how much of each fits in one slot
+// In the Painted Hills gold comes in bars, so more fits in a slot: each dungeon there has its own goldStack (src/levels.js).
 export const POTION = { name: 'Healing draught', cost: 18, heals: 14 };
 
 // Work done on an adventurer's own gear, a step at a time. Their level limits how many steps.
@@ -98,6 +99,8 @@ export const SKILLS = {
 export const CREATURE = {
   slime: 'slimes', bat: 'bats', spider: 'spiders', beetle: 'beetles', sporeling: 'sporelings',
   boss: 'Old Shardback', bossBeetle: 'Old Ironshell', bossBat: 'the Dusk Mother', bossSpider: 'the Broodweaver', bossSpore: 'the Bloom',
+  wasp: 'wasps', frog: 'frogs', crab: 'crabs', mimic: 'mimics', salamander: 'salamanders', wisp: 'wisps', golem: 'golems',
+  bossWasp: 'the Rose Queen', bossFrog: 'Old Gulper', bossCrab: 'the Cistern King', bossSalamander: 'the Kilnmother', bossWisp: 'the Pale Lamp', bossGolem: 'the Keep Warden',
 };
 
 // How an adventurer goes about the work, apart from how they talk. Each has an upside and a cost,
@@ -158,7 +161,7 @@ export const KNOW_AT = { normal: 3, boss: 1 };
 
 // Slots taken by a load: { weapons: [...], potions, gold, gems, materials: { name: count } }
 export function slotsUsed(c) {
-  let n = (c.weapons ? c.weapons.length : 0) + (c.potions || 0) + Math.ceil((c.gold || 0) / STACK.gold) + Math.ceil((c.gems || 0) / STACK.gems);
+  let n = (c.weapons ? c.weapons.length : 0) + (c.potions || 0) + Math.ceil((c.gold || 0) / (c.goldStack || STACK.gold)) + Math.ceil((c.gems || 0) / STACK.gems);
   for (const v of Object.values(c.materials || {})) n += Math.ceil(v / STACK.material);
   return n;
 }

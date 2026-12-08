@@ -5,11 +5,16 @@ import { PixelSprite } from './sprite.js';
 import { softTex, PX } from './assets.js';
 import { sfx, playMusic } from './audio.js';
 import { WEAPONS, CREATURE } from './sim/gear.js';
+import { secretsOf } from './sim/run.js';
+import { TrapView } from './trapview.js';
 
 const SPARK = {            // spark colours; values above 1 glow
   slime: [0.3, 1.7, 1.2], slimelet: [0.3, 1.7, 1.2], bat: [1.1, 0.5, 1.7], spider: [0.9, 0.3, 0.45], boss: [0.4, 1.7, 1.7],
   beetle: [0.5, 0.8, 1.6], sporeling: [1.7, 0.5, 1.3], bossBeetle: [0.5, 0.8, 1.6], bossBat: [1.1, 0.5, 1.7], bossSpider: [1.2, 0.3, 0.9], bossSpore: [1.7, 0.5, 1.3],
   white: [2.2, 2.0, 1.6], gold: [2.4, 1.7, 0.4], dust: [0.5, 0.48, 0.56], stone: [0.42, 0.4, 0.5], heal: [0.5, 2.2, 2.0], web: [1.5, 1.5, 1.7], moth: [2.4, 2.2, 1.0],
+  wasp: [2.0, 1.4, 0.4], frog: [0.5, 1.3, 2.0], crab: [2.0, 0.8, 0.6], mimic: [1.6, 1.0, 0.4], salamander: [0.6, 0.8, 2.0], wisp: [2.2, 2.0, 1.0], golem: [1.6, 1.3, 0.5],
+  bossWasp: [2.2, 0.8, 1.1], bossFrog: [0.5, 1.3, 2.0], bossCrab: [2.0, 0.8, 0.6], bossSalamander: [2.2, 1.0, 0.4], bossWisp: [2.2, 2.0, 1.0], bossGolem: [1.6, 1.3, 0.5],
+  fire: [2.6, 1.1, 0.3], water: [0.5, 1.6, 2.2], steel: [1.8, 1.8, 2.2],
   spores: [0.7, 1.6, 0.5], teal: [0.4, 2.0, 1.6], cyan: [0.6, 1.6, 2.4],
 };
 const LAMP = 22;
@@ -24,6 +29,12 @@ function webTexture(blocksHigh) {
   const tex = new THREE.CanvasTexture(cv); tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = false;
   return tex;
 }
+// which picture a creature of the hills shows in each of its states, where the names differ
+const POSE = {
+  wasp: { sting: 'sting' }, frog: { crouch: 'crouch', leap: 'leap', tongue: 'tongue' }, crab: { walk: 'walk', shut: 'shut' }, mimic: { box: 'box', bite: 'bite' },
+  salamander: { walk: 'walk', spit: 'spit' }, wisp: { faint: 'faint' }, golem: { idle: 'idle', rise: 'rise', walk: 'walk', windup: 'windup', recover: 'recover' },
+};
+const REST = { wisp: 'bright' };
 const PROP = { treasure: 'chest', chest: 'chest', fountain: 'spring', cocoon: 'cocoon', rest: 'fire' };      // the sprite for each kind of stop
 
 export class RunView {
@@ -44,6 +55,7 @@ export class RunView {
     this.halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex('fx/halo.png'), color: 0xffb46a, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.14 }));
     this.halo.scale.setScalar(3.2);
     this.root.add(this.hero.group, this.heroShadow, this.slash.group, this.lantern, this.halo);
+    this.traps = new TrapView(this.root, sparks);
   }
   shadow(w, d) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ map: this.blobTex, transparent: true, depthWrite: false, opacity: 0.6 }));
@@ -85,21 +97,21 @@ export class RunView {
       if (run.done[i]) sprite.play({ chest: 'open', treasure: 'open', cocoon: 'empty', gather: 'picked' }[s.type] || 'idle');
       this.root.add(sprite.group); this.props.push({ stop: i, type: s.type, sprite, x: s.x, y });
     });
-    this.secretChest = null;
-    if (f.secret) {
-      const c = f.secret.chest, sprite = new PixelSprite('chest', { glow: 2.2 });
+    this.secretChests = secretsOf(f).map((secret, i) => {
+      const c = secret.chest, state = run.secrets[i].state, sprite = new PixelSprite('chest', { glow: 2.2 });
       sprite.group.position.set(c.x, c.y, -0.35); sprite.setLight(world.spriteLight(c.x, c.y + 0.4, this.tmp));
-      if (run.secret.state === 'looted') sprite.play('open');
-      world.secretWall.visible = !(run.secret.state === 'open' || run.secret.state === 'looted');
-      this.root.add(sprite.group); this.props.push({ stop: -1, type: 'secret', sprite, x: c.x, y: c.y }); this.secretChest = sprite;
-    }
+      if (state === 'looted') sprite.play('open');
+      world.secretWalls[i].visible = !(state === 'open' || state === 'looted');
+      this.root.add(sprite.group); this.props.push({ stop: -1, type: 'secret', sprite, x: c.x, y: c.y }); return sprite;
+    });
+    this.traps.setFloor(world, run);
     for (const m of run.mobs) this.addMob(m);
   }
   propFor(stop) { return this.props.find((p) => p.stop === stop); }
   addMob(m) {
     if (this.mobs.has(m.id)) return;
     const big = m.rank === 'boss';
-    const sprite = new PixelSprite(m.kind, { glow: m.mind === 'bat' || m.mind === 'spider' ? 3 : m.kind === 'boss' ? 1.6 : m.mind === 'slime' ? 1.0 : 1.4 });
+    const sprite = new PixelSprite(m.kind, { glow: m.mind === 'bat' || m.mind === 'spider' ? 3 : m.kind === 'boss' ? 1.6 : m.mind === 'slime' ? 1.0 : m.kind === 'bossWisp' ? 0.8 : m.mind === 'wisp' ? 1.8 : 1.4 });
     const v = { sprite, kind: m.kind, shadow: null, thread: null };
     if (m.span) { v.shadow = this.shadow(m.r * 2.6, m.r * 1.3); this.root.add(v.shadow); }
     if (m.mind === 'spider') {
@@ -134,7 +146,7 @@ export class RunView {
     hero.update(dt);
     hero.setLight(this.world.spriteLight(hx, hy + 0.8, this.tmp));
     this.heroShadow.position.set(hx, (h.falling || h.dodge ? h.y - 0.3 : hy) + 0.02, 0);
-    this.heroShadow.visible = !ladder && !h.falling;
+    this.heroShadow.visible = !ladder && !h.falling && !h.leap;
 
     hero.group.updateMatrixWorld(true);
     const lp = hero.lightPixel(); hero.pixelToWorld(lp[0], lp[1], this.lampAt);
@@ -173,10 +185,11 @@ export class RunView {
       else if (m.mind === 'boss') s.play(m.state === 'windup' ? 'windup' : m.state === 'leap' ? 'leap' : m.state === 'recover' ? 'slam' : 'idle');
       else if (m.mind === 'spider') s.play('idle');
       else if (m.mind === 'beetle') s.play(m.state === 'charge' ? 'charge' : m.state === 'windup' ? 'windup' : m.state === 'walk' ? 'walk' : 'idle');
+      else if (POSE[m.mind]) s.play(POSE[m.mind][m.state] || REST[m.mind] || 'idle');
       else if (m.mind === 'sporeling') s.play(m.state === 'puff' ? 'puff' : m.awake ? 'walk' : 'idle');
       else s.play(m.hop ? 'hop' : 'idle');
       s.face(m.mind === 'bat' && m.state === 'sleep' ? 1 : m.face);
-      s.flash = m.flash > 0 ? 0.85 : m.state === 'windup' || m.state === 'puff' ? 0.1 + 0.1 * Math.sin(t * 30) : 0;      // a flicker warns of what is coming
+      s.flash = m.flash > 0 ? (run.level.area && m.rank === 'boss' ? 0.3 : 0.85) : m.state === 'windup' || m.state === 'puff' || m.state === 'crouch' || m.state === 'spit' ? 0.1 + 0.1 * Math.sin(t * 30) : 0;      // a flicker warns of what is coming
       s.update(dt);
       s.setLight(this.world.spriteLight(mx, my + 0.4, this.tmp));
       if (v.shadow) { v.shadow.position.set(mx, m.ground + 0.02, s.group.position.z); const k = 1 - Math.min(0.6, (my + hop - m.ground) * 0.3); v.shadow.scale.set(k, k, 1); }
@@ -190,6 +203,7 @@ export class RunView {
       p.sprite.update(dt);
       if (p.type === 'fountain' && Math.random() < dt * 5) this.sparks.burst(p.x, p.y + 0.75, -0.5, SPARK.heal, { count: 1, speed: 0.3, up: 0.9, gravity: -0.5, life: 0.9, spread: 0.5 });
     }
+    this.traps.frame(run, mix, alpha, dt, t);
     // spore clouds hang in the air while they last
     for (const c of run.clouds) if (Math.random() < dt * 26) this.sparks.burst(c.x + (Math.random() - 0.5) * c.r * 1.6, c.y + (Math.random() - 0.5) * 1.6, 0.3, SPARK.spores, { count: 1, speed: 0.3, up: 0.25, gravity: -0.2, life: 1.0, spread: 0.2, size: 2 });
     this.shake = Math.max(0, this.shake - dt * 3.2); this.freeze = Math.max(0, this.freeze - dt);
@@ -202,8 +216,8 @@ export class RunView {
     switch (e.type) {
       case 'spawn': { const m = run.mobs.find((q) => q.id === e.id); if (m) this.addMob(m); break; }
       case 'die': { const v = this.mobs.get(e.id); if (v) { this.dropMob(v); this.mobs.delete(e.id); } break; }
-      case 'crumble': this.world.secretWall.visible = false; break;
-      case 'chest': { const p = e.which === 'secret' ? { sprite: this.secretChest } : this.propFor(e.stop); if (p && p.sprite) p.sprite.play('open'); break; }
+      case 'crumble': this.world.secretWalls[e.which || 0].visible = false; break;
+      case 'chest': { const p = e.which === 'secret' ? { sprite: this.secretChests[e.secret || 0] } : this.propFor(e.stop); if (p && p.sprite) p.sprite.play('open'); break; }
       case 'freed': { const p = this.propFor(e.stop); if (p) p.sprite.play('empty'); break; }
       case 'gather': { const p = this.propFor(e.stop); if (p) p.sprite.play('picked'); break; }
       case 'cut': { const w = (this.webs || []).find((q) => q.stop === e.stop); if (w) w.mesh.visible = false; break; }
@@ -238,11 +252,25 @@ export class RunView {
       }
       case 'hurt': hud.float(`-${e.dmg}`, e.x, e.y + 0.5, e.how === 'spores' ? '#b6f08a' : '#ff5a6e'); sp.burst(e.x, e.y - 0.3, 0.3, e.how === 'spores' ? SPARK.spores : [2.0, 0.4, 0.4], { count: 6, speed: 2.4 }); sfx('hurt'); this.shake = Math.max(this.shake, e.how === 'charge' ? 0.3 : 0.12); break;
       case 'lunge': sfx('squish'); break;
+      case 'jump': sfx('jump'); break;
+      case 'splash': sp.burst(e.x, e.y + 0.7, 0.4, SPARK.water, { count: 24, speed: 2.4, up: 3, life: 0.8, spread: 0.6 }); sfx('splash'); break;
+      case 'trapSeen': hud.float('!', e.x, e.y + 1.5, '#ffe36a', true); sfx('notice'); break;
+      case 'trapStir': sp.burst(e.x, e.y - 0.2, 0.3, SPARK.dust, { count: 10, speed: 0.8, up: -0.4, life: 0.7, spread: 0.6 }); sfx('crackle'); break;
+      case 'trapHit': sp.burst(e.x, e.y + 0.6, 0.3, e.kind === 'flame' ? SPARK.fire : SPARK.steel, { count: 14, speed: 2.8 }); sfx({ spikes: 'clank', flame: 'flame', blade: 'blade' }[e.kind] || 'clank'); this.shake = Math.max(this.shake, 0.14); break;
+      case 'plate': hud.float('click', e.x, e.y + 0.6, '#c8c4d8'); sfx('plate'); break;
+      case 'smash': sp.burst(e.x, e.y + 0.3, 0.3, SPARK.stone, { count: 30, speed: 3.6, up: 1.8, life: 0.8, spread: 0.6, size: 2 }); sfx('slam'); this.shake = Math.max(this.shake, 0.25); break;
+      case 'shot': sfx(e.kind === 'fire' ? 'flame' : e.kind === 'brick' ? 'swing' : 'dart'); break;
+      case 'fizzle': sp.burst(e.x, e.y, 0.25, e.kind === 'fire' ? SPARK.fire : e.kind === 'brick' ? SPARK.golem : SPARK.steel, { count: e.kind === 'dart' ? 5 : 12, speed: 2 }); break;
+      case 'block': sp.burst(e.x, e.y, 0.3, SPARK.steel, { count: 8, speed: 2.6, life: 0.3 }); hud.float('clang', e.x, e.y + 0.6, '#c8c4d8'); sfx('clank'); break;
+      case 'shut': sfx('thud'); break;
+      case 'tongue': sfx('web'); break;
+      case 'leap': sfx('jump'); break;
+      case 'fade': sp.burst(e.x, e.y, 0.3, SPARK.wisp, { count: 8, speed: 0.8, up: 0.5, gravity: -0.4, life: 0.8, spread: 0.4 }); sfx('fade'); break;
       case 'swoop': sfx('squeak'); break;
       case 'charge': sfx('swing'); break;
       case 'step': sfx('step'); break;
       case 'land': sp.burst(e.x, e.y + 0.05, 0.4, SPARK.dust, { count: 6 + e.fall * 3, speed: 1.6, up: 0.8, life: 0.5 }); sfx('land'); if (e.fall >= 3) this.shake = Math.max(this.shake, 0.16); break;
-      case 'wake': sfx(e.rank === 'boss' ? 'roar' : { bat: 'squeak', spider: 'hiss' }[e.kind] || 'squish'); if (e.rank === 'boss') { playMusic('boss'); this.shake = 0.2; } break;
+      case 'wake': sfx(e.rank === 'boss' ? 'roar' : { bat: 'squeak', spider: 'hiss', wasp: 'buzz', frog: 'croak', crab: 'clank', mimic: 'crackle', salamander: 'hiss', wisp: 'fade', golem: 'crackle' }[e.kind] || 'squish'); if (e.rank === 'boss') { playMusic('boss'); this.shake = 0.2; } break;
       case 'web': sp.burst(e.x, e.y, 0.3, SPARK.web, { count: 16, speed: 1.6, up: 0.4, life: 0.8 }); sfx('web'); break;
       case 'windup': sfx('windup'); break;
       case 'slam': sp.burst(e.x, e.y + 0.05, 0.4, SPARK.dust, { count: 26, speed: 4, up: 1.2, life: 0.6, spread: 1.6 }); sfx('slam'); this.shake = 0.42; break;

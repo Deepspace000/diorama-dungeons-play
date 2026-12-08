@@ -3,6 +3,7 @@
 // An adventurer remembers which lines they have already used, from one run to the next, and
 // works through everything they could say at a given moment before any of it is heard again.
 import { rng } from './rng.js';
+import { HILL_BARKS, HILL_VOICES, HILL_KIN, HILL_RULES, addLines } from './barks2.js';
 
 // How each kind of weakness is talked about. "fits" is said when the adventurer's own weapon
 // matches the weakness, "lacks" when it does not.
@@ -519,6 +520,9 @@ export function tongue(kin, text, name = 'Me') {
   if (kin === 'goblin') return telegraph(text, name);
   return text;
 }
+
+// The lines for the Painted Hills are kept in their own file.
+addLines(BARKS, HILL_BARKS); addLines(VOICE_LINES, HILL_VOICES); addLines(KIN_LINES, HILL_KIN); Object.assign(RULES, HILL_RULES);
 
 const ALWAYS_SAID = { tooHard: 1, retreat: 1, see: 1, treasure: 1 };      // even the quiet ones say these
 // A line is remembered as a short number worked out from its words, so the memory stays small
