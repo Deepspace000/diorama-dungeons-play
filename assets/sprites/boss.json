@@ -1,0 +1,35 @@
+{
+  "frameW": 52,
+  "frameH": 40,
+  "count": 5,
+  "pxPerUnit": 16,
+  "anchorX": 26,
+  "baseline": 39,
+  "anims": {
+    "idle": {
+      "frames": [
+        0,
+        1
+      ],
+      "fps": 3
+    },
+    "windup": {
+      "frames": [
+        2
+      ],
+      "fps": 1
+    },
+    "leap": {
+      "frames": [
+        3
+      ],
+      "fps": 1
+    },
+    "slam": {
+      "frames": [
+        4
+      ],
+      "fps": 1
+    }
+  }
+}

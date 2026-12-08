@@ -1,0 +1,51 @@
+// The buildings a town can grow, what each costs, and what each gives adventurers to do with
+// their time off. The tavern is there from the start; the rest go up on the staked plots.
+import { DRUNK } from '../sim/gear.js';
+
+export const BUILDINGS = {
+  tavern:   { name: 'The tavern', cost: 0, blurb: 'Socialise, booze, sleep.' },
+  park:     { name: 'Park', cost: 220, blurb: 'Somewhere to walk and to exercise, and a cat to make friends with.' },
+  trader:   { name: 'Trader', cost: 260, blurb: 'Buys what your adventurers find, and sells bigger packs. Shopping cheers people up, too.' },
+  smith:    { name: 'Blacksmith', cost: 320, blurb: 'A finer edge than the innkeeper can put on a blade, and weapons bought and sold.' },
+  armourer: { name: 'Armourer', cost: 320, blurb: 'Better jerkins and bucklers than the innkeeper keeps.' },
+  green:    { name: 'Outdoor area', cost: 180, blurb: 'A quiet corner for drawing and other restful skills, which get better with practice.' },
+  library:  { name: 'Library', cost: 380, blurb: 'Reading up on creatures: knowledge without the bruises.' },
+  herbs:    { name: 'Herbatorium', cost: 380, blurb: 'Healing draughts brewed from glowcaps, and sold for less than the bar asks.' },
+  loft:     { name: 'Tavern loft', cost: 300, blurb: 'Two more beds under the roof, so room for two more adventurers.' },
+};
+export const PLOTS = ['park', 'trader', 'smith', 'armourer', 'green', 'library', 'herbs'];      // one staked plot for each, in this order
+
+// What an adventurer can do with time off. at: the building it needs. seconds: how long it takes.
+// morale and health (a share of full health) come in steadily over that time; the rest happen as noted.
+export const ACTIVITIES = {
+  rest:     { at: 'tavern', name: 'To bed', doing: 'In bed', yes: 'To bed' },
+  drink:    { at: 'tavern', name: 'A drink at the bar', doing: 'Having a drink', yes: 'Buy the drink', cost: 6, seconds: 120, morale: 15, health: 0.15, drunk: true, heard: true },
+  meal:     { at: 'tavern', name: 'A hot meal', doing: 'Eating', yes: 'Order the meal', cost: 8, seconds: 60, morale: 4, health: 0.35 },
+  chat:     { at: 'tavern', name: 'An evening of talk', doing: 'Talking by the fire', yes: 'Pull up a chair', cost: 0, seconds: 180, morale: 10, heard: true, company: true },
+  walk:     { at: 'park', name: 'A walk in the park', doing: 'Walking in the park', yes: 'Go for a walk', cost: 0, seconds: 240, morale: 16, health: 0.1 },
+  exercise: { at: 'park', name: 'Exercise in the park', doing: 'Exercising', yes: 'Go and exercise', cost: 0, seconds: 300, morale: 4, limber: 1200 },
+  pet:      { at: 'park', name: 'Time with the park cat', doing: 'With the park cat', yes: 'Find the cat', cost: 4, seconds: 180, morale: 22 },
+  shop:     { at: 'trader', name: 'Retail therapy', doing: 'Shopping', yes: 'Go shopping', cost: 25, seconds: 150, morale: 20 },
+  sketch:   { at: 'green', name: 'Sketching outdoors', doing: 'Sketching', yes: 'Go and draw', cost: 2, seconds: 300, morale: 12, craft: true },
+  read:     { at: 'library', name: 'Reading up on creatures', doing: 'Reading', yes: 'Go and read', cost: 10, seconds: 300, morale: 4, learn: 2 },
+};
+export const MATERIAL_PRICE = { glowcap: 4, 'crystal shard': 8, 'beetle shell': 10, 'bat wing': 10, 'spider silk': 12, 'spore cap': 12 };      // what the trader pays
+export const BREW = { item: 'glowcap', amount: 3 };              // what the herbatorium needs for one healing draught
+export const findsWorth = (materials) => Object.entries(materials || {}).reduce((a, [k, v]) => a + v * (MATERIAL_PRICE[k] || 3), 0);
+
+// What a pastime does, in words, for the player to read before choosing it.
+export function describe(id, hero = {}) {
+  const A = ACTIVITIES[id]; if (!A) return null;
+  if (id === 'rest') return { title: A.name, yes: A.yes, lines: ['Health comes back fast: about 2 minutes from nothing', 'Morale up 6 a minute', 'Sleeps off any drink', 'They stay in bed until they are right again. Sending them out wakes them.', 'Costs nothing.'] };
+  const lines = [], craft = hero.craft || 0;
+  if (A.morale) lines.push(`Morale up ${A.morale + (A.craft ? 2 * craft : 0)}` + (A.craft && craft ? ' (the practice shows)' : ''));
+  if (A.health) lines.push(`Health up ${Math.round(A.health * 100)}%`);
+  if (A.heard) lines.push('You hear how they talk, if you have not yet');
+  if (A.drunk) lines.push(`Then drunk for ${DRUNK.seconds / 60} minutes: about one swing in six goes wide, slower on their feet, slurred speech`);
+  if (A.limber) lines.push(`Limber for ${A.limber / 60} minutes after: a little quicker, and hits a little harder`);
+  if (A.craft) lines.push(`They get better at it each time (now ${craft} of 5), and each step leaves them a little calmer for good`);
+  if (A.learn) lines.push('They read up on a creature they do not know yet: as good as beating two of them');
+  if (A.company) lines.push('Needs someone else at the tavern to talk to');
+  lines.push(`Takes ${Math.round(A.seconds / 60 * 10) / 10} minutes. ` + (A.cost ? `Costs ${A.cost} gold.` : 'Costs nothing.'));
+  return { title: A.name, yes: A.yes, lines };
+}

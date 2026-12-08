@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Diorama Dungeons: Pocket Quests</title><style>html, body { margin: 0; height: 100%; background: #000; }</style></head>
+<body>
+  <!-- The way in when the game is opened in a browser: the title page. -->
+  <script type="module">
+    const slot = new URLSearchParams(location.search).get('slot');
+    location.replace('./title.html' + (slot ? '?slot=' + slot : ''));
+  </script>
+</body>
+</html>

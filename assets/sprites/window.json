@@ -1,0 +1,16 @@
+{
+  "frameW": 12,
+  "frameH": 12,
+  "count": 1,
+  "pxPerUnit": 16,
+  "anchorX": 6,
+  "baseline": 12,
+  "anims": {
+    "lit": {
+      "frames": [
+        0
+      ],
+      "fps": 1
+    }
+  }
+}

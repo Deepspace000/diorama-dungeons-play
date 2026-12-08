@@ -1,0 +1,416 @@
+import { WEAPONS, STACK } from './sim/gear.js';
+
+// Everything drawn over the scene, in a hand-made pixel font on a small canvas that is scaled up
+// crisply: the stat block, speech bubbles, damage numbers, health bars, buttons, the name prompt
+// and the report card.
+
+// Each glyph is rows of '#' and '.', separated by '/'. Seven rows sit on the line; two more hang below.
+const GLYPHS = {
+  A: '.###./#...#/#...#/#####/#...#/#...#/#...#', B: '####./#...#/#...#/####./#...#/#...#/####.',
+  C: '.###./#...#/#..../#..../#..../#...#/.###.', D: '####./#...#/#...#/#...#/#...#/#...#/####.',
+  E: '#####/#..../#..../####./#..../#..../#####', F: '#####/#..../#..../####./#..../#..../#....',
+  G: '.###./#...#/#..../#.###/#...#/#...#/.###.', H: '#...#/#...#/#...#/#####/#...#/#...#/#...#',
+  I: '###/.#./.#./.#./.#./.#./###', J: '..###/...#./...#./...#./...#./#..#./.##..',
+  K: '#...#/#..#./#.#../##.../#.#../#..#./#...#', L: '#..../#..../#..../#..../#..../#..../#####',
+  M: '#...#/##.##/#.#.#/#.#.#/#...#/#...#/#...#', N: '#...#/##..#/#.#.#/#..##/#...#/#...#/#...#',
+  O: '.###./#...#/#...#/#...#/#...#/#...#/.###.', P: '####./#...#/#...#/####./#..../#..../#....',
+  Q: '.###./#...#/#...#/#...#/#.#.#/#..#./.##.#', R: '####./#...#/#...#/####./#.#../#..#./#...#',
+  S: '.####/#..../#..../.###./....#/....#/####.', T: '#####/..#../..#../..#../..#../..#../..#..',
+  U: '#...#/#...#/#...#/#...#/#...#/#...#/.###.', V: '#...#/#...#/#...#/#...#/#...#/.#.#./..#..',
+  W: '#...#/#...#/#...#/#.#.#/#.#.#/##.##/#...#', X: '#...#/#...#/.#.#./..#../.#.#./#...#/#...#',
+  Y: '#...#/#...#/.#.#./..#../..#../..#../..#..', Z: '#####/....#/...#./..#../.#.../#..../#####',
+  a: '...../...../.###./....#/.####/#...#/.####', b: '#..../#..../####./#...#/#...#/#...#/####.',
+  c: '..../..../.###/#.../#.../#.../.###', d: '....#/....#/.####/#...#/#...#/#...#/.####',
+  e: '...../...../.###./#...#/#####/#..../.###.', f: '..##/.#../###./.#../.#../.#../.#..',
+  g: '...../...../.####/#...#/#...#/#...#/.####/....#/.###.', h: '#..../#..../####./#...#/#...#/#...#/#...#',
+  i: '#/./#/#/#/#/#', j: '..#/.../..#/..#/..#/..#/..#/#.#/.#.',
+  k: '#.../#.../#..#/#.#./##../#.#./#..#', l: '#/#/#/#/#/#/#',
+  m: '...../...../##.#./#.#.#/#.#.#/#.#.#/#.#.#', n: '...../...../####./#...#/#...#/#...#/#...#',
+  o: '...../...../.###./#...#/#...#/#...#/.###.', p: '...../...../####./#...#/#...#/#...#/####./#..../#....',
+  q: '...../...../.####/#...#/#...#/#...#/.####/....#/....#', r: '..../..../#.##/##../#.../#.../#...',
+  s: '..../..../.###/#.../.##./...#/###.', t: '.#../.#../###./.#../.#../.#../..##',
+  u: '...../...../#...#/#...#/#...#/#...#/.####', v: '...../...../#...#/#...#/#...#/.#.#./..#..',
+  w: '...../...../#...#/#.#.#/#.#.#/#.#.#/.#.#.', x: '...../...../#...#/.#.#./..#../.#.#./#...#',
+  y: '...../...../#...#/#...#/#...#/#...#/.####/....#/.###.', z: '...../...../#####/...#./..#../.#.../#####',
+  0: '.###./#...#/#..##/#.#.#/##..#/#...#/.###.', 1: '..#../.##../..#../..#../..#../..#../.###.',
+  2: '.###./#...#/....#/...#./..#../.#.../#####', 3: '####./....#/....#/.###./....#/....#/####.',
+  4: '...#./..##./.#.#./#..#./#####/...#./...#.', 5: '#####/#..../####./....#/....#/#...#/.###.',
+  6: '.###./#..../#..../####./#...#/#...#/.###.', 7: '#####/....#/...#./..#../..#../..#../..#..',
+  8: '.###./#...#/#...#/.###./#...#/#...#/.###.', 9: '.###./#...#/#...#/.####/....#/....#/.###.',
+  ' ': '.../.../.../.../.../.../...', '(': '.#/#./#./#./#./#./.#', ')': '#./.#/.#/.#/.#/.#/#.',
+  '+': '...../..#../..#../#####/..#../..#../.....', '-': '..../..../..../####/..../..../....',
+  '/': '....#/...#./...#./..#../.#.../.#.../#....', '.': '././././././#', ':': './#/././#/./.',
+  '!': '#/#/#/#/#/./#', "'": '#/#/././././.', ',': '../../../../../.#/.#/#.',
+  '?': '.###./#...#/....#/...#./..#../...../..#..', '_': '...../...../...../...../...../...../#####',
+  '%': '##..#/##.#./...#./..#../.#.../.#.##/#..##', ';': '../.#/../../.#/.#/#.', '"': '#.#/#.#/.../.../.../.../...',
+  '<': '...#/..#./.#../#.../.#../..#./...#', '>': '#.../.#../..#./...#/..#./.#../#...', '=': '..../..../####/..../####/..../....', '*': '...../#.#.#/.###./#####/.###./#.#.#/.....',
+  // little pictures
+  '♥': '.##.##./#######/#######/#######/.#####./..###../...#...',
+  '†': '......#/.....##/....##./#..##../.###.../.##..../#..#...',
+  '◊': '#######/#######/#######/#######/.#####./..###../...#...',
+  '✦': '...#.../...#.../..###../#######/..###../...#.../...#...',
+  '●': '..###../.#####./#######/#######/#######/.#####./..###..',
+  '◆': '...#.../..###../.#####./#######/.#####./..###../...#...',
+  '▸': '#..../##.../###../####./###../##.../#....',
+  '♪': '..###/..#.#/..#../..#../.##../###../.#...',
+  '★': '...#.../...#.../#######/.#####./..###../.##.##./#.....#',
+};
+const FONT = Object.fromEntries(Object.entries(GLYPHS).map(([k, v]) => [k, v.split('/')]));
+// Little pictures for what is in a pack.
+const ICON_ART = {
+  sword:  '.......##/......###/.....###./....###../#..###.../.####..../..##...../.#.##..../#...#....',
+  club:   '.....###./....#####/....#####/...#####./..####.../..###..../.##....../##......./#........',
+  spear:  '......###/......###/.....####/....#..../...#...../..#....../.#......./#......../.........',
+  potion: '...###.../...#.#.../...#.#.../..#...#../.#.....#./.#######./.#######./.#######./..#####..',
+  coin:   '...###.../.#######./.##...##./###.#.###/###.#.###/###.#.###/.##...##./.#######./...###...',
+  gem:    '........./..#####../.#######./#########/.#######./..#####../...###.../....#..../.........',
+  sack:   '...###.../..#####../...###.../..#####../.#######./#########/#########/.#######./..#####..',
+};
+const ICONS = Object.fromEntries(Object.entries(ICON_ART).map(([k, v]) => [k, v.split('/')]));
+export const ICON_COLOR = { sword: '#c9d4e8', club: '#c99a5e', spear: '#e2dfc6', potion: '#ff6e8a', coin: '#ffcb52', gem: '#62d8ff', sack: '#9fe8d8' };
+export function drawIcon(ctx, name, x, y, color) {
+  const g = ICONS[name]; if (!g) return;
+  ctx.fillStyle = color || ICON_COLOR[name];
+  for (let r = 0; r < g.length; r++) for (let c = 0; c < g[r].length; c++) if (g[r][c] === '#') ctx.fillRect(x + c, y + r, 1, 1);
+}
+// One slot of a pack: a small box, with a picture if something is in it.
+export function drawSlot(ctx, x, y, icon, { lit = false, dark = true, count = '' } = {}) {
+  ctx.fillStyle = lit ? '#fff2a8' : dark ? '#5a4c86' : '#8a744e'; ctx.fillRect(x, y, 13, 13);
+  ctx.fillStyle = dark ? 'rgba(18,12,32,0.92)' : '#d6c8a6'; ctx.fillRect(x + 1, y + 1, 11, 11);
+  if (icon) drawIcon(ctx, icon, x + 2, y + 2);
+  if (count) drawText(ctx, String(count), x + 13 - textWidth(String(count)), y + 15, dark ? '#ffcb52' : '#3d2c22', 1, dark);
+}
+const GRADE_COLOR = { S: '#f2b21e', A: '#4caf50', B: '#3f8fd8', C: '#e08a2a', D: '#c8402f', '-': '#8a8478' };
+
+export function textWidth(text, scale = 1) {
+  let w = 0;
+  for (const ch of text) w += (FONT[ch] || FONT[' '])[0].length + 1;
+  return (w - 1) * scale;
+}
+export function drawText(ctx, text, x, y, color, scale = 1, shadow = true) {
+  for (const pass of shadow ? [1, 0] : [0]) {
+    ctx.fillStyle = pass ? 'rgba(8,4,16,0.85)' : color;
+    let cx = x + pass * scale;
+    for (const ch of text) {
+      const g = FONT[ch] || FONT[' '];
+      for (let r = 0; r < g.length; r++) for (let c = 0; c < g[r].length; c++)
+        if (g[r][c] === '#') ctx.fillRect(cx + c * scale, y + (r + pass) * scale, scale, scale);
+      cx += (g[0].length + 1) * scale;
+    }
+  }
+}
+export function wrapText(text, maxPx) {
+  const lines = []; let line = '';
+  for (const word of text.split(' ')) {
+    const next = line ? line + ' ' + word : word;
+    if (textWidth(next) > maxPx && line) { lines.push(line); line = word; } else line = next;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+export class Hud {
+  constructor(canvas) {
+    this.canvas = canvas; this.ctx = canvas.getContext('2d');
+    this.floats = []; this.bubble = null; this.buttons = []; this.mouse = { x: -1, y: -1 };
+    this.report = null; this.naming = null; this.titleT = 0; this.warnT = 0; this.time = 0; this.bannerT = 0; this.bannerText = '';
+  }
+  resize(cssW, cssH) {
+    this.css = [cssW, cssH];
+    this.zoom = Math.max(1, Math.min(3, Math.round(Math.min(cssH / 330, cssW / 300))) - (this.shrink || 0));      // screen pixels per font pixel: big, but never so big that a narrow window runs out of room
+    this.canvas.width = Math.ceil(cssW / this.zoom); this.canvas.height = Math.ceil(cssH / this.zoom);
+  }
+  // ── things the game tells the HUD ──
+  say(text) { this.bubble = { text, lines: wrapText(text, 132), age: 0, hold: Math.max(2.4, 1.2 + text.length * 0.06) }; }
+  float(text, wx, wy, color, big = false) { this.floats.push({ text, wx: wx + (Math.random() - 0.5) * 0.3, wy, color, big, age: 0 }); }
+  // notes: extra lines under the loot, each { text, color }
+  showReport(result, buttons, notes = []) { this.report = { result, buttons, age: 0, shown: 0, notes: notes.flatMap((n) => wrapText(n.text, 222).map((text) => ({ text, color: n.color }))) }; }
+  askName(suggestion) { this.naming = { text: suggestion || '', age: 0 }; }
+  // A box of advice that waits for any key. It carries a button to turn such hints off for good.
+  // floating: it sits near the top while the game carries on under it, types itself out, and closes itself after a while.
+  showHint(text, prompt = 'Press any key to start', floating = false) { this.hint = { text, prompt, floating, age: 0 }; }
+  startRun() { this.hint = null; if (this.shrink) { this.shrink = 0; this.resize(...this.css); } this.report = null; this.naming = null; this.titleT = 0; this.floats = []; this.bubble = null; this.warnT = 0; }
+  warn() { this.warnT = 6; }
+  banner(text) { this.bannerText = text; this.bannerT = 3.2; }
+
+  // Level and a bar that fills towards the next one. The newest gain glows for a moment.
+  levelGauge(x, y, h, dt, ink = null) {
+    const c = this.ctx, label = `Lv ${h.level}`, bx = x + textWidth(label) + 5, bw = 62;
+    const span = Math.max(1, h.xpNext - h.xpFrom), have = Math.max(0, h.xp - h.xpFrom), fill = Math.min(bw, Math.round(bw * have / span));
+    if (this.gaugeXp !== undefined && h.xp > this.gaugeXp + 1e-6) { this.gaugeFlash = 0.7; this.gaugeFrom = Math.min(bw, Math.round(bw * Math.max(0, this.gaugeXp - h.xpFrom) / span)); }
+    this.gaugeXp = h.xp; this.gaugeFlash = Math.max(0, (this.gaugeFlash || 0) - dt);
+    drawText(c, label, x, y, ink || '#fff2a8', 1, !ink);
+    c.fillStyle = ink ? '#3d2c22' : 'rgba(8,4,16,0.85)'; c.fillRect(bx - 1, y - 1, bw + 2, 9);
+    c.fillStyle = ink ? '#cbbd98' : '#2c3a2a'; c.fillRect(bx, y, bw, 7);
+    c.fillStyle = '#7fd857'; c.fillRect(bx, y, fill, 7);
+    c.fillStyle = '#b6f08a'; c.fillRect(bx, y, fill, 2);
+    if (this.gaugeFlash > 0 && fill > this.gaugeFrom) { c.fillStyle = `rgba(255,255,255,${Math.min(1, this.gaugeFlash * 2)})`; c.fillRect(bx + this.gaugeFrom, y, fill - this.gaugeFrom, 7); }
+    const n = `${Math.floor(have)}/${span}`;
+    drawText(c, n, bx + bw + 5, y, ink ? '#8a744e' : '#92e56c', 1, !ink);
+  }
+
+  // Typing a name. Returns the finished name when Enter is pressed.
+  key(e) {
+    const n = this.naming; if (!n) return null;
+    if (e.key === 'Enter') { const name = n.text.trim() || 'Wren'; this.naming = null; return name; }
+    if (e.key === 'Backspace') n.text = n.text.slice(0, -1);
+    else if (e.key.length === 1 && FONT[e.key] && /[A-Za-z0-9 '\-]/.test(e.key) && n.text.length < 12) n.text += e.key;
+    return null;
+  }
+  // A click, in screen pixels. Returns the name of the button hit, if any.
+  click(cssX, cssY) {
+    const x = cssX / this.zoom, y = cssY / this.zoom;
+    for (const b of this.buttons) if (x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h) return b.id;
+    return null;
+  }
+  hover(cssX, cssY) { this.mouse.x = cssX / this.zoom; this.mouse.y = cssY / this.zoom; return !!this.click(cssX, cssY); }
+
+  button(id, label, x, y, opts = {}) {
+    const c = this.ctx, w = textWidth(label) + 8, h = 13, hot = this.mouse.x >= x && this.mouse.x < x + w && this.mouse.y >= y && this.mouse.y < y + h;
+    c.fillStyle = opts.fill || (hot ? 'rgba(70,56,110,0.92)' : 'rgba(18,12,32,0.78)'); c.fillRect(x, y, w, h);
+    c.fillStyle = opts.edge || (hot ? '#c9b8ff' : '#5a4c86'); c.fillRect(x, y, w, 1); c.fillRect(x, y + h - 1, w, 1); c.fillRect(x, y, 1, h); c.fillRect(x + w - 1, y, 1, h);
+    drawText(c, label, x + 4, y + 3, opts.color || (hot ? '#ffffff' : '#d6ccf2'));
+    this.buttons.push({ id, x, y, w, h });
+    return w;
+  }
+
+  // ── drawing, once per frame ──
+  // view: { project(x,y,z) → [screenX, screenY] in screen pixels, hero, mobs, level, speed, nudges, muted, running }
+  draw(dt, view) {
+    const c = this.ctx, W = this.canvas.width, H = this.canvas.height, z = this.zoom;
+    const at = (x, y, zz = 0) => { const p = view.project(x, y, zz); return [Math.round(p[0] / z), Math.round(p[1] / z)]; };
+    this.time += dt; this.titleT += dt; this.warnT = Math.max(0, this.warnT - dt);
+    c.clearRect(0, 0, W, H); this.buttons = [];
+
+    if (view.running && view.hero) {
+      const h = view.hero;
+      // health bars over hurt creatures, and a long one for the boss
+      for (const m of view.mobs) {
+        if (m.rank === 'boss') {
+          if (!m.awake) continue;
+          const bw = Math.min(220, W - 160), bx = Math.round((W - bw) / 2), by = H - 22;
+          drawText(c, m.name, Math.round((W - textWidth(m.name)) / 2), by - 11, '#ffd9f4');
+          c.fillStyle = 'rgba(8,4,16,0.85)'; c.fillRect(bx - 1, by - 1, bw + 2, 7);
+          c.fillStyle = '#4a2140'; c.fillRect(bx, by, bw, 5);
+          c.fillStyle = '#ff5ab4'; c.fillRect(bx, by, Math.round(bw * Math.max(0, m.hp) / m.hpMax), 5);
+        } else if (m.hp < m.hpMax) {
+          const [sx, sy] = at(m.x, m.y + (m.span ? m.r * 2 + 0.25 : m.r + 0.3));
+          c.fillStyle = 'rgba(8,4,16,0.85)'; c.fillRect(sx - 7, sy - 1, 14, 4);
+          c.fillStyle = '#ff5a6e'; c.fillRect(sx - 6, sy, Math.max(1, Math.round(12 * m.hp / m.hpMax)), 2);
+        }
+      }
+      // damage numbers and pick-ups drift upward
+      for (let i = this.floats.length - 1; i >= 0; i--) {
+        const f = this.floats[i]; f.age += dt;
+        if (f.age > 1.1) { this.floats.splice(i, 1); continue; }
+        const [sx, sy] = at(f.wx, f.wy + f.age * 0.9 + (f.age < 0.12 ? f.age * 2.5 : 0.3)), s = f.big ? 2 : 1;
+        if (f.age < 0.95 || Math.floor(f.age * 30) % 2) drawText(c, f.text, sx - Math.round(textWidth(f.text, s) / 2), sy, f.color, s);
+      }
+      // what the adventurer is saying
+      if (this.bubble) {
+        const b = this.bubble; b.age += dt;
+        if (b.age > b.hold) this.bubble = null;
+        else {
+          const shown = Math.floor(b.age * 34); let left = shown;
+          const bw = Math.max(...b.lines.map((l) => textWidth(l))) + 10, bh = b.lines.length * 10 + 7;
+          const [hx, hy] = at(h.x, h.y + 2.05);
+          const bx = Math.max(3, Math.min(W - bw - 3, hx - Math.round(bw / 2))), by = Math.max(3, hy - bh - 5);
+          c.fillStyle = '#17111f'; c.fillRect(bx - 1, by, bw + 2, bh); c.fillRect(bx, by - 1, bw, bh + 2);
+          c.fillStyle = '#f6f0df'; c.fillRect(bx, by, bw, bh);
+          const tx = Math.max(bx + 4, Math.min(bx + bw - 8, hx));
+          c.fillStyle = '#17111f'; c.fillRect(tx - 1, by + bh, 5, 1); c.fillRect(tx, by + bh + 1, 3, 1); c.fillRect(tx + 1, by + bh + 2, 1, 2);
+          c.fillStyle = '#f6f0df'; c.fillRect(tx, by + bh - 1, 3, 2); c.fillRect(tx + 1, by + bh + 1, 1, 1);
+          b.lines.forEach((line, i) => { const part = line.slice(0, Math.max(0, left)); left -= line.length + 1; drawText(c, part, bx + 5, by + 5 + i * 10, '#2a2038', 1, false); });
+          b.typed = Math.min(shown, b.text.length);
+        }
+      }
+      // the stat block
+      const L = view.level, lines = [
+        [h.name, '#ffffff'],
+        ['gauge', ''],
+        ['health', ''],
+        [`† ${h.atk}  ${WEAPONS[h.wield] ? WEAPONS[h.wield].short.toLowerCase() : h.weapon}`, '#62b0ff'],
+        [`◊ ${h.def}   Power ${h.power}`, '#c98bff'],
+        [`● ${h.gold}` + (h.gems ? `  ◆ ${h.gems}` : ''), '#ffcb52'],
+      ];
+      if (h.web > 0) lines.push(['webbed', '#d9d6e6']);
+      if (view.drunk) lines.push(['drunk', '#ffcb52']);
+      let y = H - 8 - lines.length * 11;
+      for (const [text, color] of lines) {
+        if (text === 'gauge') this.levelGauge(8, y, h, dt);
+        else if (text === 'health') {                          // a bar, with the numbers beside it
+          const hp = Math.max(0, h.hp), low = hp / h.hpMax < 0.35, blink = low && Math.floor(this.time * 4) % 2, bx = 8 + textWidth('Lv 1') + 5, bw = 62, fill = Math.round(bw * hp / h.hpMax);
+          drawText(c, '♥', 8, y, blink ? '#ffffff' : '#ff5a6e');
+          c.fillStyle = 'rgba(8,4,16,0.85)'; c.fillRect(bx - 1, y - 1, bw + 2, 9); c.fillStyle = '#4a2130'; c.fillRect(bx, y, bw, 7);
+          c.fillStyle = blink ? '#ffffff' : low ? '#ff8a3a' : '#ff5a6e'; c.fillRect(bx, y, fill, 7); c.fillStyle = 'rgba(255,255,255,0.28)'; c.fillRect(bx, y, fill, 2);
+          drawText(c, `${hp}/${h.hpMax}`, bx + bw + 5, y, blink ? '#ffffff' : '#ff9aa8');
+        } else drawText(c, text, 8, y, color);
+        if (text === h.name && h.voice && h.voiceKnown) drawText(c, h.voice, 8 + textWidth(h.name) + 7, y, '#8f88aa');      // what kind of talker they are, once you have heard them out
+        y += 11;
+      }
+      this.drawPack(h, view, W, H);
+      if (view.minimap) this.drawMinimap(view.minimap, W);
+      if (this.bannerT > 0) {                                // a big shout across the top, e.g. on a new level
+        this.bannerT -= dt;
+        const s = 3, bob = Math.round(Math.sin(this.time * 9) * 2), flash = Math.floor(this.time * 8) % 2;
+        if (this.bannerT > 0.4 || flash) drawText(c, this.bannerText, Math.round((W - textWidth(this.bannerText, s)) / 2), Math.round(H * 0.2) + bob, flash ? '#fff2a8' : '#ffcb52', s);
+      }
+      // title: large at first, then tucked into the corner with the clock
+      const mm = Math.floor(view.time / 60), ss = String(Math.floor(view.time % 60)).padStart(2, '0');
+      if (this.titleT < 5) {
+        c.globalAlpha = Math.min(1, 5 - this.titleT);
+        const title = `Level ${L.level}`;
+        drawText(c, title, Math.round((W - textWidth(title, 2)) / 2), 22, '#f4f0ff', 2);
+        drawText(c, L.name, Math.round((W - textWidth(L.name)) / 2), 42, '#9fe8d8');
+        if (L.power) { const rated = `Rated power ${L.power[0]} to ${L.power[1]}. ${h.name} has ${h.power}.`; drawText(c, rated, Math.round((W - textWidth(rated)) / 2), 54, h.power < L.power[0] ? '#ff8a8a' : h.power < L.power[1] ? '#ffcb52' : '#92e56c'); }
+        c.globalAlpha = 1;
+      }
+      // buttons, right to left along the top
+      let bx = W - 6;
+      const place = (id, label, opts) => { bx -= textWidth(label) + 8; this.button(id, label, bx, 5, opts); bx -= 3; };
+      place('mute', view.muted ? '♪ off' : '♪ on');
+      if (view.speed) place('speed', `▸ ${view.speed}x`);
+      if (!this.report) place('nudges', view.nudges ? 'Nudges on' : 'Nudges off');
+      if (view.nudges && !this.report) place('retreat', 'Call back', this.warnT > 0 && Math.floor(this.time * 3) % 2 ? { fill: 'rgba(150,40,50,0.95)', edge: '#ffb0a8', color: '#ffffff' } : undefined);
+      // where and when, shortened if the window is too narrow to fit it beside the buttons
+      const long = `Level ${L.level}  ${L.name}  ${view.floors > 1 ? `Floor ${view.floor}/${view.floors}  ` : ''}${mm}:${ss}`;
+      drawText(c, textWidth(long) < bx - 12 ? long : `${mm}:${ss}`, 8, textWidth(long) < bx - 12 || bx > 40 ? 8 : 22, '#cfc8e8');
+    }
+    if (view.veil > 0) { c.fillStyle = `rgba(4,2,10,${Math.min(1, view.veil)})`; c.fillRect(0, 0, W, H); if (view.floors > 1 && view.veil > 0.25) { const text = `Floor ${view.floor}`; drawText(c, text, Math.round((W - textWidth(text, 2)) / 2), Math.round(H / 2) - 8, '#cfc8e8', 2); } }
+    if (this.naming) this.drawNaming(dt, W, H);
+    if (this.hint) this.drawHint(dt, W, H);
+    if (this.report) this.drawReport(dt, W, H);
+  }
+
+  // The pack, along the bottom on the right: one box per slot. With nudges on, a weapon can be
+  // clicked to take it in hand and a draught to drink it; "auto" hands the pack back to the adventurer.
+  drawPack(h, view, W, H) {
+    const c = this.ctx, items = [];
+    for (const w of h.weapons) items.push({ icon: w, lit: w === h.wield, id: w === h.wield ? null : `pack:equip:${w}`, tip: `${WEAPONS[w].name}, ${WEAPONS[w].blow}` + (w === h.wield ? ' (in hand)' : '') });
+    for (let i = 0; i < h.potions; i++) items.push({ icon: 'potion', id: 'pack:potion', tip: 'Healing draught' });
+    for (let g = h.gold; g > 0; g -= STACK.gold) items.push({ icon: 'coin', tip: `${Math.min(g, STACK.gold)} gold` });
+    for (let g = h.gems; g > 0; g -= STACK.gems) items.push({ icon: 'gem', tip: `${Math.min(g, STACK.gems)} gem${Math.min(g, STACK.gems) > 1 ? 's' : ''}` });
+    for (const [k, v] of Object.entries(h.materials)) for (let g = v; g > 0; g -= STACK.material) items.push({ icon: 'sack', tip: `${Math.min(g, STACK.material)} ${k}` });
+    const n = Math.max(h.slots, items.length), x0 = W - 8 - n * 13, y = W < 560 && view.mobs.some((m) => m.rank === 'boss' && m.awake) ? H - 50 : H - 21, can = view.nudges && !this.report;
+    let tip = null;
+    for (let i = 0; i < n; i++) {
+      const it = items[i], x = x0 + i * 13, hot = this.mouse.x >= x && this.mouse.x < x + 13 && this.mouse.y >= y && this.mouse.y < y + 13;
+      drawSlot(c, x, y, it && it.icon, { lit: (it && it.lit) || (hot && can && it && it.id) });
+      if (it && hot) tip = it.tip + (can && it.id ? (it.icon === 'potion' ? ': click to drink' : ': click to use') : '');
+      if (it && it.id && can) this.buttons.push({ id: it.id, x, y, w: 13, h: 13 });
+    }
+    const full = items.length >= h.slots, label = `Pack ${Math.min(items.length, h.slots)}/${h.slots}`;
+    drawText(c, label, x0, y - 10, full ? '#ff8a6a' : '#cfc8e8');
+    if (can) { const text = h.auto ? 'auto' : 'by hand'; this.button('pack:auto', text, x0 - textWidth(text) - 12, y, h.auto ? undefined : { fill: 'rgba(90,60,20,0.92)', edge: '#ffcb52', color: '#fff2a8' }); }
+    if (tip) drawText(c, tip, Math.max(4, W - 8 - textWidth(tip)), y - 22, '#fff2a8');
+  }
+  // A small map in the corner that fills in as the adventurer goes: the floor they are on, with
+  // the ones already behind them shrunk and stacked above it.
+  drawMinimap(mm, W) {
+    const c = this.ctx, cur = mm.floors[mm.floors.length - 1]; if (!cur) return;
+    c.imageSmoothingEnabled = false;
+    const before = mm.floors.slice(0, -1).slice(-3), scale = cur.w * 2 <= 116 && cur.h * 2 <= 84 ? 2 : 1;
+    let y = 24;
+    for (const f of before) {
+      const w = Math.ceil(f.w / 2), h = Math.ceil(f.h / 2), x = W - 8 - w;
+      c.fillStyle = 'rgba(8,4,16,0.55)'; c.fillRect(x - 1, y - 1, w + 2, h + 2);
+      c.globalAlpha = 0.6; c.drawImage(f.canvas, x, y, w, h); c.globalAlpha = 1;
+      y += h + 3;
+    }
+    const w = cur.w * scale, h = cur.h * scale, x = W - 8 - w;
+    c.fillStyle = '#5a4c86'; c.fillRect(x - 2, y - 2, w + 4, h + 4);
+    c.fillStyle = 'rgba(8,4,16,0.82)'; c.fillRect(x - 1, y - 1, w + 2, h + 2);
+    c.drawImage(cur.canvas, x, y, w, h);
+    const dot = (wx, wy, color, size = scale) => { c.fillStyle = color; c.fillRect(x + Math.floor(wx) * scale, y + (cur.h - 1 - Math.floor(wy)) * scale, size, size); };
+    for (const m of mm.mobs) if (m.awake && cur.seen[Math.floor(m.y) * cur.w + Math.floor(m.x)]) dot(m.x, m.y, m.rank === 'boss' ? '#ff3ad0' : '#ff5a6e');
+    if (Math.floor(this.time * 3) % 2) dot(mm.hero.x, Math.min(cur.h - 1, mm.hero.y + 0.5), '#ffffff', scale + (scale === 1 ? 1 : 0));
+    if (mm.total > 1) { const text = `${mm.floors.length}/${mm.total}`; drawText(c, text, x - 4 - textWidth(text), y, '#8f88aa'); }
+  }
+
+  panel(x, y, w, h) {
+    const c = this.ctx;
+    c.fillStyle = 'rgba(8,4,16,0.55)'; c.fillRect(x + 3, y + 4, w, h);
+    c.fillStyle = '#3d2c22'; c.fillRect(x - 2, y - 2, w + 4, h + 4);
+    c.fillStyle = '#eadfc4'; c.fillRect(x, y, w, h);
+    c.fillStyle = '#d6c8a6'; c.fillRect(x, y + h - 3, w, 3); c.fillRect(x + w - 2, y, 2, h);
+    c.fillStyle = '#b9a67e'; c.fillRect(x + 4, y + 4, w - 8, 1); c.fillRect(x + 4, y + h - 6, w - 8, 1);
+  }
+  drawHint(dt, W, H) {
+    const c = this.ctx, n = this.hint; n.age += dt;
+    const typing = n.text.length / 26;                       // seconds a floating box takes to type itself out
+    if (n.floating && n.age > typing + 12) { this.hint = null; return; }
+    const w = Math.min(262, W - 12), lines = wrapText(n.text, w - 28), h = 24 + lines.length * 11 + 42, x = Math.round((W - w) / 2);
+    const y = !n.floating ? Math.max(4, Math.round((H - h) / 2) - 6) : W >= 560 ? H - h - 8 : Math.min(24, Math.max(4, H - h - 4));      // floating: along the bottom, between the stat block and the pack, where there is room
+    this.panel(x, y, w, h);
+    let left = n.floating ? Math.floor(n.age * 26) : Infinity;
+    lines.forEach((l, i) => { drawText(c, l.slice(0, Math.max(0, left)), x + 14, y + 14 + i * 11, '#3d2c22', 1, false); left -= l.length + 1; });
+    n.typed = Math.min(n.text.length, n.floating ? Math.floor(n.age * 26) : n.text.length);
+    if (n.floating ? n.age > typing : n.age < 0.6 || Math.floor(n.age * 2) % 2 === 0) drawText(c, n.prompt, x + Math.round((w - textWidth(n.prompt)) / 2), y + h - 37, '#7a5a3a', 1, false);
+    const off = 'Turn hints off';
+    this.button('hintsoff', off, x + Math.round((w - textWidth(off) - 8) / 2), y + h - 20, { fill: '#3d2c22', edge: '#8a744e', color: '#f6f0df' });
+    if (n.floating) this.buttons.push({ id: 'hintbox', x, y, w, h });       // a click anywhere on it closes it
+  }
+  drawNaming(dt, W, H) {
+    const c = this.ctx, n = this.naming; n.age += dt;
+    const w = 210, h = 86, x = Math.round((W - w) / 2), y = Math.round((H - h) / 2) - 10;
+    this.panel(x, y, w, h);
+    const mid = (text, yy, color, s = 1) => drawText(c, text, x + Math.round((w - textWidth(text, s)) / 2), yy, color, s, false);
+    mid('A new adventurer arrives', y + 12, '#3d2c22');
+    mid('at the mouth of the cave.', y + 23, '#3d2c22');
+    mid('What is their name?', y + 40, '#7a5a3a');
+    const shown = n.text + (Math.floor(n.age * 2.5) % 2 ? '_' : ' ');
+    c.fillStyle = '#fbf6e6'; c.fillRect(x + 40, y + 52, w - 80, 14); c.fillStyle = '#b9a67e'; c.fillRect(x + 40, y + 66, w - 80, 1);
+    drawText(c, shown, x + Math.round((w - textWidth(n.text + '_')) / 2), y + 56, '#2a2038', 1, false);
+    mid('Enter to set off', y + 72, '#9a8460');
+  }
+  drawReport(dt, W, H) {
+    const c = this.ctx, R = this.report, r = R.result; R.age += dt;
+    const rows = r.rows, notes = R.notes || [], w = 250, h = 60 + rows.length * 12 + 86 + notes.length * 10 + (notes.length ? 2 : 0), x = Math.round((W - w) / 2), y = Math.max(4, Math.round((H - h) / 2));
+    const ink = '#3d2c22', faint = '#8a744e';
+    if (h > H - 4 && this.zoom > 1) { this.shrink = (this.shrink || 0) + 1; this.resize(...this.css); return; }      // too tall for this window: letter it smaller
+    this.panel(x, y, w, h);
+    const heading = r.kind === 'won' ? 'REPORT CARD' : r.kind === 'failed' ? 'LIMPED HOME' : 'CALLED BACK';
+    drawText(c, heading, x + Math.round((w - textWidth(heading, 2)) / 2), y + 11, ink, 2, false);
+    const sub = `${r.hero.name}  -  Level ${r.level.level}: ${r.level.name}`;
+    drawText(c, sub, x + Math.round((w - textWidth(sub)) / 2), y + 31, faint, 1, false);
+    // one line appears at a time, each with a stamp
+    const step = 0.32, count = Math.min(rows.length, Math.floor((R.age - 0.5) / step));
+    for (let i = 0; i < count; i++) {
+      const row = rows[i], yy = y + 46 + i * 12;
+      drawText(c, row.name, x + 14, yy, ink, 1, false);
+      if (row.note) drawText(c, row.note, x + w - 44 - textWidth(row.note), yy, faint, 1, false);
+      c.fillStyle = GRADE_COLOR[row.letter]; c.fillRect(x + w - 34, yy - 2, 20, 11);
+      drawText(c, row.letter, x + w - 34 + Math.round((20 - textWidth(row.letter)) / 2), yy, '#ffffff', 1, false);
+    }
+    let tick = count;
+    const yy = y + 46 + rows.length * 12 + 4, tLoot = 0.5 + rows.length * step + 0.3;
+    if (R.age > tLoot) {
+      tick++;
+      c.fillStyle = '#b9a67e'; c.fillRect(x + 12, yy - 3, w - 24, 1);
+      const bonus = r.handsOff ? `Hands-off bonus  +${r.handsOff}` : 'Nudged along the way';
+      drawText(c, bonus, x + 14, yy + 2, r.handsOff ? '#3d7a3a' : faint, 1, false);
+      const mats = Object.entries(r.loot.materials).map(([k, v]) => `${v} ${k}`).join(', ');
+      drawText(c, `● ${r.loot.gold}` + (r.loot.gems ? `   ◆ ${r.loot.gems}` : '') + `   ✦ ${r.loot.xp}`, x + 14, yy + 15, ink, 1, false);
+      if (mats) drawText(c, mats, x + 14, yy + 27, faint, 1, false);
+      this.levelGauge(x + 14, yy + 40, r.hero, 0, ink);
+      if (r.hero.levelsGained) drawText(c, 'New level!', x + 14 + 150, yy + 40, '#3d7a3a', 1, false);
+      notes.forEach((n, i) => drawText(c, n.text, x + 14, yy + 54 + i * 10, n.color || faint, 1, false));
+    }
+    const tStamp = tLoot + 0.7;
+    if (R.age > tStamp) {
+      tick++;
+      const s = R.age - tStamp < 0.12 ? 5 : 4, col = GRADE_COLOR[r.letter], sx = x + w - 62, sy = yy + 6;
+      c.fillStyle = col; c.fillRect(sx - 3, sy - 3, 50, 44); c.fillStyle = '#eadfc4'; c.fillRect(sx - 1, sy - 1, 46, 40);
+      c.fillStyle = col; c.fillRect(sx + 1, sy + 1, 42, 36);
+      drawText(c, r.letter, sx + Math.round((44 - textWidth(r.letter, s)) / 2), sy + Math.round((38 - 7 * s) / 2), '#fff7e0', s, false);
+    }
+    if (R.age > tStamp + 0.6) {
+      const total = R.buttons.reduce((a, b) => a + textWidth(b.label) + 8, 0) + (R.buttons.length - 1) * 5;
+      let bx = x + 14 + Math.max(0, Math.round((w - 90 - total) / 2));
+      for (const b of R.buttons) bx += this.button(b.id, b.label, bx, y + h - 19, { fill: '#3d2c22', edge: '#8a744e', color: '#f6f0df' }) + 5;
+    }
+    const sound = tick > R.shown ? (tick === rows.length + 2 ? 'bigstamp' : 'stamp') : null;
+    R.shown = tick;
+    this.reportSound = sound;
+  }
+}

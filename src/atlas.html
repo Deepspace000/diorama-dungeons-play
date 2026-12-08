@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Diorama Dungeons: atlas</title>
+  <style>
+    html { background: #120e22; color: #e8e2f6; font: 14px/1.45 "Segoe UI", system-ui, sans-serif; }
+    body { margin: 0 auto; padding: 22px 26px 60px; max-width: 1500px; }
+    h1 { font-size: 22px; margin: 0 0 4px; } h2 { font-size: 18px; margin: 34px 0 2px; color: #fff2a8; } h3 { font-size: 13px; margin: 0 0 4px; color: #9fe8d8; font-weight: 600; }
+    p { margin: 2px 0 10px; color: #b9b0d6; max-width: 900px; }
+    canvas, img.px { image-rendering: pixelated; }
+    .floors { display: flex; flex-wrap: wrap; gap: 14px 16px; }
+    .floor canvas { display: block; border: 1px solid #3a3160; }
+    .key { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 8px 0 4px; color: #b9b0d6; font-size: 13px; }
+    .key i { display: inline-block; width: 11px; height: 11px; margin-right: 6px; vertical-align: -1px; }
+    table { border-collapse: collapse; margin-top: 8px; } th, td { text-align: left; padding: 6px 14px 6px 0; border-bottom: 1px solid #2c2550; vertical-align: middle; }
+    th { color: #9fe8d8; font-weight: 600; font-size: 13px; } td.n { font-variant-numeric: tabular-nums; }
+    .pic { width: 120px; height: 84px; display: flex; align-items: flex-end; justify-content: center; }
+    .tag { display: inline-block; padding: 0 7px; border-radius: 9px; font-size: 12px; margin-right: 4px; }
+    .weak { background: #2f5a34; color: #c9f5c0; } .resist { background: #5a2f3a; color: #f5c0cc; } .boss { background: #5a4a1f; color: #ffe9a8; }
+    .meta { color: #b9b0d6; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <h1>Diorama Dungeons: atlas</h1>
+  <p>Every dungeon's floors as the game builds them, and every creature. This page reads the game's own data, so it is always current.</p>
+  <div id="out"></div>
+  <script type="module" src="./atlas.js"></script>
+</body>
+</html>

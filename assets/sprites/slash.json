@@ -1,0 +1,20 @@
+{
+  "frameW": 28,
+  "frameH": 30,
+  "count": 3,
+  "pxPerUnit": 16,
+  "anchorX": 5,
+  "baseline": 15,
+  "anims": {
+    "sweep": {
+      "frames": [
+        0,
+        1,
+        1,
+        2
+      ],
+      "fps": 22,
+      "once": true
+    }
+  }
+}

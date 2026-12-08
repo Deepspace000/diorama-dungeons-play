@@ -1,0 +1,88 @@
+// A reference page, not part of the game: draws every dungeon's floors and lists every creature,
+// straight from the same data the game uses.
+import { DUNGEONS, getLevel } from './levels.js';
+import { MOBS } from './sim/run.js';
+
+const ASSETS = new URL('../assets/', import.meta.url).href;
+const out = document.getElementById('out'), el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
+const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+export const CREATURES = {
+  slime: ['Slime', 'Hops at you. Splits into two slimelets when killed.'],
+  slimelet: ['Slimelet', 'Half a slime: small, quick, one hit.'],
+  bat: ['Bat', 'Hangs from the roof, then swoops at the head.'],
+  spider: ['Cave spider', 'Drops on a thread and webs the adventurer, slowing every swing.'],
+  beetle: ['Beetle', 'Lowers its head and charges, then stands dazed. Its shell turns a blade.'],
+  sporeling: ['Sporeling', 'Shuffles close and breathes out a cloud of spores that hurts to stand in. Puffs once more when it dies.'],
+  boss: ['Old Shardback', 'Boss of Glowcap Hollow. Leaps and slams the ground; sheds two slimelets at half health.'],
+  bossBeetle: ['Old Ironshell', 'Boss of Mossback Burrow. A heavier charge, and a shell that shrugs off blades.'],
+  bossBat: ['The Dusk Mother', 'Boss of Dusk Depths. Swoops hard; calls two bats at half health.'],
+  bossSpider: ['The Broodweaver', "Boss of Spinner's Deep. Keeps spinning fresh web; calls two spiders at half health."],
+  bossSpore: ['The Bloom', 'Boss of Sporefall. Wide spore clouds; calls two sporelings at half health.'],
+};
+const MARK = {        // colours on the maps
+  rock: '#1d1833', air: '#5d568a', step: '#8f88b8', ladder: '#c79a5a', crack: '#ff8a3a',
+  start: '#ffffff', creature: '#ff5a6e', boss: '#ff3ad0', chest: '#ffcb52', treasure: '#fff2a8', gather: '#2dffc8', fountain: '#49c8ff', rest: '#ff9a40', cocoon: '#e8e2f6', exit: '#9a5cff', secret: '#ffb060', web: '#b9b1c8',
+};
+const SHAPE = { zigzag: 'halls joined by ladders', stair: 'long stairs and drops', shaft: 'a shaft with ledges', ring: 'a loop round a middle room' };
+const KEY = [['air', 'open cave'], ['step', 'half step (stairs)'], ['ladder', 'ladder'], ['creature', 'creature'], ['boss', 'boss'], ['gather', 'something to gather'], ['chest', 'small chest'], ['treasure', 'the treasure'],
+  ['fountain', 'spring (full heal)'], ['rest', 'campfire (rest)'], ['cocoon', 'trapped moth'], ['web', 'curtain of web'], ['crack', 'cracked wall'], ['secret', 'secret chest'], ['exit', 'way down'], ['start', 'way in']];
+
+function drawFloor(f, cell = 7) {
+  const g = f.grid, c = el('canvas'); c.width = g.w * cell; c.height = g.h * cell;
+  const x = c.getContext('2d'), put = (cx, cy, color, size = cell, shape) => {
+    const px = cx * cell + (cell - size) / 2, py = (g.h - cy) * cell - cell + (cell - size) / 2;
+    x.fillStyle = color;
+    if (shape === 'dot') { x.beginPath(); x.arc(px + size / 2, py + size / 2, size / 2, 0, Math.PI * 2); x.fill(); } else x.fillRect(Math.round(px), Math.round(py), size, size);
+  };
+  x.fillStyle = MARK.rock; x.fillRect(0, 0, c.width, c.height);
+  for (let yy = 0; yy < g.h; yy++) for (let xx = 0; xx < g.w; xx++) {
+    const ch = g.get(xx, yy);
+    if (ch === '.') put(xx, yy, MARK.air);
+    else if (ch === '=') { put(xx, yy, MARK.air); x.fillStyle = MARK.step; x.fillRect(xx * cell, (g.h - yy) * cell - cell / 2, cell, cell / 2); }
+    else if (ch === 'H') { put(xx, yy, MARK.air); put(xx, yy, MARK.ladder, 3); }
+    else if (ch === '%') put(xx, yy, MARK.crack);
+  }
+  put(f.start.x, f.start.y, MARK.start, 5, 'dot');
+  for (const s of f.stops) if (s.type !== 'prowl') put(s.x - 0.5, Math.floor(s.type === 'exit' ? 0 : s.y), MARK[s.type] || '#fff', s.type === 'treasure' ? cell + 2 : 5, s.type === 'gather' ? 'dot' : undefined);
+  if (f.secret) put(f.secret.chest.x - 0.5, f.secret.chest.y, MARK.secret, 5);
+  for (const m of f.mobs) { const boss = MOBS[m.kind].rank === 'boss'; put(m.x - 0.5, Math.floor(m.y), boss ? MARK.boss : MARK.creature, boss ? cell + 4 : 5, 'dot'); }
+  return c;
+}
+
+// ── dungeons ──
+out.append(el('h2', '', 'Dungeons'));
+const key = el('div', 'key'); for (const [k, label] of KEY) key.append(el('span', '', `<i style="background:${MARK[k]}"></i>${label}`)); out.append(key);
+for (const d of Object.values(DUNGEONS)) {
+  const L = getLevel(d.id), counts = {};
+  let stops = 0, secrets = 0;
+  for (const f of L.floors) { for (const m of f.mobs) counts[m.kind] = (counts[m.kind] || 0) + 1; stops += f.stops.filter((s) => s.type === 'gather' || s.type === 'chest').length; if (f.secret) secrets++; }
+  out.append(el('h2', '', `${d.id}. ${d.name}`));
+  const who = Object.entries(counts).map(([k, n]) => (MOBS[k].rank === 'boss' ? `the boss, ${CREATURES[k][0]}` : `${n} ${CREATURES[k][0].toLowerCase()}${n > 1 ? 's' : ''}`)).join(', ');
+  const shapes = [...new Set(L.floors.map((f) => SHAPE[f.shape] || 'laid out by hand'))].join(', ');
+  out.append(el('p', '', `Level ${d.level} &middot; <b>rated power ${d.power[0]} to ${d.power[1]}</b> &middot; ${L.floors.length} floor${L.floors.length > 1 ? 's' : ''} &middot; about ${clock(d.par)} &middot; ${stops} things to gather or open &middot; ${secrets} secret room${secrets === 1 ? '' : 's'}<br>Shape: ${shapes}. Creatures here have ${d.tough} times their usual health and attack.<br>${who}.<br><em>${d.blurb}</em>`));
+  const row = el('div', 'floors');
+  L.floors.forEach((f, i) => { const box = el('div', 'floor'); box.append(el('h3', '', L.floors.length > 1 ? `Floor ${i + 1}` + (i === L.floors.length - 1 ? ' (boss)' : '') : 'Single floor')); box.append(drawFloor(f)); row.append(box); });
+  out.append(row);
+}
+
+// ── creatures ──
+out.append(el('h2', '', 'Creatures'));
+out.append(el('p', '', 'Health and attack are the plain figures; each dungeon multiplies them (see above). A weakness means half again as much damage from that kind of blow; a resistance means half. A sword slashes, a club bashes, a spear stabs. An adventurer only uses this once they know the creature: three beaten, or one meeting with a boss.'));
+const table = el('table');
+table.append(el('tr', '', '<th></th><th>Name</th><th>Health</th><th>Attack</th><th>Blows</th><th>Gives</th><th>What it does</th><th>Found in</th>'));
+for (const [kind, d] of Object.entries(MOBS)) {
+  const meta = await (await fetch(`${ASSETS}sprites/${kind}.json`)).json(), scale = meta.frameW > 40 ? 2 : 3;
+  const pic = el('div', 'pic'), cv = el('canvas'); cv.width = meta.frameW; cv.height = meta.frameH; cv.style.width = meta.frameW * scale + 'px'; cv.style.height = meta.frameH * scale + 'px';
+  const img = new Image(); img.src = `${ASSETS}sprites/${kind}.png`; await img.decode(); cv.getContext('2d').drawImage(img, -(kind === 'bat' ? meta.frameW : 0), 0); pic.append(cv);       // bats are shown flying, not folded up
+  const where = Object.values(DUNGEONS).filter((dd) => getLevel(dd.id).floors.some((f) => f.mobs.some((m) => m.kind === kind) || (kind === 'slimelet' && f.mobs.some((m) => m.kind === 'slime' || m.kind === 'boss')))).map((dd) => dd.name).join(', ');
+  const tr = el('tr');
+  const cell = el('td'); cell.append(pic); tr.append(cell);
+  tr.append(el('td', '', `<b>${CREATURES[kind][0]}</b>` + (d.rank === 'boss' ? '<br><span class="tag boss">boss</span>' : '')));
+  tr.append(el('td', 'n', d.hp)); tr.append(el('td', 'n', d.atk));
+  tr.append(el('td', '', `<span class="tag weak">weak to ${d.weak}</span>` + (d.resist ? `<span class="tag resist">resists ${d.resist}</span>` : '')));
+  tr.append(el('td', 'meta', `${d.xp} xp, ${d.gold} gold`)); tr.append(el('td', '', CREATURES[kind][1])); tr.append(el('td', 'meta', where));
+  table.append(tr);
+}
+out.append(table);
+window.__frames = 99;

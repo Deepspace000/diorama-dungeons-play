@@ -1,0 +1,470 @@
+// Builds the town: a wooded island at dusk. The tavern stands in a clearing, and thin trails wind
+// out from it past ponds and over low hills to the mouth of each dungeon. There are empty plots
+// for buildings to come, a boarded-up mine, a fire to sit round.
+// Same bevelled bricks and pixel surfaces as the dungeons, seen from above at an angle.
+import * as THREE from 'three';
+import { pixelTex, softTex, PX } from './assets.js';
+import { rng } from './sim/rng.js';
+import { bevelBoxTris, takesBakedLight } from './world.js';
+import { PixelSprite } from './sprite.js';
+import { BUILDINGS, PLOTS } from './game/buildings.js';
+
+export const YAW = Math.PI / 4;              // the camera looks along the diagonal of the island
+const TEX_UNITS = 4, px = (n) => n / PX;
+
+// A box as twelve triangles, each with the way it faces.
+function plainBoxTris(w, h, d) {
+  const x = w / 2, y = h / 2, z = d / 2, out = [];
+  const face = (n, a, b, c, e) => { out.push({ p: [a, b, c], n }, { p: [a, c, e], n }); };
+  face([1, 0, 0], [x, -y, z], [x, -y, -z], [x, y, -z], [x, y, z]); face([-1, 0, 0], [-x, -y, -z], [-x, -y, z], [-x, y, z], [-x, y, -z]);
+  face([0, 1, 0], [-x, y, z], [x, y, z], [x, y, -z], [-x, y, -z]); face([0, -1, 0], [-x, -y, -z], [x, -y, -z], [x, -y, z], [-x, -y, z]);
+  face([0, 0, 1], [-x, -y, z], [x, -y, z], [x, y, z], [-x, y, z]); face([0, 0, -1], [x, -y, -z], [-x, -y, -z], [-x, y, -z], [x, y, -z]);
+  return out;
+}
+
+// Gathers bricks by surface and joins each surface into one mesh.
+export class Bricks {
+  constructor(rand) { this.rand = rand; this.buckets = new Map(); this.glows = []; this.near = new Map(); this.far = []; }
+  // A lamp whose light is worked out once, when the bricks are built, and stored in them. A town
+  // has dozens of small coloured lamps; lit this way they cost nothing while the game runs.
+  glow(color, x, y, z, power, range) {
+    const c = new THREE.Color(color), L = { x, y, z, r: c.r * power, g: c.g * power, b: c.b * power, range };
+    this.glows.push(L);
+    if (range > 16) { this.far.push(L); return; }             // the big washes reach everything
+    for (let gx = Math.floor((x - range) / 8); gx <= Math.floor((x + range) / 8); gx++) for (let gz = Math.floor((z - range) / 8); gz <= Math.floor((z + range) / 8); gz++) {
+      const k = gx * 1000 + gz; if (!this.near.has(k)) this.near.set(k, []); this.near.get(k).push(L);
+    }
+  }
+  // Stored light arriving at a point that faces a given way. wrap: lit from both sides, for flat sprites.
+  lightAt(x, y, z, nx, ny, nz, out, wrap = false) {
+    out[0] = out[1] = out[2] = 0;
+    for (const list of [this.far, this.near.get(Math.floor(x / 8) * 1000 + Math.floor(z / 8))]) for (const L of list || []) {
+      const dx = L.x - x, dy = L.y - y, dz = L.z - z, d2 = dx * dx + dy * dy + dz * dz;
+      if (d2 > L.range * L.range) continue;
+      const d = Math.sqrt(d2) || 0.001; let facing = (nx * dx + ny * dy + nz * dz) / d;
+      if (wrap) facing = Math.abs(facing) * 0.7 + 0.3; else if (facing <= 0) continue;
+      const w = d / L.range, k = facing * Math.pow(Math.max(0, 1 - w * w * w * w), 2) / Math.max(Math.pow(d, 1.6), 0.01);
+      out[0] += L.r * k; out[1] += L.g * k; out[2] += L.b * k;
+    }
+    return out;
+  }
+  // o.plain: a simple box with square edges, a quarter of the work, for blocks nobody sees closely
+  add(mat, cx, cy, cz, w, h, d, o = {}) {
+    const tint = o.tint || [1, 1, 1], uo = Math.floor(this.rand() * 64) / 64, vo = Math.floor(this.rand() * 64) / 64;
+    for (const tri of o.plain ? plainBoxTris(w - 0.035, h - 0.035, d - 0.035) : bevelBoxTris(w - (o.gap ?? 0.035), h - (o.gap ?? 0.035), d - (o.gap ?? 0.035), o.bevel ?? 0.07)) {
+      const n = tri.n, ax = Math.abs(n[0]), ay = Math.abs(n[1]), az = Math.abs(n[2]), name = n[1] > 0.9 && o.top ? o.top : mat;
+      if (!this.buckets.has(name)) this.buckets.set(name, []);
+      const b = this.buckets.get(name);
+      for (const p of tri.p) {
+        const x = p[0] + cx, y = p[1] + cy, z = p[2] + cz;
+        const [u, v] = ax > ay && ax > az ? [z, y] : ay > az ? [x, -z] : [x, y];
+        b.push(x, y, z, n[0], n[1], n[2], u / TEX_UNITS + uo, v / TEX_UNITS + vo, tint[0], tint[1], tint[2]);
+      }
+    }
+  }
+  build(parent, extra = {}) {
+    for (const [name, data] of this.buckets) {
+      const buf = new THREE.InterleavedBuffer(new Float32Array(data), 11), geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.InterleavedBufferAttribute(buf, 3, 0));
+      geo.setAttribute('normal', new THREE.InterleavedBufferAttribute(buf, 3, 3));
+      geo.setAttribute('uv', new THREE.InterleavedBufferAttribute(buf, 2, 6));
+      geo.setAttribute('color', new THREE.InterleavedBufferAttribute(buf, 3, 8));
+      const flat = name.startsWith('#');        // '#rrggbb' is a plain colour, anything else a surface in assets/blocks
+      let mat = new THREE.MeshStandardMaterial(flat ? { color: name, vertexColors: true, roughness: 0.9, ...(extra[name] || {}) }
+        : { map: pixelTex(`blocks/${name}.png`), normalMap: pixelTex(`blocks/${name}_n.png`, { srgb: false }), normalScale: new THREE.Vector2(0.8, 0.8), vertexColors: true, roughness: 0.92 });
+      if (this.glows.length) {                               // store the lamps' light at every corner
+        const n = data.length / 11, baked = new Float32Array(n * 3), lit = [0, 0, 0];
+        for (let i = 0; i < n; i++) { const o = i * 11; this.lightAt(data[o], data[o + 1], data[o + 2], data[o + 3], data[o + 4], data[o + 5], lit); baked.set(lit, i * 3); }
+        geo.setAttribute('baked', new THREE.BufferAttribute(baked, 3)); mat = takesBakedLight(mat, true);
+      }
+      const mesh = new THREE.Mesh(geo, mat); mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh);
+    }
+  }
+}
+
+export function buildTown() {
+  const W = 78, D = 48, group = new THREE.Group(), rand = rng(4242), B = new Bricks(rand);
+  const shade = (lo = 0.86) => { const k = lo + rand() * (1 - lo); return [k, k, k]; };
+  const key = (x, z) => x + ',' + z;
+
+  // ── where things are ──
+  // The tavern sits in a clearing in the middle of a wooded island. A thin trail of its own winds
+  // out from the clearing to each way underground, and they lie far apart: one to each corner of
+  // the island. Ponds and low grassy hills fill the woods between.
+  const tavern = { x: 36, z: 19, w: 6, d: 5 }, hub = [39.5, 26.5], fire = { x: 34.5, z: 29.6 };
+  const hollow = { x: 9, z: 10 };              // Glowcap Hollow: the block its mouth is cut into, facing east
+  const mine = { x: 30, z: 4 };                // the boarded mine: the block its door is in, facing south
+  const field = [                              // four more ways underground, each a mound with a mouth facing south
+    { dungeon: 2, name: 'Mossback Burrow', x: 54, z: 5, rx: 2.6, rz: 2.3, high: 2.6, glow: '#ffa23a' },
+    { dungeon: 3, name: 'Dusk Depths', x: 69, z: 19, rx: 2.4, rz: 2.4, high: 4.2, glow: '#9a5cff' },
+    { dungeon: 4, name: "Spinner's Deep", x: 58, z: 36, rx: 2.8, rz: 2.2, high: 3.0, glow: '#ff4fa3' },
+    { dungeon: 5, name: 'Sporefall', x: 16, z: 36, rx: 2.8, rz: 2.4, high: 3.4, glow: '#93cf6e' },
+  ];
+  // A thin winding line of points from one place to another: it swings from side to side and comes back to true at each end.
+  const wander = (from, to, seed, sway = 3) => {
+    const r = rng(seed), dx = to[0] - from[0], dz = to[1] - from[1], len = Math.hypot(dx, dz), n = Math.max(2, Math.round(len / 2.5)), nx = -dz / len, nz = dx / len;
+    const k1 = 1.2 + r() * 1.3, k2 = 2.6 + r() * 2, p1 = r() * 6.28, p2 = r() * 6.28, out = [];
+    for (let i = 1; i <= n; i++) {
+      const t = i / n, off = (Math.sin(t * 6.28 * k1 + p1) * sway + Math.sin(t * 6.28 * k2 + p2) * sway * 0.45) * Math.sin(Math.PI * t);
+      out.push([Math.floor(from[0] + dx * t + nx * off) + 0.5, Math.floor(from[1] + dz * t + nz * off) + 0.5]);
+    }
+    return out;
+  };
+  const through = (points, seed, sway) => { const out = [points[0]]; for (let i = 1; i < points.length; i++) out.push(...wander(points[i - 1], points[i], seed + i * 7, sway)); return out; };
+  const mouth = (f) => [[f.x + 0.5, f.z + 5.5], [f.x + 0.5, f.z + 2.6]];        // come up to a mound from the south, then to its door
+  const ways = {
+    1: [...through([hub, [31.5, 25.5], [hollow.x + 4.5, hollow.z + 0.5]], 11), [hollow.x + 1.6, hollow.z + 0.5]],
+    2: [...through([hub, [45.5, 24.5], mouth(field[0])[0]], 23), mouth(field[0])[1]],
+    3: [...through([hub, [47.5, 27.5], mouth(field[1])[0]], 31), mouth(field[1])[1]],
+    4: [...through([hub, [44.5, 31.5], mouth(field[2])[0]], 43), mouth(field[2])[1]],
+    5: [...through([hub, [33.5, 32.5], mouth(field[3])[0]], 59), mouth(field[3])[1]],
+  };
+  const roadOut = through([hub, [39.5, 36.5], [39.5, D - 0.6]], 67, 1.6);
+  const others = [roadOut, [...through([[31.5, 25.5], [30.5, 15.5], [mine.x + 0.5, mine.z + 3.5]], 71, 2), [mine.x + 0.5, mine.z + 1.6]], [hub, [38.5, 24.6]], [hub, [36.5, 28.5], [fire.x + 1.1, fire.z - 0.6]]];
+  const pathCells = new Set();
+  const trail = (pts) => {                                 // one block wide, and never joined only at a corner
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const [x0, z0] = pts[i], [x1, z1] = pts[i + 1], n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) * 3);
+      let px0 = Math.floor(x0), pz0 = Math.floor(z0);
+      for (let k = 0; k <= n; k++) {
+        const cx = Math.floor(x0 + (x1 - x0) * k / n), cz = Math.floor(z0 + (z1 - z0) * k / n);
+        if (cx !== px0 && cz !== pz0) pathCells.add(key(cx, pz0));
+        pathCells.add(key(cx, cz)); px0 = cx; pz0 = cz;
+      }
+    }
+  };
+  for (const w of [...Object.values(ways), ...others]) trail(w);
+  const nearTrail = (x, z, r) => { for (let dz = -Math.ceil(r); dz <= Math.ceil(r); dz++) for (let dx = -Math.ceil(r); dx <= Math.ceil(r); dx++) if (pathCells.has(key(Math.floor(x) + dx, Math.floor(z) + dz)) && Math.hypot(Math.floor(x) + dx + 0.5 - x, Math.floor(z) + dz + 0.5 - z) < r) return true; return false; };
+  const inTavern = (x, z, pad = 0) => x >= tavern.x - pad && x < tavern.x + tavern.w + pad && z >= tavern.z - pad && z < tavern.z + tavern.d + pad;
+  const mounds = [[hollow.x - 1.5, hollow.z, 4.6], [mine.x + 0.5, mine.z, 3.6], ...field.map((f) => [f.x + 0.5, f.z + 0.5, 4.4])];
+  // empty plots for buildings to come, staked out round the clearing wherever no trail runs
+  const plots = [];
+  for (let a = 0; a < 80 && plots.length < PLOTS.length; a++) {
+    const ang = a * 2.4, dist = 7 + (a % 7) * 1.5, x = Math.round(hub[0] + Math.cos(ang) * dist * 1.25 - 1.5), z = Math.round(hub[1] - 2 + Math.sin(ang) * dist - 1.5);
+    let ok = !inTavern(x + 1.5, z + 1.5, 3.2) && Math.hypot(x + 1.5 - fire.x, z + 1.5 - fire.z) > 4.5 && !plots.some((p) => Math.abs(p.x - x) < 5 && Math.abs(p.z - z) < 5);
+    for (let dz = -1; dz <= 3 && ok; dz++) for (let dx = -1; dx <= 3; dx++) if (pathCells.has(key(x + dx, z + dz))) ok = false;
+    if (ok) plots.push({ id: 'plot:' + PLOTS[plots.length], building: PLOTS[plots.length], name: BUILDINGS[PLOTS[plots.length]].name, x, z });
+  }
+  const inPlot = (x, z, pad = 0) => plots.some((p) => x >= p.x - pad && x < p.x + 3 + pad && z >= p.z - pad && z < p.z + 3 + pad);
+  // ponds and hills, scattered through the woods clear of everything else (a hill may sit across a trail, which then cuts through it)
+  const prand = rng(977), blobs = [];
+  const scatter = (count, small, large, off) => {
+    const out = [];
+    for (let tries = 0; tries < 900 && out.length < count; tries++) {
+      const rx = small + prand() * (large - small), rz = rx * (0.7 + prand() * 0.3), x = 7 + prand() * (W - 14), z = 7 + prand() * (D - 14), r = Math.max(rx, rz);
+      if ((off >= 0 && nearTrail(x, z, r + off)) || inTavern(x, z, r + 2.5) || inPlot(x, z, r + 1) || Math.hypot(x - fire.x, z - fire.z) < r + 3.5 || Math.hypot(x - hub[0], z - hub[1]) < r + 3) continue;
+      if (mounds.some((m) => Math.hypot(x - m[0], z - m[1]) < r + m[2]) || blobs.some((q) => Math.hypot(x - q.x, z - q.z) < r + Math.max(q.rx, q.rz) + 1.5)) continue;
+      const o = { x, z, rx, rz, high: 1.4 + prand() * 1.5 }; out.push(o); blobs.push(o);
+    }
+    return out;
+  };
+  const ponds = scatter(8, 1.8, 2.9, 1.3), hills = scatter(15, 2.3, 3.8, -1);
+  const within = (o, x, z, pad = 0) => ((x - o.x) / (o.rx + pad)) ** 2 + ((z - o.z) / (o.rz + pad)) ** 2 < 1;
+  const pondAt = (x, z) => !pathCells.has(key(x, z)) && ponds.some((p) => within(p, x + 0.5, z + 0.5));
+  const edge = (x, z) => Math.min(x, W - 1 - x, z, D - 1 - z);
+  const land = (x, z) => x >= 0 && z >= 0 && x < W && z < D && !(Math.min(x, W - 1 - x) + Math.min(z, D - 1 - z) < 5 + ((x * 7 + z * 13) % 5 < 2 ? 1 : 0) + ((x * 3 + z * 11) % 7 === 0 ? 1 : 0));
+  const bump = (o, x, z) => Math.round(o.high * (1 - ((x + 0.5 - o.x) / o.rx) ** 2 - ((z + 0.5 - o.z) / o.rz) ** 2));
+  // rock: the mounds the caves are cut into
+  const rockAt = (x, z) => {
+    if (x === hollow.x + 1 && Math.abs(z - hollow.z) <= 1) return 0;
+    if (x === hollow.x && Math.abs(z - hollow.z) <= 1) return 3;
+    if (x === mine.x && z === mine.z + 1) return 0;
+    if (x === mine.x && z === mine.z) return 2;
+    let c = Math.max(bump({ x: hollow.x - 1.5, z: hollow.z, rx: 3.6, rz: 3.2, high: 3.4 }, x, z - 0.5), bump({ x: mine.x + 0.5, z: mine.z - 0.2, rx: 2.7, rz: 2.1, high: 2.6 }, x, z));
+    for (const f of field) {
+      if (x === f.x && z === f.z + 2) return 0;                      // flat ground in front of the mouth
+      if (x === f.x && z === f.z + 1) return Math.max(3, Math.round(f.high));
+      c = Math.max(c, bump({ x: f.x + 0.5, z: f.z + 0.5, rx: f.rx, rz: f.rz, high: f.high }, x, z));
+    }
+    return Math.max(0, c);
+  };
+  // grass: low hills, cut through wherever a trail crosses them
+  const hillAt = (x, z) => (pathCells.has(key(x, z)) || inTavern(x, z, 1) || inPlot(x, z) || pondAt(x, z) ? 0 : Math.max(0, ...hills.map((o) => bump(o, x, z))));
+  const height = (x, z) => Math.max(rockAt(x, z), hillAt(x, z));
+  const kind = (x, z) => {
+    if (inTavern(x, z) || inPlot(x, z)) return 'dirt';
+    if (pondAt(x, z) && !rockAt(x, z)) return 'water';
+    return pathCells.has(key(x, z)) ? 'dirt' : 'grass';
+  };
+
+  // ── the ground: an island of tiles, ragged underneath ──
+  const used = new Set(), water = [];
+  for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) {
+    if (!land(x, z) || used.has(key(x, z))) continue;
+    const k = kind(x, z);
+    if (k === 'water') { used.add(key(x, z)); B.add('dirt', x + 0.5, -0.95, z + 0.5, 1, 1, 1, { tint: shade(0.6) }); water.push([x, z]); continue; }      // the bed of a pond
+    let w = 1, d = 1; const r = rand();
+    const free = (qx, qz) => land(qx, qz) && !used.has(key(qx, qz)) && kind(qx, qz) === k && height(qx, qz) === height(x, z);
+    if (r < 0.3 && free(x + 1, z)) w = 2; else if (r < 0.6 && free(x, z + 1)) d = 2;
+    for (let dz = 0; dz < d; dz++) for (let dx = 0; dx < w; dx++) used.add(key(x + dx, z + dz));
+    const pale = pathCells.has(key(x, z)) && !rockAt(x, z) ? [1.55, 1.42, 1.12] : null, sh = shade();      // trails are of paler, trodden earth, so they show among the trees
+    B.add('dirt', x + w / 2, -0.5, z + d / 2, w, 1, d, { top: rockAt(x, z) ? 'rock' : k, tint: pale ? [sh[0] * pale[0], sh[1] * pale[1], sh[2] * pale[2]] : sh });
+  }
+  const doorway = (x, z, y) => (x === hollow.x && z === hollow.z && y < 2) || (x === mine.x && z === mine.z && y < 1) || field.some((f) => x === f.x && z === f.z + 1 && y < 2);
+  for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) {
+    if (!land(x, z)) continue;
+    const e = edge(x, z);
+    const under = (mat, y, lo) => B.add(mat, x + 0.5, y, z + 0.5, 1, 1, 1, { tint: shade(lo), plain: e > 2 });      // only the rim of the underside is ever seen closely
+    if (e >= 1 || rand() < 0.5) under('dirt', -1.5, 0.7);
+    if (e >= 2 && rand() < 0.75) under('rock', -2.5, 0.7);
+    if (e >= 4 && rand() < 0.5) under('rock', -3.5, 0.6);
+    if (e >= 6 && rand() < 0.4) under('rock', -4.5, 0.6);
+    if (e >= 9 && rand() < 0.35) under('rock', -5.5, 0.55);
+    // the mounds, except where a cave mouth is cut into them; and the hills, which are earth with grass on top
+    const stone = rockAt(x, z), top = height(x, z);
+    for (let y = 0; y < top; y++) {
+      if (doorway(x, z, y)) continue;
+      if (y < stone) B.add(rand() < 0.4 ? 'rock_moss' : 'rock', x + 0.5, y + 0.5, z + 0.5, 1, 1, 1, { top: 'rock_top', tint: shade(0.82) });
+      else B.add('dirt', x + 0.5, y + 0.5, z + 0.5, 1, 1, 1, { top: 'grass', tint: shade(0.86) });
+    }
+  }
+  // the ponds: still water that catches the light, lily pads, reeds at the rim
+  const waterMat = new THREE.MeshStandardMaterial({ color: 0x1f6a96, emissive: 0x0c4a6a, emissiveIntensity: 0.55, roughness: 0.06, metalness: 0.35, transparent: true, opacity: 0.86 });
+  const waterGroup = new THREE.Group(); group.add(waterGroup);
+  for (const [x, z] of water) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1.02, 1.02), waterMat); m.rotation.x = -Math.PI / 2; m.position.set(x + 0.5, -0.14, z + 0.5); m.receiveShadow = true; waterGroup.add(m);
+    if (rand() < 0.22) B.add('#5aa84e', x + 0.2 + rand() * 0.6, -0.11, z + 0.2 + rand() * 0.6, 0.34, 0.04, 0.34, { gap: 0, bevel: 0.02 });
+    const rim = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => !pondAt(x + dx, z + dz));
+    if (rim && rand() < 0.5) for (let i = 0; i < 2 + Math.floor(rand() * 3); i++) { const rx = x + 0.15 + rand() * 0.7, rz = z + 0.15 + rand() * 0.7, tall = 0.5 + rand() * 0.6; B.add('#6f9a44', rx, tall / 2 - 0.2, rz, 0.05, tall, 0.05, { gap: 0, bevel: 0.01 }); if (rand() < 0.5) B.add('#8a5c38', rx, tall - 0.14, rz, 0.09, 0.2, 0.09, { gap: 0, bevel: 0.02 }); }
+  }
+
+  // ── the tavern ──
+  const T = tavern, tx = T.x, tz = T.z;
+  for (let x = tx; x < tx + T.w; x++) for (let z = tz; z < tz + T.d; z++) {
+    if (x > tx && x < tx + T.w - 1 && z > tz && z < tz + T.d - 1) continue;          // hollow inside
+    B.add('rock', x + 0.5, 0.3, z + 0.5, 1, 0.6, 1, { tint: shade(0.8) });
+    B.add('plaster', x + 0.5, 1.2, z + 0.5, 1, 1.2, 1, { tint: shade(0.93) });
+    B.add('plaster', x + 0.5, 2.4, z + 0.5, 1, 1.2, 1, { tint: shade(0.93) });
+  }
+  const beam = '#4a3020', o = { gap: 0, bevel: 0.03 };
+  for (const [bx, bz] of [[tx, tz], [tx + T.w, tz], [tx, tz + T.d], [tx + T.w, tz + T.d], [tx + 3, tz + T.d], [tx + T.w, tz + 2.5]]) B.add(beam, bx, 1.5, bz, 0.22, 3.0, 0.22, o);
+  for (const y of [0.62, 1.82, 3.0]) { B.add(beam, tx + T.w / 2, y, tz + T.d + 0.03, T.w + 0.2, 0.2, 0.16, o); B.add(beam, tx + T.w + 0.03, y, tz + T.d / 2, 0.16, 0.2, T.d + 0.2, o); }
+  // a stepped roof with its ridge running east to west, and the gable filled in beneath
+  for (let k = 0; k < 5; k++) {
+    const depth = T.d + 1.1 - k * 1.25, y = 3.0 + 0.24 + k * 0.48;
+    B.add('shingles', tx + T.w / 2, y, tz + T.d / 2, T.w + 0.9, 0.48, depth, { tint: shade(0.9), gap: 0.01 });
+  }
+  B.add('rock', tx + 4.6, 4.3, tz + 1.5, 0.9, 2.6, 0.9, { tint: shade(0.8) });           // chimney
+  B.add(beam, tx + 3.9, 2.55, tz + T.d + 0.45, 0.1, 0.1, 0.9, o);                          // the arm the sign hangs from
+
+  // ── cave mouths, the boarded door, plots, fences ──
+  const wood = '#8a5c38', wood2 = '#6f4830', hx = hollow.x, hz = hollow.z, mx = mine.x, mz = mine.z;
+  B.add(wood2, hx + 1.04, 1.0, hz - 0.08, 0.2, 2.0, 0.2, o); B.add(wood2, hx + 1.04, 1.0, hz + 1.08, 0.2, 2.0, 0.2, o); B.add(wood2, hx + 1.04, 2.08, hz + 0.5, 0.24, 0.22, 1.5, o);
+  B.add('#05040a', hx + 0.45, 1.0, hz + 0.5, 0.9, 2.0, 1.0, { gap: 0, bevel: 0 });                   // the dark inside
+  for (const y of [0.25, 0.55, 0.82]) B.add(wood, mx + 0.5, y, mz + 1.04 + y * 0.02, 1.1, 0.16, 0.08, o);
+  B.add('#05040a', mx + 0.5, 0.5, mz + 0.6, 1.0, 1.0, 0.9, { gap: 0, bevel: 0 });
+  for (const f of field) {                                                   // a dark doorway with a timber frame for each
+    B.add('#05040a', f.x + 0.5, 1.0, f.z + 1.45, 1.0, 2.0, 0.9, { gap: 0, bevel: 0 });
+    B.add(wood2, f.x - 0.06, 1.0, f.z + 2.04, 0.2, 2.0, 0.2, o); B.add(wood2, f.x + 1.06, 1.0, f.z + 2.04, 0.2, 2.0, 0.2, o); B.add(wood2, f.x + 0.5, 2.08, f.z + 2.04, 1.5, 0.22, 0.24, o);
+  }
+  const spinner = field[2];
+  for (let i = 0; i < 5; i++) B.add('#e8e6f2', spinner.x + 0.5 + (i - 2) * 0.22, 1.0 + (i % 2) * 0.3, spinner.z + 2.06, 0.04, 1.9, 0.02, { gap: 0, bevel: 0 });       // webs across the mouth of Spinner's Deep
+  const signpost = (x, z) => { B.add(wood2, x, 0.5, z, 0.12, 1.0, 0.12, o); B.add('planks', x, 0.95, z + 0.02, 0.9, 0.5, 0.08, { gap: 0, bevel: 0.02 }); };
+  signpost(hx + 2.3, hz + 2.0); signpost(mx - 0.8, mz + 1.6); signpost(roadOut[roadOut.length - 1][0] + 1.3, D - 2.2);
+  for (const f of field) signpost(f.x + 1.7, f.z + 2.6);
+  // notice board by the door, logs round the fire, lamp posts where trails part
+  B.add(wood2, tx + 4.1, 0.6, tz + 5.55, 0.12, 1.2, 0.12, o); B.add(wood2, tx + 5.3, 0.6, tz + 5.55, 0.12, 1.2, 0.12, o); B.add('planks', tx + 4.7, 0.95, tz + 5.57, 1.3, 0.8, 0.08, { gap: 0, bevel: 0.02 });
+  B.add('#f1e8cf', tx + 4.45, 1.02, tz + 5.63, 0.3, 0.38, 0.02, o); B.add('#e8dcba', tx + 4.95, 0.9, tz + 5.63, 0.28, 0.34, 0.02, o);
+  for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; B.add('rock', fire.x + Math.cos(a) * 0.5, 0.1, fire.z + Math.sin(a) * 0.5, 0.26, 0.2, 0.26, { bevel: 0.04, tint: shade(0.8) }); }
+  B.add('bark', fire.x - 1.3, 0.2, fire.z + 0.3, 0.4, 0.4, 1.3, { bevel: 0.08 }); B.add('bark', fire.x + 0.5, 0.2, fire.z + 1.4, 1.3, 0.4, 0.4, { bevel: 0.08 }); B.add('bark', fire.x + 1.4, 0.2, fire.z - 0.4, 0.4, 0.4, 1.2, { bevel: 0.08 });
+  const posts = [[hub[0] + 1.2, hub[1] - 0.9], ...Object.values(ways).flatMap((w) => [w[Math.floor(w.length * 0.36)], w[Math.floor(w.length * 0.7)]]).map(([px0, pz0]) => [px0 + 0.9, pz0 + 0.7])];      // a lamp post by the door, and two along each trail
+  for (const [lx, lz] of posts) { B.add(wood2, lx, 1.2, lz, 0.14, 2.4, 0.14, o); B.add(wood2, lx + 0.25, 2.3, lz, 0.6, 0.1, 0.1, o); B.add('#ffd27a', lx + 0.5, 2.05, lz, 0.26, 0.34, 0.26, { gap: 0, bevel: 0.04 }); }
+  B.add('#ffd27a', tx + 1.72, 1.72, tz + 5.62, 0.22, 0.3, 0.22, { gap: 0, bevel: 0.04 });
+  // the pot by the tavern door, where everything the adventurers bring home ends up
+  const pot = { x: tx + 0.7, z: tz + T.d + 1.4 };
+  B.add('#2c2733', pot.x, 0.42, pot.z, 0.96, 0.6, 0.96, { bevel: 0.14 }); B.add('#3a3340', pot.x, 0.76, pot.z, 1.08, 0.12, 1.08, { bevel: 0.04 });
+  for (const [dx, dz] of [[-0.3, -0.3], [0.3, -0.3], [0, 0.34]]) B.add('#2c2733', pot.x + dx, 0.07, pot.z + dz, 0.16, 0.14, 0.16, { gap: 0, bevel: 0.03 });
+  // small lanterns on stones along every trail, so each one shows as a winding string of lights
+  const lanterns = [];
+  for (const w of Object.values(ways)) for (let i = 2; i < w.length - 1; i += 2) { const [px0, pz0] = w[i], side = i % 4 ? 0.8 : -0.8, lx = px0 + side, lz = pz0 + side * 0.6; if (pathCells.has(key(Math.floor(lx), Math.floor(lz)))) continue; B.add('rock', lx, 0.14, lz, 0.3, 0.28, 0.3, { bevel: 0.05, tint: shade(0.8) }); B.add('#ffd27a', lx, 0.37, lz, 0.16, 0.18, 0.16, { gap: 0, bevel: 0.03 }); lanterns.push([lx, lz]); }
+
+  // ── the woods: broad trees and dark pines everywhere but the trails, the clearing and the water ──
+  const groundAt = (x, z) => height(Math.floor(x), Math.floor(z));
+  const tree = (x, z, s) => {
+    const lean = shade(0.8), y = groundAt(x, z);
+    B.add('bark', x, y + 0.6 * s, z, 0.36 * s, 1.2 * s, 0.36 * s, { bevel: 0.06 });
+    B.add('leaves', x, y + 1.55 * s, z, 1.9 * s, 0.9 * s, 1.9 * s, { bevel: 0.14, tint: lean });
+    B.add('leaves', x + 0.1 * s, y + 2.3 * s, z - 0.05 * s, 1.4 * s, 0.8 * s, 1.4 * s, { bevel: 0.14, tint: lean });
+    B.add('leaves', x, y + 2.95 * s, z, 0.8 * s, 0.6 * s, 0.8 * s, { bevel: 0.12, tint: lean });
+  };
+  const pine = (x, z, s) => {
+    const k = 0.5 + rand() * 0.14, dark = [k * 0.72, k, k * 0.95], y = groundAt(x, z);
+    B.add('bark', x, y + 0.5 * s, z, 0.28 * s, 1.0 * s, 0.28 * s, { bevel: 0.05 });
+    for (let i = 0; i < 4; i++) B.add('leaves', x, y + (1.1 + i * 0.62) * s, z, (1.5 - i * 0.34) * s, 0.66 * s, (1.5 - i * 0.34) * s, { bevel: 0.12, tint: dark });
+  };
+  const roomFor = (x, z, r) => land(Math.floor(x), Math.floor(z)) && edge(Math.floor(x), Math.floor(z)) >= 1 && !nearTrail(x, z, r) && !inTavern(x, z, 1.4) && !inPlot(x, z, 0.6) && !rockAt(Math.floor(x), Math.floor(z))
+    && !ponds.some((p) => within(p, x, z, 0.5)) && Math.hypot(x - fire.x, z - fire.z) > 3.4 && Math.hypot(x - hub[0], z - hub[1]) > 2.6
+    && !field.some((f) => Math.abs(x - f.x - 0.5) < 1.6 && z > f.z + 1 && z < f.z + 5) && !(Math.abs(z - hollow.z - 0.5) < 1.8 && x > hollow.x && x < hollow.x + 4);
+  const trunks = [];
+  for (let tries = 0; tries < 9000 && trunks.length < 300; tries++) {
+    const x = 1.5 + rand() * (W - 3), z = 1.5 + rand() * (D - 3), s = 0.7 + rand() * 0.6;
+    if (!roomFor(x, z, 2.1) || trunks.some((q) => Math.hypot(q[0] - x, q[1] - z) < 1.55)) continue;
+    if (Math.hypot(x - hub[0], z - hub[1]) < 7 && rand() < 0.6) continue;              // the clearing round the tavern stays open
+    trunks.push([x, z]); if (rand() < 0.38) pine(x, z, s); else tree(x, z, s);
+  }
+  for (let tries = 0, made = 0; tries < 1500 && made < 90; tries++) {                   // bushes, thickest along the trails
+    const x = 1.5 + rand() * (W - 3), z = 1.5 + rand() * (D - 3);
+    if (!roomFor(x, z, 0.8) || !nearTrail(x, z, 2.2) || trunks.some((q) => Math.hypot(q[0] - x, q[1] - z) < 1.1)) continue;
+    B.add('leaves', x, groundAt(x, z) + 0.3, z, 0.8, 0.6, 0.8, { bevel: 0.14, tint: shade(0.8) }); made++;
+  }
+  const TEAL = '#2dffc8', VIOLET = '#9a5cff', PINK = '#ff4fa3', CYAN = '#49c8ff';
+  const glow = { '#ffd27a': { emissive: new THREE.Color(0xffb050), emissiveIntensity: 3.0 } };
+  for (const c of [TEAL, VIOLET, PINK, CYAN]) glow[c] = { emissive: new THREE.Color(c), emissiveIntensity: 1.1 };
+  const mushroom = (x, z, c, s) => {
+    const y = groundAt(x, z);
+    B.add('#d9d0c2', x, y + px(3) * s, z, px(2), px(6) * s, px(2), { gap: 0, bevel: 0.01 });
+    B.add(c, x, y + px(7.5) * s, z, px(8) * s, px(3) * s, px(8) * s, { gap: 0, bevel: 0.03 }); B.add(c, x, y + px(10) * s, z, px(4) * s, px(2) * s, px(4) * s, { gap: 0, bevel: 0.02 });
+  };
+  for (const [dx, dz, c, s] of [[1.7, -0.8, TEAL, 1], [2.1, -0.4, VIOLET, 0.7], [1.8, 1.8, VIOLET, 1.1], [2.4, 1.4, TEAL, 0.6], [3.1, -0.9, TEAL, 0.5]]) mushroom(hx + dx, hz + dz, c, s);
+  // patches of glowing mushrooms beside the trails, each one a small coloured lamp
+  const patches = [];
+  for (let tries = 0; tries < 2000 && patches.length < 34; tries++) {
+    const x = 2 + rand() * (W - 4), z = 2 + rand() * (D - 4);
+    if (!roomFor(x, z, 0.9) || !nearTrail(x, z, 2.0) || patches.some((q) => Math.hypot(q[0] - x, q[1] - z) < 5)) continue;
+    patches.push([x, z, [TEAL, VIOLET, PINK, CYAN][patches.length % 4]]);
+  }
+  const sporefall = field[3], gallery = field[1];
+  for (const [dx, dz, s] of [[-1.2, 0.4, 1.6], [0.6, -0.6, 2.2], [1.4, 0.8, 1.3]]) { const x = sporefall.x + 0.5 + dx, z = sporefall.z + 0.5 + dz; B.add(PINK, x, rockAt(Math.floor(x), Math.floor(z)) + 0.5 * s, z, 0.5 * s, 0.3 * s, 0.5 * s, { gap: 0, bevel: 0.05 }); }      // Sporefall wears its mushrooms on top
+  for (const [dx, dz, hgt] of [[0.2, 0.2, 1.2], [1.0, 0.9, 0.8]]) B.add(VIOLET, gallery.x + dx, 4 + hgt / 2, gallery.z + dz, 0.22, hgt, 0.22, { gap: 0, bevel: 0.07 });
+  for (const [x, z, c] of patches) for (let i = 0; i < 4; i++) mushroom(x + (rand() - 0.5) * 1.2, z + (rand() - 0.5) * 1.2, c, 0.7 + rand() * 1.1);
+  // crystals growing out of the rock above the cave, and beside the boarded mine
+  for (const [x, y, z, c, hgt] of [[hx - 1.8, 3, hz - 0.4, CYAN, 1.3], [hx - 1.2, 3, hz + 0.4, CYAN, 0.9], [hx - 2.4, 3, hz + 0.6, VIOLET, 1.0], [hx - 0.6, 2, hz - 1.6, CYAN, 0.7], [mx + 0.2, 2, mz - 0.6, PINK, 1.0], [mx + 1.0, 2, mz - 0.1, PINK, 0.7]]) B.add(c, x, y + hgt / 2, z, 0.22, hgt, 0.22, { gap: 0, bevel: 0.07 });
+  // ── fittings drawn as sprites ──
+  const fittings = [];
+  const fitting = (id, x, y, z, turnY, glowAmount = 2.4) => { const s = new PixelSprite(id, { glow: glowAmount }); s.group.position.set(x, y, z); s.group.rotation.y = turnY; s.mesh.castShadow = false; group.add(s.group); fittings.push(s); return s; };
+  fitting('door', tx + 2.5, 0, tz + T.d + 0.06, 0, 0);
+  fitting('window', tx + 0.9, 1.0, tz + T.d + 0.06, 0); fitting('window', tx + 4.5, 1.0, tz + T.d + 0.06, 0);
+  fitting('window', tx + T.w + 0.06, 1.0, tz + 1.2, Math.PI / 2); fitting('window', tx + T.w + 0.06, 1.0, tz + 3.7, Math.PI / 2);
+  fitting('sign', tx + 3.9, 2.5, tz + T.d + 0.8, YAW, 0.6);
+  const flame = fitting('fire', fire.x, 0.12, fire.z, YAW, 3.2);
+
+  // ── light: a low sun, a cool sky, and small warm and cold lamps ──
+  const sun = new THREE.DirectionalLight(0xffb27a, 3.0);
+  sun.position.set(W / 2 - 16, 22, D / 2 + 23); sun.target.position.set(W / 2, 0, D / 2);
+  sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0015; sun.shadow.normalBias = 0.05;
+  sun.shadow.autoUpdate = false; sun.shadow.needsUpdate = true;      // nothing that casts a shadow here moves: draw the shadows once
+  Object.assign(sun.shadow.camera, { left: -56, right: 56, top: 42, bottom: -42, near: 1, far: 130 });
+  group.add(sun, sun.target, new THREE.HemisphereLight(0x9aa6ff, 0x4a3668, 1.5));
+  // Only the fire is a live light (it flickers). Every other lamp is stored in the bricks.
+  const lamp = (hex, x, y, z, power, reach) => B.glow(hex, x, y, z, power, reach);
+  const live = (hex, x, y, z, power, reach) => { const l = new THREE.PointLight(hex, power, reach, 1.6); l.position.set(x, y, z); group.add(l); return l; };
+  lamp(0xffb060, tx + 2.7, 1.3, tz + T.d + 1.0, 11, 8); lamp(0xffb060, tx + T.w + 1.0, 1.3, tz + 2.5, 9, 8);
+  lamp(0xffc070, posts[0][0] + 0.5, 2.0, posts[0][1] + 0.3, 7, 8);
+  lamp(0x2dffc8, hx + 1.6, 0.9, hz + 0.5, 14, 9);
+  const fireLight = live(0xff9a40, fire.x, 0.9, fire.z, 14, 10);
+  // the mushroom patches, crystals, lamp posts and ponds light the ground around them
+  const haloTex = softTex('fx/halo.png');
+  const halo = (hex, x, y, z, size, strength = 0.055) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, color: hex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: strength })); s.position.set(x, y, z); s.scale.setScalar(size); group.add(s); };
+  for (const [x, z, c] of patches) halo(c, x, 0.6, z, 3.2);
+  for (const [x, z, c] of patches) lamp(c, x, 0.7, z, 7, 6.5);
+  for (const [lx, lz] of posts.slice(1)) { halo(0xffb060, lx + 0.5, 2.0, lz, 3.4, 0.07); lamp(0xffc070, lx + 0.5, 2.0, lz + 0.3, 6, 7); }
+  for (const [lx, lz] of lanterns) { halo(0xffb060, lx, 0.5, lz, 2.2, 0.09); lamp(0xffb060, lx, 0.55, lz, 2.4, 4); }
+  for (const p of ponds) halo(0x49c8ff, p.x, 0.3, p.z, 5.5, 0.05);
+  for (const p of ponds) lamp(0x49c8ff, p.x, 0.8, p.z, 7, 7);
+  lamp(0x49c8ff, hx - 1.6, 4.4, hz, 9, 8); halo(0x49c8ff, hx - 1.6, 4.0, hz, 4); halo(0x2dffc8, hx + 1.6, 1.0, hz + 0.5, 4.5); halo(0xffb060, tx + 3, 1.4, tz + T.d + 0.8, 6); halo(0xff9a40, fire.x, 0.8, fire.z, 4);
+  // broad washes of colour from beyond the edges, as the dungeons have
+  lamp(0x7a5cff, -4, 9, D / 2, 150, 60); lamp(0xff4f9a, W + 4, 9, D / 2 - 4, 140, 60); lamp(0x22e0c8, W * 0.3, 8, D + 6, 120, 56); lamp(0x49a8ff, W * 0.72, 8, D + 6, 110, 56);
+  for (const f of field) { lamp(f.glow, f.x + 0.5, 0.9, f.z + 2.5, 11, 7); halo(f.glow, f.x + 0.5, 1.0, f.z + 2.4, 3.6); }
+  B.build(group, glow);
+  // ── the plots: staked out and empty, or with their building standing ──
+  const FORGE = '#ff9a40', GLASS = '#9fe8d8', flat = { gap: 0, bevel: 0.02 };
+  glow[FORGE] = { emissive: new THREE.Color(0xff7a20), emissiveIntensity: 2.6 }; glow[GLASS] = { emissive: new THREE.Color(0x2dffc8), emissiveIntensity: 0.5 };
+  const walls = (P, x, z, w, d, high, mat, tint) => { for (let i = 0; i < w; i++) for (let k = 0; k < d; k++) { if (i > 0 && i < w - 1 && k > 0 && k < d - 1) continue; for (let y = 0; y < high; y++) P.add(mat, x + i + 0.5, y + 0.5, z + k + 0.5, 1, 1, 1, { tint: tint || shade(0.86) }); } };
+  const roof = (P, x, z, w, d, y, tint) => { for (let k = 0; k < 3; k++) P.add('shingles', x + w / 2, y + 0.22 + k * 0.42, z + d / 2, w + 0.7, 0.42, d + 0.8 - k * 1.1, { tint, gap: 0.01 }); };
+  const MODELS = {
+    // a stone forge with a glowing mouth, a chimney, an anvil outside
+    smith(P, x, z) { walls(P, x, z, 3, 2, 2, 'rock'); roof(P, x, z, 3, 2, 2, [0.55, 0.55, 0.66]); P.add('rock', x + 2.5, 3.4, z + 0.6, 0.7, 1.6, 0.7, { tint: shade(0.7) });
+      P.add(FORGE, x + 1.0, 0.7, z + 2.03, 0.9, 0.8, 0.08, flat); P.add('#2a2a34', x + 2.3, 0.22, z + 2.6, 0.5, 0.44, 0.4, o); P.add('#3a3a46', x + 2.3, 0.52, z + 2.6, 0.9, 0.18, 0.36, o); },
+    // plaster and timber, a shield on the wall, a suit of armour on a stand
+    armourer(P, x, z) { walls(P, x, z, 3, 2, 2, 'plaster', [0.93, 0.93, 0.93]); roof(P, x, z, 3, 2, 2, [0.75, 0.9, 1.0]);
+      for (const cx of [x, x + 3]) P.add(beam, cx, 1.0, z + 2, 0.2, 2.0, 0.2, o); P.add('#3f6fb0', x + 0.9, 1.2, z + 2.06, 0.6, 0.7, 0.08, flat); P.add('#ffd27a', x + 0.9, 1.2, z + 2.11, 0.2, 0.24, 0.04, flat);
+      P.add(wood2, x + 2.3, 0.5, z + 2.6, 0.1, 1.0, 0.1, o); P.add('#9c9aa6', x + 2.3, 0.85, z + 2.6, 0.5, 0.55, 0.3, flat); P.add('#d6d4dc', x + 2.3, 1.28, z + 2.6, 0.3, 0.3, 0.3, flat); },
+    // an open stall: striped awning, a counter, crates and wares
+    trader(P, x, z) { for (const [cx, cz] of [[x + 0.2, z + 0.4], [x + 2.8, z + 0.4], [x + 0.2, z + 2.2], [x + 2.8, z + 2.2]]) P.add(wood2, cx, 1.1, cz, 0.14, 2.2, 0.14, o);
+      for (let i = 0; i < 6; i++) P.add(i % 2 ? '#f6efd8' : '#c8402f', x + 0.25 + i * 0.5, 2.25 - i * 0 , z + 1.3, 0.5, 0.12, 2.4, flat);
+      P.add('planks', x + 1.5, 0.45, z + 2.0, 2.6, 0.9, 0.6, { bevel: 0.04 }); for (const [dx, c] of [[0.5, '#ff4fa3'], [1.1, '#49c8ff'], [1.7, '#ffd27a'], [2.3, '#9a5cff']]) P.add(c, x + dx, 1.0, z + 2.0, 0.26, 0.2, 0.26, flat);
+      P.add('planks', x + 0.6, 0.3, z + 0.8, 0.7, 0.6, 0.7, { bevel: 0.06 }); P.add('planks', x + 2.2, 0.35, z + 0.9, 0.8, 0.7, 0.8, { bevel: 0.06 }); },
+    // tall and narrow, two storeys of lit windows under a blue roof
+    library(P, x, z) { walls(P, x + 0.5, z, 2, 2, 4, 'plaster', [0.9, 0.92, 1.0]); roof(P, x + 0.5, z, 2, 2, 4, [0.5, 0.62, 1.0]);
+      for (const y of [1.2, 3.0]) for (const dx of [1.0, 2.0]) P.add('#ffd27a', x + dx, y, z + 2.04, 0.4, 0.6, 0.06, flat); P.add(beam, x + 1.5, 2.05, z + 2.03, 2.1, 0.16, 0.1, o); P.add(wood2, x + 1.5, 0.5, z + 2.05, 0.5, 1.0, 0.06, o); },
+    // a glasshouse on a low wall, pots of green, glowing caps
+    herbs(P, x, z) { walls(P, x, z, 3, 2, 1, 'rock'); for (let i = 0; i < 3; i++) for (let k = 0; k < 2; k++) P.add(GLASS, x + i + 0.5, 1.5, z + k + 0.5, 0.94, 0.96, 0.94, flat);
+      P.add(GLASS, x + 1.5, 2.2, z + 1, 2.2, 0.5, 1.3, flat); for (const [dx, c] of [[0.5, TEAL], [1.5, '#5aa84e'], [2.5, VIOLET]]) { P.add('#8a5c38', x + dx, 0.15, z + 2.6, 0.34, 0.3, 0.34, flat); P.add(c, x + dx, 0.45, z + 2.6, 0.3, 0.3, 0.3, flat); } },
+    // a fenced garden: a bench, a tree, flowers, and the cat
+    park(P, x, z) { for (let i = 0; i <= 3; i++) for (const [cx, cz] of [[x + i, z], [x + i, z + 3], [x, z + i], [x + 3, z + i]]) if (!(cz === z + 3 && i === 1) && !(cz === z + 3 && i === 2)) P.add('#f6efd8', cx, 0.3, cz, 0.1, 0.6, 0.1, o);
+      P.add('#f6efd8', x + 1.5, 0.42, z, 3, 0.07, 0.07, o); P.add('#f6efd8', x, 0.42, z + 1.5, 0.07, 0.07, 3, o); P.add('#f6efd8', x + 3, 0.42, z + 1.5, 0.07, 0.07, 3, o);
+      P.add('bark', x + 0.8, 0.7, z + 0.8, 0.3, 1.4, 0.3, { bevel: 0.06 }); P.add('leaves', x + 0.8, 1.9, z + 0.8, 1.6, 1.1, 1.6, { bevel: 0.14, tint: shade(0.85) });
+      P.add(wood, x + 2.0, 0.3, z + 1.2, 1.1, 0.1, 0.4, o); P.add(wood2, x + 2.0, 0.5, z + 1.02, 1.1, 0.4, 0.08, o); P.add('#2a2433', x + 2.2, 0.45, z + 1.2, 0.3, 0.2, 0.2, flat); P.add('#2a2433', x + 2.34, 0.6, z + 1.2, 0.14, 0.16, 0.16, flat);
+      for (const [dx, dz, c] of [[0.5, 2.3, PINK], [1.0, 2.6, '#ffd27a'], [2.5, 2.4, PINK], [2.2, 0.4, CYAN], [1.4, 1.9, '#ffd27a']]) P.add(c, x + dx, 0.12, z + dz, 0.16, 0.24, 0.16, flat); },
+    // a wooden deck with an easel, stools and a jar of brushes
+    green(P, x, z) { P.add('planks', x + 1.5, 0.06, z + 1.5, 2.8, 0.12, 2.8, { bevel: 0.03 });
+      for (const dx of [-0.25, 0.25]) P.add(wood2, x + 1.2 + dx, 0.75, z + 1.0, 0.06, 1.4, 0.06, o); P.add('#f6efd8', x + 1.2, 1.0, z + 1.06, 0.7, 0.8, 0.05, flat); P.add(PINK, x + 1.1, 1.1, z + 1.1, 0.2, 0.2, 0.02, flat); P.add(CYAN, x + 1.35, 0.9, z + 1.1, 0.24, 0.16, 0.02, flat);
+      P.add(wood2, x + 1.2, 0.3, z + 1.8, 0.4, 0.36, 0.4, o); P.add(wood2, x + 2.3, 0.3, z + 1.6, 0.4, 0.36, 0.4, o); P.add('#49c8ff', x + 2.3, 0.56, z + 1.6, 0.14, 0.18, 0.14, flat); },
+  };
+  const plotViews = plots.map((p) => {
+    const staked = new THREE.Group(), built = new THREE.Group(), S = new Bricks(rand), H = new Bricks(rand);
+    for (const P of [S, H]) { P.glows = B.glows; P.near = B.near; P.far = B.far; }       // lit by the same stored lamps
+    for (const [cx, cz] of [[p.x + 0.1, p.z + 0.1], [p.x + 2.9, p.z + 0.1], [p.x + 0.1, p.z + 2.9], [p.x + 2.9, p.z + 2.9]]) S.add(wood2, cx, 0.3, cz, 0.12, 0.6, 0.12, o);
+    S.add('#c9b98a', p.x + 1.5, 0.45, p.z + 0.1, 2.8, 0.04, 0.04, o); S.add('#c9b98a', p.x + 0.1, 0.45, p.z + 1.5, 0.04, 0.04, 2.8, o);
+    S.add('#c9b98a', p.x + 1.5, 0.45, p.z + 2.9, 2.8, 0.04, 0.04, o); S.add('#c9b98a', p.x + 2.9, 0.45, p.z + 1.5, 0.04, 0.04, 2.8, o);
+    S.add(wood2, p.x + 1.5, 0.5, p.z + 3.25, 0.12, 1.0, 0.12, o); S.add('planks', p.x + 1.5, 0.95, p.z + 3.27, 0.9, 0.5, 0.08, { gap: 0, bevel: 0.02 });
+    MODELS[p.building](H, p.x, p.z);
+    S.build(staked, glow); H.build(built, glow); built.visible = false; group.add(staked, built);
+    return { building: p.building, staked, built };
+  });
+  // sprites take the same stored light, softened as the lantern's is in the dungeons
+  const spriteLight = (x, y, z, out) => { B.lightAt(x, y, z, 0, 0, 1, out, true); const k = 0.7 / (1 + 0.3 * Math.max(out[0], out[1], out[2])); out[0] *= k; out[1] *= k; out[2] *= k; return out; };
+  for (const s of fittings) s.setLight(spriteLight(s.group.position.x, s.group.position.y + 0.6, s.group.position.z, [0, 0, 0]));
+
+  // the heap of gold in the pot: it grows with what is in it
+  const heap = new THREE.Mesh(new THREE.BoxGeometry(0.76, 1, 0.76), new THREE.MeshStandardMaterial({ color: 0xffcb52, emissive: 0xffa020, emissiveIntensity: 1.1, roughness: 0.35 }));
+  heap.position.set(pot.x, 0.8, pot.z); heap.scale.y = 0.04; group.add(heap);
+  halo(0xffcb52, pot.x, 1.0, pot.z, 2.4, 0.07);
+  // walks an adventurer might take when left to themselves: each a line of points out from the clearing
+  const nearestOn = (way, x, z) => way.reduce((best, p, i) => (Math.hypot(p[0] - x, p[1] - z) < Math.hypot(way[best][0] - x, way[best][1] - z) ? i : best), 0);
+  const strolls = { road: roadOut.slice(0, -1), mine: [hub, ...others[1].slice(0, -1)] };
+  for (const [n, w] of Object.entries(ways)) strolls['trail' + n] = w.slice(0, Math.floor(w.length * 0.68));
+  { let best = null; for (const p of ponds) for (const w of Object.values(ways)) { const i = nearestOn(w, p.x, p.z), d = Math.hypot(w[i][0] - p.x, w[i][1] - p.z); if (!best || d < best.d) best = { d, w, i, p }; }
+    if (best) { const k = (best.p.rx + 0.9) / Math.max(0.01, best.d); strolls.pond = [...best.w.slice(0, best.i + 1), [best.p.x + (best.w[best.i][0] - best.p.x) * k, best.p.z + (best.w[best.i][1] - best.p.z) * k]]; } }
+
+  // fireflies
+  const N = 260, pos = new Float32Array(N * 3), seed = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) { pos.set([rand() * W, 0.3 + rand() * 2.6, rand() * D], i * 3); seed.set([rand(), 0.5 + rand(), 0.07 + rand() * 0.08], i * 3); }
+  const flyGeo = new THREE.BufferGeometry();
+  flyGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); flyGeo.setAttribute('seed', new THREE.BufferAttribute(seed, 3));
+  const flies = new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 }, uScale: { value: 600 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `attribute vec3 seed; uniform float uTime, uScale; varying float vTw;
+      void main() { vec3 p = position; p.x += sin(uTime * seed.y * 0.4 + seed.x * 6.28) * 0.7; p.y += sin(uTime * seed.y * 0.3 + seed.x * 17.0) * 0.3; p.z += cos(uTime * seed.y * 0.35 + seed.x * 3.0) * 0.7;
+        vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = seed.z * uScale / -mv.z; vTw = max(0.0, sin(uTime * seed.y * 1.3 + seed.x * 40.0)); }`,
+    fragmentShader: `varying float vTw; void main() { float d = length(gl_PointCoord - 0.5) * 2.0; gl_FragColor = vec4(vec3(1.9, 1.8, 0.7), pow(max(0.0, 1.0 - d), 2.0) * vTw); }`,
+  });
+  const points = new THREE.Points(flyGeo, flies); points.frustumCulled = false; group.add(points);
+
+  return {
+    group, size: { w: W, d: D }, view: 56, centre: new THREE.Vector3(W / 2 + 1.5, 0, D / 2 + 2), home: new THREE.Vector3(hub[0], 0, hub[1] - 1), chimney: new THREE.Vector3(tx + 4.6, 5.7, tz + 1.5),
+    // things the player can point at
+    sites: [
+      { id: 'tavern', name: 'The tavern', at: new THREE.Vector3(tx + 3, 2.2, tz + 3.2), reach: 3.4 },
+      { id: 'cave', name: 'Glowcap Hollow', at: new THREE.Vector3(hx + 1.4, 1.4, hz + 0.5), reach: 2.2, level: 1, dungeon: 1 },
+      { id: 'boarded', name: 'Boarded-up mine', at: new THREE.Vector3(mx + 0.5, 1.0, mz + 1.2), reach: 1.8 },
+      { id: 'pot', name: 'Gold pot', at: new THREE.Vector3(pot.x, 0.9, pot.z), reach: 0.9 },
+      { id: 'road', name: 'The road out', at: new THREE.Vector3(roadOut[roadOut.length - 1][0], 0.6, D - 1.6), reach: 1.7 },
+      ...field.map((f) => ({ id: 'cave' + f.dungeon, name: f.name, at: new THREE.Vector3(f.x + 0.5, 1.4, f.z + 2.2), reach: 2.0, level: 1, dungeon: f.dungeon })),
+      ...plots.map((p) => ({ id: p.id, name: p.name, at: new THREE.Vector3(p.x + 1.5, 0.5, p.z + 1.5), reach: 1.9, plot: true, building: p.building })),
+    ],
+    // where adventurers stand about, the way to each dungeon's mouth by dungeon number, and the way in from the road
+    spots: [[fire.x - 1.1, fire.z - 0.9], [fire.x + 1.2, fire.z - 1.0], [fire.x - 0.9, fire.z + 1.2], [fire.x + 1.4, fire.z + 0.8], [hub[0] + 0.3, hub[1] - 1.2]],
+    wayToCave: ways[1], ways, roadIn: roadOut.slice().reverse(), spriteLight, strolls, hub,
+    pot: new THREE.Vector3(pot.x, 1.0, pot.z), setGold(n) { const high = 0.04 + 0.5 * Math.min(1, n / 800); heap.scale.y = high; heap.position.y = 0.8 + high / 2; },
+    // where someone stands when they are at a building, and which buildings are standing
+    places: Object.fromEntries(plots.map((p) => [p.building, [p.x + 1.5 + (p.building === 'park' || p.building === 'green' ? 0 : 0), p.building === 'park' || p.building === 'green' ? p.z + 1.9 : p.z + 3.5]])),
+    setBuilt(built = {}) { let changed = false; for (const v of plotViews) { const up = !!built[v.building]; if (v.built.visible !== up) { v.built.visible = up; v.staked.visible = !up; changed = true; } } if (changed) sun.shadow.needsUpdate = true; },
+    update(t, dt, viewHeightPx, fovDeg) {
+      flame.update(dt);
+      fireLight.intensity = 11 * (1 + 0.08 * Math.sin(t * 12.1) + 0.06 * Math.sin(t * 19.3 + 1) + 0.05 * Math.sin(t * 5.3));
+      waterGroup.position.y = Math.sin(t * 0.7) * 0.015;
+      flies.uniforms.uTime.value = t; flies.uniforms.uScale.value = viewHeightPx / (2 * Math.tan(THREE.MathUtils.degToRad(fovDeg) / 2));
+    },
+  };
+}

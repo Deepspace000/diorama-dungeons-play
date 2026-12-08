@@ -1,0 +1,22 @@
+{
+  "frameW": 14,
+  "frameH": 10,
+  "count": 2,
+  "pxPerUnit": 16,
+  "anchorX": 7,
+  "baseline": 9,
+  "anims": {
+    "full": {
+      "frames": [
+        0
+      ],
+      "fps": 1
+    },
+    "picked": {
+      "frames": [
+        1
+      ],
+      "fps": 1
+    }
+  }
+}
