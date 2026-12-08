@@ -1,0 +1,1422 @@
+{
+ "version": "0.0.4",
+ "shell": 1,
+ "files": {
+  "boot.js": [
+   "edf985221fa03b0c4ba4d151ce2c2250182887f372c3d26e91338574713e114b",
+   2511
+  ],
+  "main.js": [
+   "72033571516c4503304f6fd21ae688e750afc666bab0d162d8d25872ddeb5f31",
+   16344
+  ],
+  "preload.js": [
+   "f81d2b2b139c9bab88296df2857830af54b9e9d2a6e5817c155f8b9a48669613",
+   1842
+  ],
+  "updater.js": [
+   "bbfc8065564093fa0f6d4f2e5094e2264fc09e30e9e4bef049f2ec4da2437c7d",
+   5176
+  ],
+  "src/assets.js": [
+   "13b5316f1c7c45e1f1fbcd628929c9743918b3f12182e5f2111b14ba16b63d82",
+   1248
+  ],
+  "src/atlas.html": [
+   "2493ba9ad2002853c8e57caefd5374e6a72009bfeb8e784fc94ddb29d4b1b556",
+   1905
+  ],
+  "src/atlas.js": [
+   "db6e1aa9ebf8551f3bd8ac20adaed4e7ae06366347a88bef80216a1d866c9d14",
+   7833
+  ],
+  "src/audio.js": [
+   "69f3387e77a2d53d0c83b1848c95b658b07e342e87fca5a9526c257abcc9208e",
+   6338
+  ],
+  "src/dungeon.html": [
+   "edec36c98e2f91566e63bd62266b8e9a0d4faae70b63d28f56f6825737e7d254",
+   681
+  ],
+  "src/dungeon.js": [
+   "7b6002cfba7c0919b8920a1a184fe1853a1c45c373327a6d5ea43e0a4e4cfdcd",
+   26679
+  ],
+  "src/fx.js": [
+   "84dface6006db8d065d83f2e43bd869395bbff0eda86e3be371c42c70a495e30",
+   3644
+  ],
+  "src/game/buildings.js": [
+   "039aa79186de5dbd93db9e02564d45df8b9414e606553696c5b1fbd781c62262",
+   6398
+  ],
+  "src/game/conduct.js": [
+   "4f6f596709e622188baccd389bdbfb085b02b8ffb8d92dc2968c448f0daf672e",
+   3252
+  ],
+  "src/game/posters.js": [
+   "7b3334d5882dd36454c14938474037784fdce9bd4589616ebcd5815077b9fb00",
+   3996
+  ],
+  "src/game/state.js": [
+   "0e3a121d8ec33ee8b7da4ad2f3435b6cf0438ed910c208c0fb1f36671d46772f",
+   38200
+  ],
+  "src/hud.js": [
+   "6d42eece0c96653b25f992ff655bc7e20f76cb5542888bc2058aedb6fba542f0",
+   32827
+  ],
+  "src/index.html": [
+   "441bdfebb61986a63a8a40154d0ac2904ef0abca8934700e122a906236939317",
+   460
+  ],
+  "src/level1.js": [
+   "929c441b981af57500a54220eafeda3bfd6fbd6d9e0caa2355d8c5b63a784f1b",
+   4999
+  ],
+  "src/levels.js": [
+   "10c512d19afad0681f9dcf036e36c503a92c2e7da86f250f4906aab884b78073",
+   6270
+  ],
+  "src/pace.js": [
+   "2e4309a8722cb878c8eb5332c2485377be660851686e4d7fd164f66e7f9b8d88",
+   1375
+  ],
+  "src/package.json": [
+   "3ca9d4afd21425087cf31893b8f9f63c81b0b8408db5e343ca76e5f8aa26ab9a",
+   23
+  ],
+  "src/post.js": [
+   "2cdd07736948395e93019bb82f99728f7c5c03200d6f08b23591e3dc60a3a940",
+   6948
+  ],
+  "src/sim/barks.js": [
+   "c7514d454dd464489e877b5efe3f43df480162a8b8d577596e5dfe547e5803ef",
+   72798
+  ],
+  "src/sim/gear.js": [
+   "8b5131bcd909bb7912eda5509f147787e9d73cfba3b55b696b65e54e6981d651",
+   11279
+  ],
+  "src/sim/gen.js": [
+   "48a99e6169838208eeafd3f48220669d79f4b38b9dc7e07db16e0db24784225c",
+   20797
+  ],
+  "src/sim/grid.js": [
+   "721164b3b4cbaad272d88c2be5504bed091e62f2d84591bc00424d29b3f152e3",
+   6146
+  ],
+  "src/sim/rng.js": [
+   "b7b7a9d67c2faaf0be62cfb3438e42badb956c8ea37124aa40b89ee0a49097af",
+   329
+  ],
+  "src/sim/run.js": [
+   "49f2b31e71ef9b33d86dc6f58425f9a7c4365e521c25c7646c9bbe184647c019",
+   57461
+  ],
+  "src/sprite.js": [
+   "4842cb3ad60e056b285dae4ee466d62d33c1af61fed835cad16276d07a4506fc",
+   5052
+  ],
+  "src/tavern.js": [
+   "683b1d4c44189765947aaad1d9949a1519a886fc3499da9583415cc458d4a4e0",
+   7864
+  ],
+  "src/themes.js": [
+   "b06bde51323dd0f83a258037c2f2723e171f53dc10060051d8507cd616b85e34",
+   3513
+  ],
+  "src/title.html": [
+   "2ce59050450faf48e3898695411b6d99238cd06da47dc1f23f9c0710a91a294c",
+   679
+  ],
+  "src/title.js": [
+   "80eb041f0ad0d3c7f8a4fee3815a22dae5534b69c9e94c7947400c93d56e376b",
+   12320
+  ],
+  "src/town.html": [
+   "02ea00e35caa8c83d18a4ddaadf5518cf23810ea85628f2a015984e8268611e0",
+   3737
+  ],
+  "src/town.js": [
+   "3827b37420b0c4abcb2efe1d204c1efdcb7c1a91ca0d9644919d1e09b89170e4",
+   43597
+  ],
+  "src/townwin.js": [
+   "c04c9c4f368165e7d2c6128edf9ff1c5c91865222c200bc45e2204434f08f29f",
+   93085
+  ],
+  "src/view.js": [
+   "0ca21302fa4c1e2058f6c28cad56e9f56fdaf4c5b71d5cc124260d03d44d5f0d",
+   22086
+  ],
+  "src/webdesk.js": [
+   "a674f83e6ce181c4ca8fbe1ad7d6e37a2b0ba14a449bc8e32a8024873e74ede8",
+   4748
+  ],
+  "src/world.js": [
+   "98e48f01469068d7e08e8f490f07594cd92332f0cfd29ff56fa5d724b907e476",
+   35336
+  ],
+  "assets/blocks/bark.png": [
+   "bcf6c4d5c6144ad92c7f04ffc3a08067e36b8bfcefb5e72c8ed62533363a3587",
+   882
+  ],
+  "assets/blocks/bark_n.png": [
+   "67366683b298abd46d4cc3be2cfb4e9f8c483c27aaba77f31cc77c3536a8020c",
+   12697
+  ],
+  "assets/blocks/burrow_carved.png": [
+   "edb466ac9d9927f0d9bc6f8caef91b54de2ca2aa804bbecaf165e226ca089950",
+   1015
+  ],
+  "assets/blocks/burrow_carved_n.png": [
+   "c94eff254e7498611dd2de0cb3b8bfb98b8e47423f8d222639a18ef9cf16e756",
+   2877
+  ],
+  "assets/blocks/burrow_cracked.png": [
+   "c0b3fb265da01afc514c6ae47f17b112e0d6da4e9a499138304c33b178ee5c90",
+   1336
+  ],
+  "assets/blocks/burrow_cracked_n.png": [
+   "f259b0ea95ef052eb4a51a22d289ab6f8b984024ba5bf23cae7c961aa8e225b0",
+   4023
+  ],
+  "assets/blocks/burrow_lichen.png": [
+   "2b4b92a34dcc07b3b79693631efcd0c584901e21800c0175b8084caf94ef105e",
+   1204
+  ],
+  "assets/blocks/burrow_lichen_e.png": [
+   "2830a3e69d93118eca665d573b79b4fa46f6322182bb4eadb6099ddb88f4147e",
+   247
+  ],
+  "assets/blocks/burrow_lichen_n.png": [
+   "c8a57b9ed316a246b5bf5b985a6fa881a5b412cbf032839c47d476b9bc2301af",
+   3979
+  ],
+  "assets/blocks/burrow_moss.png": [
+   "de237910004ce28380bbfa213563b2a971fc664e45f363cc45518782108d9b4c",
+   1301
+  ],
+  "assets/blocks/burrow_moss_n.png": [
+   "505f8a2ea73a2223a84fd84fdab5dd53cd2d99638a8040fe611b2c1f45e837c2",
+   6227
+  ],
+  "assets/blocks/burrow_rock.png": [
+   "11227027a49b59e47a52f41171947b6e8cd3cc45abf83133d497bca62c8b6bea",
+   1006
+  ],
+  "assets/blocks/burrow_rock_n.png": [
+   "a7666b9db18ab1bab0133e076a04c86efdce7cae760d6b36fc66a80a6f6eaf16",
+   2969
+  ],
+  "assets/blocks/burrow_top.png": [
+   "59d31d7963b8040dd80c0971c666d4b159ccbb851388562a706822fba6850783",
+   1358
+  ],
+  "assets/blocks/burrow_top_n.png": [
+   "5559ed6142cc0407448e8fa2e7956be8b307111abc2a0a37a4bf374d868d4dcb",
+   7139
+  ],
+  "assets/blocks/dirt.png": [
+   "2842ef602d6fd7c248be6f2d60793440924ae5826e0f3c6263540ca5b456c668",
+   921
+  ],
+  "assets/blocks/dirt_n.png": [
+   "997ebaedd0cb6b04342801dd553afa15f36447bf6ab2480c05060366ea2db970",
+   5168
+  ],
+  "assets/blocks/gallery_carved.png": [
+   "97474370ad73cf00eb83f712f7fbd155a9b71dce10087a158c06cc8734538379",
+   1134
+  ],
+  "assets/blocks/gallery_carved_n.png": [
+   "274a7390b417cf2c37c43d5a509152d28e9dc57801c8854ae13329ca8c2f4f28",
+   3294
+  ],
+  "assets/blocks/gallery_cracked.png": [
+   "6a930f440c9df09f81e4eb985f23eea652882b6a29dbae65a82b7e38fd12b2df",
+   1248
+  ],
+  "assets/blocks/gallery_cracked_n.png": [
+   "bbf35b42ecda2db1f265b47da540f59dd669a44b9a20ca0057e6f9c1d9feca15",
+   3246
+  ],
+  "assets/blocks/gallery_lichen.png": [
+   "c805b6b8842fef15e967d9827620c6b3893a9c2d5991874811a457361a4bd773",
+   1040
+  ],
+  "assets/blocks/gallery_lichen_e.png": [
+   "d7b4688af17d62e9df1cd07a67064e92a6c579ca56d03eead8a2ffb454845117",
+   243
+  ],
+  "assets/blocks/gallery_lichen_n.png": [
+   "836dfa353fc697182de18a20cb05c63de5995e7d90b58f901aed8e87229e41a1",
+   2816
+  ],
+  "assets/blocks/gallery_moss.png": [
+   "e83f51a368b3c1bab113a828c10c542ba5117303170488062d70c176a17d185f",
+   1340
+  ],
+  "assets/blocks/gallery_moss_n.png": [
+   "e4e4b00506988c37a9391aefd7267d3a1db35c31c9cafeab48ce69762b28b29e",
+   6761
+  ],
+  "assets/blocks/gallery_rock.png": [
+   "d48c76ecd63f55de7a300071f35a8f2fe7bf80743f2a626a48a805050a2a54e8",
+   962
+  ],
+  "assets/blocks/gallery_rock_n.png": [
+   "4c3f908dadb66a052da1a0323f62ab00671cdd2442c15c79ababa8f4ff58a5b8",
+   2864
+  ],
+  "assets/blocks/gallery_top.png": [
+   "a2d8c3b9f4e922f4a97bd80c141d1c26b0ce155a731c7da6a091836a6178b98b",
+   1279
+  ],
+  "assets/blocks/gallery_top_n.png": [
+   "0f6d0b43b8a03665965101c4e199e214b62d045f351f5f64219a619c60e38a08",
+   5712
+  ],
+  "assets/blocks/grass.png": [
+   "920232b3a19fa9c490107db71b7e4c6c9c044d45950b7524ea4aa7739785618f",
+   1124
+  ],
+  "assets/blocks/grass_n.png": [
+   "2c0588d45fd760a7a9099b3730822a5f54a03044b4163ad8a5f617e47f93f3e5",
+   5003
+  ],
+  "assets/blocks/leaves.png": [
+   "780c5eb72889c02560387e21d91e7773f800bcb63bd636ec8ab442a5d4906412",
+   1153
+  ],
+  "assets/blocks/leaves_n.png": [
+   "5efc4ddaf9f5851e4b251a28226cdf3905e8cca6b2b0c4a81450ac88b6458bff",
+   8301
+  ],
+  "assets/blocks/planks.png": [
+   "4d5961799f879cd860fd2d952d2967ee15fc03d91a20a8d6ea544da37c7ebed6",
+   617
+  ],
+  "assets/blocks/planks_n.png": [
+   "7f3041c603c8506c6365c6052a8c9e86cd42b10c184b4b9c3ffd447096b9daf6",
+   412
+  ],
+  "assets/blocks/plaster.png": [
+   "b35a422e4f9cdf08750af8e5dea75f79f9b28a3bf2fb974c945ede6a268418ff",
+   865
+  ],
+  "assets/blocks/plaster_n.png": [
+   "52d67276d10aac4b88d713852786265f3c4e33562bd915e8bf86071fe1b93409",
+   641
+  ],
+  "assets/blocks/rock.png": [
+   "1ee8fd3a86336c4f813771bca86f44e58317b12b6ed274fe6cbccd58410e3bbc",
+   1155
+  ],
+  "assets/blocks/rock_carved.png": [
+   "8aaaa028c4eb0254c68f4145464cc97803abedbfb894a1e75a56bf1e81e2282b",
+   988
+  ],
+  "assets/blocks/rock_carved_n.png": [
+   "c79064024b6834000c9452abd0eb64e3e00281079c1dacf6feaf308f52261b70",
+   2814
+  ],
+  "assets/blocks/rock_cracked.png": [
+   "15c33eb3a4496aee182d47c6b04c47fdba11cc11d0cba21170493776ed316c5d",
+   1226
+  ],
+  "assets/blocks/rock_cracked_n.png": [
+   "8be277d826aee54f13acc159ee73623d234eb69ce1fafc51203aa9b23ea87f59",
+   3098
+  ],
+  "assets/blocks/rock_lichen.png": [
+   "c3813eecdf2338e6c7857dbb0f8b0fb0b28ac6dae5d1cc3077023dc64d7f5e06",
+   1192
+  ],
+  "assets/blocks/rock_lichen_e.png": [
+   "bf133ecc7b4c7206bf543ffe7b81cd5ed9f3e8e4a4f56eb8f38febaa44e2e07c",
+   243
+  ],
+  "assets/blocks/rock_lichen_n.png": [
+   "df78cd0b2ccf1fdc0fd6de6ab77a75f7a6a9daea732ebb1cef76ba01ee1bddef",
+   4375
+  ],
+  "assets/blocks/rock_moss.png": [
+   "74090c69f33b146d64b412a6890b57789e58142eb09a2342ef2621a943eb64e8",
+   1245
+  ],
+  "assets/blocks/rock_moss_n.png": [
+   "60d74f9d67e3f032e4bd4cbdfd50a4ad49831553972fef53ec341d6a92311d85",
+   5526
+  ],
+  "assets/blocks/rock_n.png": [
+   "c66cd88e31bcd2e7d79eb807dfb5b4acdd88afaf9ec49cd177e177424dd3a6f1",
+   4873
+  ],
+  "assets/blocks/rock_top.png": [
+   "d52f02cf53f4099e88ba677562a803c7ec0e97fa00076583b6c8c2977ca768d7",
+   1303
+  ],
+  "assets/blocks/rock_top_n.png": [
+   "9dd30c687ccf0e80d81c5bc6ce6896bf4ae90c79a8052dacb46762cb4d6ea7ab",
+   6228
+  ],
+  "assets/blocks/shingles.png": [
+   "4a90579f68fb499e99197d4a46f5e613cb26028a7c618a370e6411882ca1dbde",
+   499
+  ],
+  "assets/blocks/shingles_n.png": [
+   "b91c3dd57803b06db70ab2a2fbf4a2c0d4743268c34a0a574ff66792ea38773e",
+   342
+  ],
+  "assets/blocks/spore_carved.png": [
+   "d0e7d960d25e3b5d1674a70036b80ba6c87b90160cc5f2fca754ebe143d78137",
+   1122
+  ],
+  "assets/blocks/spore_carved_n.png": [
+   "cba8e3fe7fb53c47a9cd5df60ae58ee202eb990b5990dc3ed76fe9b4db07f13a",
+   3269
+  ],
+  "assets/blocks/spore_cracked.png": [
+   "290e461347cee032d47c3e2a0b3ffc7039463ec4638d02dccf42acfdefb460f0",
+   1256
+  ],
+  "assets/blocks/spore_cracked_n.png": [
+   "facaa3271da4310af0fb4279378244bd877f7a0254779c9870c61b42f9055df0",
+   3281
+  ],
+  "assets/blocks/spore_lichen.png": [
+   "4c0eb341436baee1839375240aede70db6a22707b0914c5d243fef9217adaa87",
+   1134
+  ],
+  "assets/blocks/spore_lichen_e.png": [
+   "044df048b19c79e29d1107b5357c897b75e65f178a2a3156bbe66cb6041b021f",
+   256
+  ],
+  "assets/blocks/spore_lichen_n.png": [
+   "281e32751786fb4aff88526e96c07b2f04f2614b5f1be728715300fae07ff08a",
+   3175
+  ],
+  "assets/blocks/spore_moss.png": [
+   "78bfe10543548b69f7914832a8cfd5c695f73f577c2968477ef6d5ac0d78e665",
+   1117
+  ],
+  "assets/blocks/spore_moss_n.png": [
+   "9b11b5150bf136ddfbc30cef57d51169c5a1e53719afd87fbb546c81ed7e721e",
+   4934
+  ],
+  "assets/blocks/spore_rock.png": [
+   "a9209f7792170e9dcb11db6998e600bfa42854db384a3541060670116181dec9",
+   1222
+  ],
+  "assets/blocks/spore_rock_n.png": [
+   "df4a35c98831db922c5b1c80b575d9d5d07fa1dc4999b31dc68ce7bee4035590",
+   4580
+  ],
+  "assets/blocks/spore_top.png": [
+   "2c3cc17e4243528b0db3657cdfed007b872c271a2371b69f93450fd28a3502b0",
+   1279
+  ],
+  "assets/blocks/spore_top_n.png": [
+   "210b126437eef7d16241cefbef4708236283c9dbfd9b20b598a139648c7b0c18",
+   5834
+  ],
+  "assets/blocks/web_carved.png": [
+   "def48dbbc418122c879b400dcf94bf904d6137e758ffe13c6dd3fb700658977a",
+   1107
+  ],
+  "assets/blocks/web_carved_n.png": [
+   "f5d2c04e89c32d58cefa6216eef722fce0455222afb43b3be7c2e883767a833d",
+   2902
+  ],
+  "assets/blocks/web_cracked.png": [
+   "a38f858c5fd191f458bc919d5fe5995ba44280d93306a1b3a0469768eaeb0589",
+   1253
+  ],
+  "assets/blocks/web_cracked_n.png": [
+   "bd61436d70fe1d3334086c03b505f23291c1e63e875f32ee989e4e20de6161c3",
+   3638
+  ],
+  "assets/blocks/web_lichen.png": [
+   "aacd28c8a9071b21fa051a0896835254a436d4fdaaafa1761c1677089e25bbc5",
+   1131
+  ],
+  "assets/blocks/web_lichen_e.png": [
+   "223d3d6815e26a273a2a203bd2b3dc49e3ac7cab7942abfd94306db621f30b94",
+   242
+  ],
+  "assets/blocks/web_lichen_n.png": [
+   "c86a0e4c6182a35e97932dc9b8272875aadc7f0a3bd42685f351bd91e1426058",
+   3857
+  ],
+  "assets/blocks/web_moss.png": [
+   "b84df79ddb2d9766f458b018c2c32b7c4e59d6cee740772accfc7da630988f68",
+   1258
+  ],
+  "assets/blocks/web_moss_n.png": [
+   "cbdbcc627ffb062eeb447b5f691f224d1aba353f77376fc610910615bc28b42c",
+   6211
+  ],
+  "assets/blocks/web_rock.png": [
+   "094476714d265f36e694662be5d9f62d966f92ce3e7bae5f1bda05a182f79feb",
+   1088
+  ],
+  "assets/blocks/web_rock_n.png": [
+   "44dd3afc3309631c64eb34c8a725e4e15946f36028ca700e9d6eab163731ed9d",
+   3081
+  ],
+  "assets/blocks/web_top.png": [
+   "d3c69649ad44fd65e8baedf409b5d73e7a411ad5efceb8ce0bf033a96962ba73",
+   1274
+  ],
+  "assets/blocks/web_top_n.png": [
+   "337f3762c6110642b502f420dd44579d355e805fe388f9bc510f9b29cf934594",
+   6135
+  ],
+  "assets/fx/blob.png": [
+   "f2a03ce4e5e898d809df4a754fdd7d6304589a0f6019e2a2788a269621d45e18",
+   2147
+  ],
+  "assets/fx/halo.png": [
+   "ece6422f70a03cfb2cde9af068c5f4aa7effb2bb0c158ed0ec3085b2683f1cbc",
+   4340
+  ],
+  "assets/fx/ray.png": [
+   "7545ec2a21146760f6eefd07feefec3c5aa289fe8fea97ef0d48d198f715dec1",
+   12549
+  ],
+  "assets/fx/spark.png": [
+   "32d89cbe049eb733fbc16ef6ce613a81ae1704093c76e8b666afe179de66034e",
+   693
+  ],
+  "assets/music/README.txt": [
+   "c37038adddafe0806710547f92e5bcc0e827427672a7ab3dd2c63946a94c173b",
+   366
+  ],
+  "assets/props/cap.png": [
+   "a988ae95f756c7d3b80991087afd29e3d1b977cd24db4ad01cfc680b9aa93055",
+   137
+  ],
+  "assets/sprites/bat.json": [
+   "b89de66a232732b564e092199fb6b0627e8cbf928713058106d48a7316a90c55",
+   274
+  ],
+  "assets/sprites/bat.png": [
+   "bcd7ea8faf3528f3df5c7740ad9d5bc9e1d99ebbc60ba356f5a2ef066020c79e",
+   287
+  ],
+  "assets/sprites/bat_glow.png": [
+   "c3e6a2cd3cbce1b68239bd4415f5f0752c899507492905748c51ccef651d4d18",
+   107
+  ],
+  "assets/sprites/beetle.json": [
+   "9b24781566d8b15784e63bf21a95dee60171d1009b19d2d2c03c7ae8ccf59237",
+   362
+  ],
+  "assets/sprites/beetle.png": [
+   "60c2ff54fecb6faba363d70d0c96d88db46e9648cba22d78267e623531f8be62",
+   209
+  ],
+  "assets/sprites/beetle_glow.png": [
+   "4764091daba362b5f4bd05546d5e746d93dd36ebe35b7eaaa3f152faf3412137",
+   97
+  ],
+  "assets/sprites/boss.json": [
+   "03f6f338668d3309f64f9652f6d08a53299d0aad834a61f00ad26bb0bfe21553",
+   424
+  ],
+  "assets/sprites/boss.png": [
+   "700e02afac1741907bd0efe2c62e8e1c157a582fa8778bdd6453c4397c27099e",
+   1326
+  ],
+  "assets/sprites/bossBat.json": [
+   "1b5c03f14864124ff27333612a87901c22adddbac1142149f0f0c2f83c8a2510",
+   275
+  ],
+  "assets/sprites/bossBat.png": [
+   "1cc94eddd0a5c1fd2a4c45ec9b6d5ba1cf675f82138d26ba7803c08bdc501c03",
+   804
+  ],
+  "assets/sprites/bossBat_glow.png": [
+   "a7f6aee10e0fbc6214cc2d968ca01c04e0384896af8a863a8c2a21a2890176d6",
+   166
+  ],
+  "assets/sprites/bossBeetle.json": [
+   "f1ef1b26ce2a06773cf8c55125f313b3626f722d9339faccb853336a88d83295",
+   438
+  ],
+  "assets/sprites/bossBeetle.png": [
+   "070fe2bb8155ad647d98e778ecb3881e693002f78c06d947ca7b645fd9d22c21",
+   611
+  ],
+  "assets/sprites/bossBeetle_glow.png": [
+   "38dea8cab7968ad62023c44a1f4a96fc2558440bc41b753064c5714ae81775ff",
+   167
+  ],
+  "assets/sprites/bossSpider.json": [
+   "3233661de36eccff2e2005da0e646eab53fce00cc8e5615af3e6d9e73408952e",
+   203
+  ],
+  "assets/sprites/bossSpider.png": [
+   "0e13069f439fdf820c00964a89d194a0ae7aa121afb5f2a9fc9cdc5a716831d8",
+   683
+  ],
+  "assets/sprites/bossSpider_glow.png": [
+   "f93cc027f695672724000616b75c3d9a5035274f9c2285cb3c270f344a96d44f",
+   228
+  ],
+  "assets/sprites/bossSpore.json": [
+   "440156cf5e4d114dfb27fd7a73c56b498dedc9b2d34947afb64cedc854b07872",
+   360
+  ],
+  "assets/sprites/bossSpore.png": [
+   "b7d94dc1a16d4cc206b833f315d64b8fe01450dfc7948ce610a7ad77d565f976",
+   772
+  ],
+  "assets/sprites/bossSpore_glow.png": [
+   "31c71e9005d08aa3c5aa3be9e07423fef2681d5dd6a2532369d65505064c5bbd",
+   356
+  ],
+  "assets/sprites/boss_glow.png": [
+   "9d955511aae0137b94e48bc895b124bba81e64d46e39b1f2b03515d80c805180",
+   1177
+  ],
+  "assets/sprites/chest.json": [
+   "825047efc2582dd301ed3659ec2564526bcf3c32a42ca9b49a6c283ffe47abc3",
+   264
+  ],
+  "assets/sprites/chest.png": [
+   "b2fc708a86215ba6d6f4e180105185438c7027c6c92c7dfe2a5d175d1d6c5d6a",
+   215
+  ],
+  "assets/sprites/chest_glow.png": [
+   "d31977287afea46ef9d20f05326cc42440503c0ed40154cda3eff2170b35b699",
+   106
+  ],
+  "assets/sprites/cocoon.json": [
+   "1953cc771a7a5b1526546ca27cfec3e89d465c307e144c13f16a9fd92c31f1f1",
+   264
+  ],
+  "assets/sprites/cocoon.png": [
+   "f44de4c1c5ce1bcf70de068b99a1c0c39a9e6fdc37aeee7ea9f92f2d2e6ca02d",
+   167
+  ],
+  "assets/sprites/cocoon_glow.png": [
+   "c35943caa855f344acb4b0a770367c95ceecd2c4916af24db5071f5656e2a268",
+   97
+  ],
+  "assets/sprites/door.json": [
+   "3da0f67633fc5d9151f37e22e90e7ce44808b6336ddced917e7d80ebafdbe0cc",
+   191
+  ],
+  "assets/sprites/door.png": [
+   "383b8be98e1898f6cdc996cb7c2b7ae15fa3c37b0e61d8b1aae8f79748ab7f92",
+   118
+  ],
+  "assets/sprites/door_glow.png": [
+   "ced1e76498a862f522c6e686c63f148a75a3ad10aabdd55292319b2f25fd1bdd",
+   81
+  ],
+  "assets/sprites/fire.json": [
+   "b0145329207231bb3dab443a4ede26353a318afea9b03988c7731e603a5e5ff5",
+   224
+  ],
+  "assets/sprites/fire.png": [
+   "510b38ad6d97691480fe8c05022c69bc32df1f7b97ea476305e7f587acc31c87",
+   245
+  ],
+  "assets/sprites/fire_glow.png": [
+   "c39deba906251043ec4f5f24294e496b4d8eb6690b5615735b104c79cd40dd7e",
+   191
+  ],
+  "assets/sprites/glowcap.json": [
+   "c728818fffb20196fe779070d42d4717d9dc40f7f8894d9100c0a4130f239d0a",
+   265
+  ],
+  "assets/sprites/glowcap.png": [
+   "0abdc7b60785316cf872ccc5f0c698706a58983bbede76264c51a12b0d5722d6",
+   193
+  ],
+  "assets/sprites/glowcap_glow.png": [
+   "6972b7d18ff22b3b1f783ec2217d3b0ecfb41ef7a455dd33c35caa2880181679",
+   168
+  ],
+  "assets/sprites/goods.json": [
+   "796060157b149298e7c8156df30cecf80437d705a5eeb4416465ed71e6dd1a95",
+   465
+  ],
+  "assets/sprites/goods.png": [
+   "d5ea3967037df770f103ed8b9ce82d364aad2e08e966471fc61ea5f717fbbaa6",
+   2935
+  ],
+  "assets/sprites/hero.json": [
+   "0445bf2537b0bf430847d51d1e666bbdc032c82e9d9c18d33e3021438e147389",
+   1079
+  ],
+  "assets/sprites/hero.png": [
+   "c90be0d987b142de295ee976e96e405451329237bf6a8ffdd5e9b5ed8b1bfd73",
+   2074
+  ],
+  "assets/sprites/hero10.json": [
+   "685a552a03778141678a71b80018ec3ba8845451f00ad8478614a8b9683f28d4",
+   1081
+  ],
+  "assets/sprites/hero10.png": [
+   "253505c40c735a61cd6dc8e86a237e50ee17559dc042138a7e583c4c152bc3f8",
+   2097
+  ],
+  "assets/sprites/hero10_glow.png": [
+   "88adbdd6f7277c6821382b99bd1d598af74499750643242003f35baca96e5881",
+   282
+  ],
+  "assets/sprites/hero11.json": [
+   "d8a50814d8f8081dacaca1afdba887d0138b82bb3e3d5989da2fedb1573b08c5",
+   1081
+  ],
+  "assets/sprites/hero11.png": [
+   "b3040165e8ca31ada9075ce987febd5187302006a5b79c828c5f1c80e1228b5d",
+   2067
+  ],
+  "assets/sprites/hero11_glow.png": [
+   "88adbdd6f7277c6821382b99bd1d598af74499750643242003f35baca96e5881",
+   282
+  ],
+  "assets/sprites/hero12.json": [
+   "0445bf2537b0bf430847d51d1e666bbdc032c82e9d9c18d33e3021438e147389",
+   1079
+  ],
+  "assets/sprites/hero12.png": [
+   "569157e747a0fbe02d7c0e15de5661c56d59a1d71fea7e6703c51166e3b6d712",
+   2090
+  ],
+  "assets/sprites/hero12_glow.png": [
+   "4350a75ed90c4883c63410f30110a481bbdc99273628bd14f0b569e081c8b781",
+   319
+  ],
+  "assets/sprites/hero13.json": [
+   "2aae2dc426277464c0a92e62a5b287e9cd58ad9df026b058e156bc97d7b58c20",
+   1081
+  ],
+  "assets/sprites/hero13.png": [
+   "5c118559fce26653441da44fd9c1bae25d60034308d0c208446df1cdc36a17cc",
+   2114
+  ],
+  "assets/sprites/hero13_glow.png": [
+   "88adbdd6f7277c6821382b99bd1d598af74499750643242003f35baca96e5881",
+   282
+  ],
+  "assets/sprites/hero14.json": [
+   "0445bf2537b0bf430847d51d1e666bbdc032c82e9d9c18d33e3021438e147389",
+   1079
+  ],
+  "assets/sprites/hero14.png": [
+   "7028f740e62a0c6132626c2703b5ca7441485e70b33ef070b5c51b9773ff0e15",
+   2071
+  ],
+  "assets/sprites/hero14_glow.png": [
+   "88adbdd6f7277c6821382b99bd1d598af74499750643242003f35baca96e5881",
+   282
+  ],
+  "assets/sprites/hero15.json": [
+   "709690b7bb230dab2846a52e8eebf5dfb5697567bd0dd1a0d2241b1bf083509d",
+   1081
+  ],
+  "assets/sprites/hero15.png": [
+   "3157765980675f7dbd4963d9e71e877c96a5dc4db917dd950863c39cee5f57c5",
+   2095
+  ],
+  "assets/sprites/hero15_glow.png": [
+   "88adbdd6f7277c6821382b99bd1d598af74499750643242003f35baca96e5881",
+   282
+  ],
+  "assets/sprites/hero2.json": [
+   "5cfd205d29fa311dfe1d65f8c58201e8f452551cfccd8bf9fa3ec77878d455c6",
+   1081
+  ],
+  "assets/sprites/hero2.png": [
+   "ccbfef1416ddf6ca174ca2bc7467553e7c28f98dfc3ff359113ac253c02fe967",
+   2100
+  ],
+  "assets/sprites/hero2_glow.png": [
+   "88adbdd6f7277c6821382b99bd1d598af74499750643242003f35baca96e5881",
+   282
+  ],
+  "assets/sprites/hero3.json": [
+   "00a3af06c50dfd8eb7fd7b1cf6d3b86f40b151db222103dbdb0e694aa62ca30f",
+   1081
+  ],
+  "assets/sprites/hero3.png": [
+   "ce007047d03fccfbf9d174b175fe79af5d2de4749b8e067bef89cc5083421d53",
+   2122
+  ],
+  "assets/sprites/hero3_glow.png": [
+   "88adbdd6f7277c6821382b99bd1d598af74499750643242003f35baca96e5881",
+   282
+  ],
+  "assets/sprites/hero4.json": [
+   "2163f424c780cb1356f2e48b4b5c001947e075466cf2fb7c33102faf7eeec205",
+   1081
+  ],
+  "assets/sprites/hero4.png": [
+   "502aac71e3544650fe7d6d1d0cf3f256750342aeea428046085d9293a38c2565",
+   2132
+  ],
+  "assets/sprites/hero4_glow.png": [
+   "88adbdd6f7277c6821382b99bd1d598af74499750643242003f35baca96e5881",
+   282
+  ],
+  "assets/sprites/hero5.json": [
+   "cb2a7ac6818d951b93ba16b419b766f85981ee99585621c4a60dc7ce19163957",
+   1079
+  ],
+  "assets/sprites/hero5.png": [
+   "f09e3179befbae4b6d8755163f6c34acec3a1edafaff39652d5afba7d294e210",
+   2085
+  ],
+  "assets/sprites/hero5_glow.png": [
+   "88adbdd6f7277c6821382b99bd1d598af74499750643242003f35baca96e5881",
+   282
+  ],
+  "assets/sprites/hero6.json": [
+   "55d00303457f30743b381b281aefeba51ea6779ebd3d3a373e90af3c631e0054",
+   1081
+  ],
+  "assets/sprites/hero6.png": [
+   "64378d95fb7027878d931581e5c5632576616e1550e77de63d1e744c25d28f26",
+   2098
+  ],
+  "assets/sprites/hero6_glow.png": [
+   "88adbdd6f7277c6821382b99bd1d598af74499750643242003f35baca96e5881",
+   282
+  ],
+  "assets/sprites/hero7.json": [
+   "41f3070dc2d5fdc07870e20daedb8e73761077a318d4ce199c49717ec9d794d6",
+   1081
+  ],
+  "assets/sprites/hero7.png": [
+   "5259e604c3a8c9390606d6d5c6e4aaa0ae7345c6302461358eefa4169e8acc23",
+   2051
+  ],
+  "assets/sprites/hero7_glow.png": [
+   "85e60648c7c23f4e56539c102c779a1c7ecb7a6f5b357e524368cf16561df285",
+   281
+  ],
+  "assets/sprites/hero8.json": [
+   "e50d3b32918771bc414fbec5ca195b03d74eb8cc724c073a5b6729a1b7c898b8",
+   1081
+  ],
+  "assets/sprites/hero8.png": [
+   "b4bdd1f6f1af4c77141458800a1aea8a57d71e27238df7f61ac0a991649e614b",
+   2074
+  ],
+  "assets/sprites/hero8_glow.png": [
+   "88adbdd6f7277c6821382b99bd1d598af74499750643242003f35baca96e5881",
+   282
+  ],
+  "assets/sprites/hero9.json": [
+   "f6d74cc08ea8296f2107f533f7dd818f786fa1bed2e9bfe05c40c223206ccb2f",
+   1081
+  ],
+  "assets/sprites/hero9.png": [
+   "e78a4ee5f8f2859711482cf3fde0bc0f2b400ff3059b6825ad1fb5429afe9a01",
+   2096
+  ],
+  "assets/sprites/hero9_glow.png": [
+   "88adbdd6f7277c6821382b99bd1d598af74499750643242003f35baca96e5881",
+   282
+  ],
+  "assets/sprites/hero_glow.png": [
+   "88adbdd6f7277c6821382b99bd1d598af74499750643242003f35baca96e5881",
+   282
+  ],
+  "assets/sprites/keeper.json": [
+   "26c84b4aba8f332f2221f22689cebca26e4124899dfdc00124da27345aef8988",
+   225
+  ],
+  "assets/sprites/keeper.png": [
+   "3a05ca3ae3cfe7d32bce0f1c0c5e8bf1404e591abad21430f02dbb056b43fc54",
+   450
+  ],
+  "assets/sprites/keeper_armourer.json": [
+   "26c84b4aba8f332f2221f22689cebca26e4124899dfdc00124da27345aef8988",
+   225
+  ],
+  "assets/sprites/keeper_armourer.png": [
+   "e74e1c3b5f3d05999886195dfd5afddea24b7805d18149ff6e65af696991212c",
+   446
+  ],
+  "assets/sprites/keeper_armourer_glow.png": [
+   "56560eea2bb590b9e6ec2d0ce7162b0ae51cbc834431acf1d1c0bcb9534307dd",
+   118
+  ],
+  "assets/sprites/keeper_glow.png": [
+   "56560eea2bb590b9e6ec2d0ce7162b0ae51cbc834431acf1d1c0bcb9534307dd",
+   118
+  ],
+  "assets/sprites/keeper_herbs.json": [
+   "26c84b4aba8f332f2221f22689cebca26e4124899dfdc00124da27345aef8988",
+   225
+  ],
+  "assets/sprites/keeper_herbs.png": [
+   "6d86c4e0b93a38dc5fff7b16e3ccb5d02ce720d1d4f5292ab0cee0f350bb7559",
+   467
+  ],
+  "assets/sprites/keeper_herbs_glow.png": [
+   "56560eea2bb590b9e6ec2d0ce7162b0ae51cbc834431acf1d1c0bcb9534307dd",
+   118
+  ],
+  "assets/sprites/keeper_smith.json": [
+   "26c84b4aba8f332f2221f22689cebca26e4124899dfdc00124da27345aef8988",
+   225
+  ],
+  "assets/sprites/keeper_smith.png": [
+   "84dd972af037043f90efe28135a9053ff2b1b7b93dfd653f47d90039b00517bc",
+   451
+  ],
+  "assets/sprites/keeper_smith_glow.png": [
+   "56560eea2bb590b9e6ec2d0ce7162b0ae51cbc834431acf1d1c0bcb9534307dd",
+   118
+  ],
+  "assets/sprites/keeper_trader.json": [
+   "26c84b4aba8f332f2221f22689cebca26e4124899dfdc00124da27345aef8988",
+   225
+  ],
+  "assets/sprites/keeper_trader.png": [
+   "465fe4a91c554729e87a80a7d908570ae1d201741f24c83d7312b7aa254cc6d3",
+   445
+  ],
+  "assets/sprites/keeper_trader_glow.png": [
+   "56560eea2bb590b9e6ec2d0ce7162b0ae51cbc834431acf1d1c0bcb9534307dd",
+   118
+  ],
+  "assets/sprites/sign.json": [
+   "d22acd0cd940d2cc457655a95398d1b8b672e4fccc9fc5b130ea2d04fd06fdea",
+   190
+  ],
+  "assets/sprites/sign.png": [
+   "35c30a5de756b8c3caf1de69191d325eb4651a407d930a5bb422bd828d9aa914",
+   134
+  ],
+  "assets/sprites/sign_glow.png": [
+   "d9a918655bd9cc5a113fe4a462bfc034e83ff05c113402961d8edc07982e488c",
+   94
+  ],
+  "assets/sprites/slash.json": [
+   "d0edf239f475bbae849173f6f58c561df22fd1363d2cae24a51104bb276d36a9",
+   246
+  ],
+  "assets/sprites/slash.png": [
+   "f81350e93ef73fdb792de9774bebd00f6ece7bf7f34d0f46eea6d769b16573ac",
+   214
+  ],
+  "assets/sprites/slash_glow.png": [
+   "d86a1417211e695be6de9a220aab6ed5f0fa5edf8fdc8f27b3422558ff78d9e3",
+   243
+  ],
+  "assets/sprites/slime.json": [
+   "b0dc2132a668ede09e8ab51c5af1ea6cdd84b465805ea36c198e9b4c61c9a66f",
+   329
+  ],
+  "assets/sprites/slime.png": [
+   "de91343cf520a29c28c8e5676e7d31f53b8c83a5e539bea2eae16d00dca58b68",
+   274
+  ],
+  "assets/sprites/slime_glow.png": [
+   "8d9cff19b7e90fd27703459e7b5ea782d02b38b72b78c9d2b7e281862725375e",
+   244
+  ],
+  "assets/sprites/slimelet.json": [
+   "1b1f74f87e64c768984796878947df2980c225bf6e3fc79adb8a9b4634364e47",
+   283
+  ],
+  "assets/sprites/slimelet.png": [
+   "bde314e6f68d5c1eab07b7aa2ecacaa8291ab99ab8a0ad84be228f8396763d52",
+   182
+  ],
+  "assets/sprites/slimelet_glow.png": [
+   "41a657505f23ef7e756ddceb8c10b11c17f6b7a9966392586c38c7e2e7fa8ffe",
+   164
+  ],
+  "assets/sprites/spider.json": [
+   "732c9d9d6efe6a3ccd8b77f4ab33c1550b4ad6b1d7a9739d1fe9825c539cf968",
+   201
+  ],
+  "assets/sprites/spider.png": [
+   "4c0cabc31469bb1e8ca6a8c982d74bd8094604eeec27c9f1ebb5eee71806a29f",
+   214
+  ],
+  "assets/sprites/spider_glow.png": [
+   "14a913c9375917e141594d5a49c228c399949968bb148c152f318bd06a8e15b2",
+   94
+  ],
+  "assets/sprites/sporeling.json": [
+   "da258ce1433e1fedd84ee55f37afc1c5960dda6b71ebcfd2861f3fce56a8ef66",
+   348
+  ],
+  "assets/sprites/sporeling.png": [
+   "7d6bd930dda34a09833d7730598083d7067e5ed7a01c4f5cb583387324921e6e",
+   235
+  ],
+  "assets/sprites/sporeling_glow.png": [
+   "cf581aba9a3d2bf99c809f68ff4691456ff0c875009269343a1c577df7d9f436",
+   104
+  ],
+  "assets/sprites/spring.json": [
+   "36f5ed22163b29b89edf5a0de6b64223f6b3dc60f5ffd5e7301f1f8503b1911c",
+   191
+  ],
+  "assets/sprites/spring.png": [
+   "e259948a2b8549399db18890e9581f4426c69ffcaa6b35d083e525455a8a7ac4",
+   181
+  ],
+  "assets/sprites/spring_glow.png": [
+   "8957fe0b3536e1af9090e1e856266af8bd03626071ca07a1b7b86561f7a78911",
+   108
+  ],
+  "assets/sprites/vein.json": [
+   "a02528dfc9f929899230f40bef879b6c1e46e09a45ee3b7b453363295c05a94b",
+   265
+  ],
+  "assets/sprites/vein.png": [
+   "07f38c5adb1cf5e0f69e46281cddf557e87360bd309792c336837baab8771c08",
+   186
+  ],
+  "assets/sprites/vein_glow.png": [
+   "ffcb4dfca9caf9005b7867e8364accce5249e9ff70f2ca2d345a9d2a69e4c59b",
+   109
+  ],
+  "assets/sprites/window.json": [
+   "cdd692709e9ec6abb2ceb6099261c500a7016d1e4c924b12bbea9db9a12e775d",
+   190
+  ],
+  "assets/sprites/window.png": [
+   "9f07d6150a6119b0781b95cb94f240d9b65e560da01b571c9ccc3d912c4ae90e",
+   147
+  ],
+  "assets/sprites/window_glow.png": [
+   "795e028ff2f4b0beabf28e8c96b17b00b94da2ccf2fe1c4f518387b50ffc94ba",
+   137
+  ],
+  "node_modules/three/build/three.module.js": [
+   "104f56145899722094556490d787aae0617cc2fc3382f31df02d724ea1aee341",
+   658900
+  ],
+  "node_modules/three/build/three.core.js": [
+   "613e370f76638fdef83926642bf256dc9615684922de1ce1f63a8583e5d78578",
+   1474799
+  ],
+  "node_modules/three/examples/jsm/postprocessing/AfterimagePass.js": [
+   "8cc0c8724a674a649d438c932e0b5f287e7d02f9fc35f627b669180bf4d2cc01",
+   4388
+  ],
+  "node_modules/three/examples/jsm/postprocessing/BloomPass.js": [
+   "5dcc005e8782003124a3e1406bbc37ce9b014791e263692fb098a81fc9c45e2a",
+   6445
+  ],
+  "node_modules/three/examples/jsm/postprocessing/BokehPass.js": [
+   "3e1b0b0077a190fcea7f728c3929d1b33fb182bbac15549635e113193d868f45",
+   5532
+  ],
+  "node_modules/three/examples/jsm/postprocessing/ClearPass.js": [
+   "69c525e8e3be28999453177a9d0bd1771d27a4d04378307242802fec84301bcb",
+   2167
+  ],
+  "node_modules/three/examples/jsm/postprocessing/CubeTexturePass.js": [
+   "3cc339151ad8deb69cbe7fab5c9d70d3190afc1446554256f4149791f7ff438f",
+   3519
+  ],
+  "node_modules/three/examples/jsm/postprocessing/DotScreenPass.js": [
+   "ef8fc81f6697a76abf42fe8a5e16343c7254b8ece68f2f2eb7a20190c86e3fe1",
+   2941
+  ],
+  "node_modules/three/examples/jsm/postprocessing/EffectComposer.js": [
+   "4e079a5886152d7e529a59aef644e968ab4d32c6a33ce016b36bf29b2eac26f7",
+   8501
+  ],
+  "node_modules/three/examples/jsm/postprocessing/FXAAPass.js": [
+   "aa4e87a28f57e5508405730ee6bc09775b33acd3e87b3b24ef0d722b71e9d33a",
+   738
+  ],
+  "node_modules/three/examples/jsm/postprocessing/FilmPass.js": [
+   "709a6e640b5ced2449e458d57656173208e81af064e414b9c6f775cbf1287ed2",
+   2684
+  ],
+  "node_modules/three/examples/jsm/postprocessing/GTAOPass.js": [
+   "78f278563029f53a97c662bf9bcc5bf89b12b3e9ab2b80270dbb53c2d0a81162",
+   20157
+  ],
+  "node_modules/three/examples/jsm/postprocessing/GlitchPass.js": [
+   "8329d0656ce595dc70cf5d7c80c4ab0b7021bf906cea714f4aace77d56e67731",
+   4305
+  ],
+  "node_modules/three/examples/jsm/postprocessing/HalftonePass.js": [
+   "af7b1a9b82992c194d3a59ba15d74b4146231f7fbdc37345d4191ec974726aa9",
+   2882
+  ],
+  "node_modules/three/examples/jsm/postprocessing/LUTPass.js": [
+   "aef64d31e2528d25bccc00dd0c2d5aaf0a1d10f8ff9c7b66cfb48aeaba54987f",
+   2230
+  ],
+  "node_modules/three/examples/jsm/postprocessing/MaskPass.js": [
+   "7cd08eee9d5d6f5578beaddbdcbe9c384f6873810af27f22ab7db3ceeb127aa3",
+   4694
+  ],
+  "node_modules/three/examples/jsm/postprocessing/OutlinePass.js": [
+   "8eb486b1436432cf6f080c4a55b027f6d56b3ea66a9735c140a8be986107667b",
+   23272
+  ],
+  "node_modules/three/examples/jsm/postprocessing/OutputPass.js": [
+   "02e4a261af34de71338185e9e87f0cbe5cba9115608d984363e1269dec1d2272",
+   4184
+  ],
+  "node_modules/three/examples/jsm/postprocessing/Pass.js": [
+   "444b409c235ead986893c472e720da1b779a56985c7d10b279c7944b52bd61c5",
+   4218
+  ],
+  "node_modules/three/examples/jsm/postprocessing/RenderPass.js": [
+   "817f6c3cdcd0fd41515d112359ea0532568eefb5aabd3b33903957ebca1b8a6a",
+   4280
+  ],
+  "node_modules/three/examples/jsm/postprocessing/RenderPixelatedPass.js": [
+   "7da0c022251a23fecc717d9b9ae438ba53c31b2e579facae559e6f50ac979444",
+   8151
+  ],
+  "node_modules/three/examples/jsm/postprocessing/RenderTransitionPass.js": [
+   "215c71157f95965a82bfb4d8c70fb023e2b3102ab83e5c26bc1d3dd30bd26d4a",
+   5847
+  ],
+  "node_modules/three/examples/jsm/postprocessing/SAOPass.js": [
+   "fc66f83abeb26d6b6cf82680d9fe2e49158f7ed0bdf26ab2449267ccc1edfa79",
+   13105
+  ],
+  "node_modules/three/examples/jsm/postprocessing/SMAAPass.js": [
+   "1a96804b8cb33ba76a67f9a8e77f2d5e2bf47b1a5c9a8476901aa75e24acb85c",
+   50379
+  ],
+  "node_modules/three/examples/jsm/postprocessing/SSAARenderPass.js": [
+   "cd2b8e83b32e806091117dfbeff1f8f4e78df0175a4a3acd865b9989df1c420b",
+   8150
+  ],
+  "node_modules/three/examples/jsm/postprocessing/SSAOPass.js": [
+   "2f9c02a53e09917d039c07c5bd7a110f1ce39bc5ab2affa316ea94f5198ec586",
+   13463
+  ],
+  "node_modules/three/examples/jsm/postprocessing/SSRPass.js": [
+   "7d02386b7e54fd245ebb1f4329918e65cfe8c292a74e33edeb506b8a0935ee1f",
+   23300
+  ],
+  "node_modules/three/examples/jsm/postprocessing/SavePass.js": [
+   "408f2375ce09797499edcc73be2d57b68db4080937775e333497db1489138781",
+   2998
+  ],
+  "node_modules/three/examples/jsm/postprocessing/ShaderPass.js": [
+   "e2500a5913b26bbf5148ceaae644c6edcff06a18b01494ee37bf856353d2ab9d",
+   3228
+  ],
+  "node_modules/three/examples/jsm/postprocessing/TAARenderPass.js": [
+   "463dbda5d1f0f401b3575f60eddd2a84234ff5be44d29a3dc41129c34aba0f47",
+   6487
+  ],
+  "node_modules/three/examples/jsm/postprocessing/TexturePass.js": [
+   "402cfcdda8e69db5f0faa778c51b97fc2ec740846a088d169f555fc3403b7d7d",
+   2920
+  ],
+  "node_modules/three/examples/jsm/postprocessing/UnrealBloomPass.js": [
+   "ba8f2fcadfa6588384c9473498f974d81d120f02f0e63a0e59c265202a006b5a",
+   15397
+  ],
+  "node_modules/three/examples/jsm/shaders/ACESFilmicToneMappingShader.js": [
+   "47b2114c8b76e7e1b077ba1fbff949a092461072a07600cfea27c7c6b486f71e",
+   2141
+  ],
+  "node_modules/three/examples/jsm/shaders/AfterimageShader.js": [
+   "fb842ae657379a6ee3b431bd864b4e4956d36df14daf502bf6ffecdbf14de8bb",
+   1048
+  ],
+  "node_modules/three/examples/jsm/shaders/BasicShader.js": [
+   "df365e491471e506d3665b58efbaf1e07618f18ade42cfae68843438ec72cc07",
+   523
+  ],
+  "node_modules/three/examples/jsm/shaders/BleachBypassShader.js": [
+   "09309e11465b488fede34a85e1ee5e1610e3e9e5ec09cb7f91cdd0ee353c5a8c",
+   1356
+  ],
+  "node_modules/three/examples/jsm/shaders/BlendShader.js": [
+   "6a437abf3ac314fef109209fc7c8809864d1ee18e52d2864a3f2309ec1b5d394",
+   920
+  ],
+  "node_modules/three/examples/jsm/shaders/BokehShader.js": [
+   "bd8525158e3574a803f2e2ce5d5e263349a80ee41bf789e71446b9caa256aa9a",
+   5934
+  ],
+  "node_modules/three/examples/jsm/shaders/BokehShader2.js": [
+   "2aa29eebe47bff7fb5fe059df1be3e94430e3498ae14da947166979452145b65",
+   9865
+  ],
+  "node_modules/three/examples/jsm/shaders/BrightnessContrastShader.js": [
+   "9c72d86e39c9436d291b92210003073e6c1d8a791f05c723221d799eb4867ac0",
+   1275
+  ],
+  "node_modules/three/examples/jsm/shaders/ColorCorrectionShader.js": [
+   "f40ee720d3cbfd8526d1f85ce8c4a2832f926e36a34926c6b2fb04d96322c430",
+   1024
+  ],
+  "node_modules/three/examples/jsm/shaders/ColorifyShader.js": [
+   "73993a34f2b5036c618d9bb0c7413cb7a15c3fc9bf2ca5f649a17e4cae4ed45b",
+   834
+  ],
+  "node_modules/three/examples/jsm/shaders/ConvolutionShader.js": [
+   "bad71ed02351acb701e62e21a9d11f044c2c689d924d714061edb756fbea8ace",
+   1281
+  ],
+  "node_modules/three/examples/jsm/shaders/CopyShader.js": [
+   "a33057d5ac91c43304c186ac0e8816e62bb2ed471d3a00ff3018dfd5c0389718",
+   729
+  ],
+  "node_modules/three/examples/jsm/shaders/DOFMipMapShader.js": [
+   "835cae7d3c44ac9b32143d5e213df29a12571d96406d114ba1bc957e82f36856",
+   1092
+  ],
+  "node_modules/three/examples/jsm/shaders/DepthLimitedBlurShader.js": [
+   "c1594724212f6842fb4ccbbf72d686e2770a6213fe5ff4dbb13335897f6c7ade",
+   4187
+  ],
+  "node_modules/three/examples/jsm/shaders/DigitalGlitch.js": [
+   "873b9b39114ff174ca533be1e998a8c2db925e2fb9808e953c60167813432c63",
+   2525
+  ],
+  "node_modules/three/examples/jsm/shaders/DotScreenShader.js": [
+   "959a2e0ea3d4a89d67754e417c56bd67abd632427d51fab19361003cd0ca7cef",
+   1378
+  ],
+  "node_modules/three/examples/jsm/shaders/ExposureShader.js": [
+   "82a611e3b59922f75db1e0aaa86a7113f92915e5e896315b47d6c59288510928",
+   791
+  ],
+  "node_modules/three/examples/jsm/shaders/FXAAShader.js": [
+   "b8303d179f9d5d40a052483e8cfb49c29afb6e60396080e472a6950b51700dac",
+   6815
+  ],
+  "node_modules/three/examples/jsm/shaders/FilmShader.js": [
+   "744c619c70f949af5d3f0f9edb27573743ab9ad12869e7c306ffb3d0caff7bb5",
+   1227
+  ],
+  "node_modules/three/examples/jsm/shaders/FocusShader.js": [
+   "2171570ccc0ecf3977028bba803bd9eef0ea9a2715cbd610ed6dd0535a550bc9",
+   2467
+  ],
+  "node_modules/three/examples/jsm/shaders/FreiChenShader.js": [
+   "5b17d604dc9861f8a424ea07a89c225989e0c922bf2f7a083065fa19b3a8f355",
+   3153
+  ],
+  "node_modules/three/examples/jsm/shaders/GTAOShader.js": [
+   "f7663d7726e884cee748d9b86ddc7416a99f81a181342cfbaa0845d993ea09cc",
+   12206
+  ],
+  "node_modules/three/examples/jsm/shaders/GammaCorrectionShader.js": [
+   "e73c9ab25b0262c97838355701154c272c792b71f03756a1f7d504c4fca3ab25",
+   818
+  ],
+  "node_modules/three/examples/jsm/shaders/HalftoneShader.js": [
+   "c3c75173fb0b539c7dfaf296770da520816b8bcf6263e185da0fb1fb35a11032",
+   9187
+  ],
+  "node_modules/three/examples/jsm/shaders/HorizontalBlurShader.js": [
+   "a155715ca3bfe4fd1f9efc51f189fecd5c53160df47dd571a7d5936dc436ab0c",
+   1667
+  ],
+  "node_modules/three/examples/jsm/shaders/HorizontalTiltShiftShader.js": [
+   "772f0865e95c4ecd7e6b016191b5d544d23ea4f048ff0efdc33898ee52fb3fa2",
+   1792
+  ],
+  "node_modules/three/examples/jsm/shaders/HueSaturationShader.js": [
+   "5b2f1ee9cdb847c6f8b3196cf9912f12eb1361706e312aa54d0c61578c9886df",
+   1678
+  ],
+  "node_modules/three/examples/jsm/shaders/KaleidoShader.js": [
+   "dfc1431e2e6b328c724c614a997e3496e9db027c0685f8a228f5b9003e65a81a",
+   1194
+  ],
+  "node_modules/three/examples/jsm/shaders/LuminosityHighPassShader.js": [
+   "5044f780b6e6cf863947f64c36fe1587132f7fbe395ada863cd1e5f0388dcf1e",
+   1291
+  ],
+  "node_modules/three/examples/jsm/shaders/LuminosityShader.js": [
+   "32f164b72b1590a9be95be1ecc768fc496de4337370401267d104b12934d9a84",
+   768
+  ],
+  "node_modules/three/examples/jsm/shaders/MirrorShader.js": [
+   "4d8002c804b34d135a54e773bf1808d813b67fc8b1eb688d87907293b1e1404a",
+   1066
+  ],
+  "node_modules/three/examples/jsm/shaders/NormalMapShader.js": [
+   "66273de182be159471d74beefdc303494c3e3b1d247af390f0882214d4bb8f9a",
+   1165
+  ],
+  "node_modules/three/examples/jsm/shaders/OutputShader.js": [
+   "353479f77a8d7e2629d49ccac9fc2f5dbfdda5442e0adf867b00377a2fcb0cb2",
+   1876
+  ],
+  "node_modules/three/examples/jsm/shaders/PoissonDenoiseShader.js": [
+   "b07ccfcdcd74f83cffd6d48834b18873545806421204a4d75143bd09756bc92d",
+   6868
+  ],
+  "node_modules/three/examples/jsm/shaders/RGBShiftShader.js": [
+   "69e7872f4719533013da7ca2a0bbbf9f369bc85a6efb6db76361a75fd4816b8b",
+   1288
+  ],
+  "node_modules/three/examples/jsm/shaders/SAOShader.js": [
+   "ca43e4a87db2d856ff6ad0f5466e3c92b132b520fe50133c9b708911ae473a5f",
+   5313
+  ],
+  "node_modules/three/examples/jsm/shaders/SMAAShader.js": [
+   "48ce320a6bf5c33806c4fa13ade7e3ab199f7856838d36b05ae82204db8a1c15",
+   15002
+  ],
+  "node_modules/three/examples/jsm/shaders/SSAOShader.js": [
+   "034dad98927ed8f2677a19ce56d4da1212ce5070ed2666157106025dc260bb55",
+   6968
+  ],
+  "node_modules/three/examples/jsm/shaders/SSRShader.js": [
+   "59dcf87b90af519cdeb66088957b72c6b79c7b95ef574b4cdeda788bf3f80822",
+   9891
+  ],
+  "node_modules/three/examples/jsm/shaders/SepiaShader.js": [
+   "b7994fb98e6f37bf163ae3454b61a837170449f9ebc2fee515c7b39481bcd16e",
+   1098
+  ],
+  "node_modules/three/examples/jsm/shaders/SobelOperatorShader.js": [
+   "553abd07b89b64eeacd67d99be66bd873d63b0dcedd4d5db76dfa8e66b697af9",
+   2546
+  ],
+  "node_modules/three/examples/jsm/shaders/SubsurfaceScatteringShader.js": [
+   "60d14b64cb46dfd51c0818949bd44f7d2c48e3fc12e3b5c6a769f1816a4cd9cd",
+   3264
+  ],
+  "node_modules/three/examples/jsm/shaders/TechnicolorShader.js": [
+   "76069639082a38869d7eff6d7f86ac31304ace10e44161085ec8f4563c73b617",
+   1043
+  ],
+  "node_modules/three/examples/jsm/shaders/ToonShader.js": [
+   "650cf00e7309e8721218e1cb92c1f1a5870a6161151e1cb54865dfaaa5de5014",
+   7147
+  ],
+  "node_modules/three/examples/jsm/shaders/TriangleBlurShader.js": [
+   "c0ce699bf1d5a10a5ad7cea1439a6f8f491a4ad274d9578caf247f5eb2fb0726",
+   1461
+  ],
+  "node_modules/three/examples/jsm/shaders/UnpackDepthRGBAShader.js": [
+   "9307301a3d5e8c4b3ae2653b07b0b332567f5fee45774c4723160fd0ea132837",
+   972
+  ],
+  "node_modules/three/examples/jsm/shaders/VelocityShader.js": [
+   "9511c43bd858727f82e1316e5c6861427e6279c764b053ac3a1033dc075fbf92",
+   3173
+  ],
+  "node_modules/three/examples/jsm/shaders/VerticalBlurShader.js": [
+   "67792abdf08ba2305fc2a2f45ca151f55b66a82f5aebbe45230246cdb72181d7",
+   1639
+  ],
+  "node_modules/three/examples/jsm/shaders/VerticalTiltShiftShader.js": [
+   "96bed3fafdea8370d1330dc9854f9d604a6def8554db554368c917ee66403742",
+   1779
+  ],
+  "node_modules/three/examples/jsm/shaders/VignetteShader.js": [
+   "5b122990efab55aa39ac5c72a09bc840e572773f5037b9127acfc8e31ee08b83",
+   1049
+  ],
+  "node_modules/three/examples/jsm/shaders/VolumeShader.js": [
+   "b1bd15947ccf8b5c5f38e599779775a32213d77354d4377154ff74a5dccf0082",
+   9284
+  ],
+  "node_modules/three/examples/jsm/shaders/WaterRefractionShader.js": [
+   "cad67ed479d112d787281b1ab37561659a50d5fad6ad951a2d9f89a45f229cf5",
+   2046
+  ],
+  "node_modules/three/examples/jsm/utils/BufferGeometryUtils.js": [
+   "7bda2a8ba836b2bcf67cb938d4b9e1bb5d1b1bc616817103ed858c0b58296ce7",
+   39153
+  ],
+  "node_modules/three/examples/jsm/utils/CameraUtils.js": [
+   "9d3fd8e3dbc94f50a45acf41b18a8f1d14254af403e90a19573036d127567def",
+   3204
+  ],
+  "node_modules/three/examples/jsm/utils/ColorUtils.js": [
+   "016c9556fb486cb8dd0e7a3d7ccdc074f7ac3ce09624db75c2463ec82739a19a",
+   1652
+  ],
+  "node_modules/three/examples/jsm/utils/GaussianSplatUtils.js": [
+   "4b9b010149b3e1a7673de37638365e937e005a03ba706e4cd81301b717d30f54",
+   5586
+  ],
+  "node_modules/three/examples/jsm/utils/GeometryCompressionUtils.js": [
+   "0bb16305a0ed75a582e41361a17601fe460efa514af0fd470385f965cce10be6",
+   13014
+  ],
+  "node_modules/three/examples/jsm/utils/GeometryUtils.js": [
+   "649f315d948f16bf32f43b86b3d96f05c9ffe36304ca6c94cf45ea35084d9864",
+   5593
+  ],
+  "node_modules/three/examples/jsm/utils/LDrawUtils.js": [
+   "aaf8a11994c2e3a2e435d5e95842a5bb5501747ee4bcb59aa62fe4d2cea55dde",
+   6055
+  ],
+  "node_modules/three/examples/jsm/utils/MeshletGeometryUtils.js": [
+   "91ed221ce39adfe9a7a29a3fda78050aa2da161f1829f9abe9957ada278aff73",
+   15221
+  ],
+  "node_modules/three/examples/jsm/utils/SceneOptimizer.js": [
+   "eea31a14b3d02b53a1952945ef9d85aaecc13585ac9fc5cbc8c56286d507598d",
+   10311
+  ],
+  "node_modules/three/examples/jsm/utils/SceneUtils.js": [
+   "c617a3486d3f8d82f30bbed66aa8b0be6997e343f5531e20084ed432969fb21d",
+   8656
+  ],
+  "node_modules/three/examples/jsm/utils/ShadowMapViewer.js": [
+   "d80ad3d17ecdc7dd2ec4a9aed66cc4ca5765af049012e0ca2d628a5d91f512cd",
+   6249
+  ],
+  "node_modules/three/examples/jsm/utils/ShadowMapViewerGPU.js": [
+   "8cc8b462c005e9539e8c977d4f1b96582061578adab7dd9697654fe27cc225bf",
+   5981
+  ],
+  "node_modules/three/examples/jsm/utils/SkeletonUtils.js": [
+   "b1632a703206c3d830de9fcbe515696770d04b71a15ee6b50afa6d2c3298c86f",
+   11535
+  ],
+  "node_modules/three/examples/jsm/utils/SortUtils.js": [
+   "a69012ad02b7dbdfca8d5384453a3a17c4c8e7c3fbedfa3b1f948c1ef121bf99",
+   3354
+  ],
+  "node_modules/three/examples/jsm/utils/UVsDebug.js": [
+   "67869b5c32f8fc4729b5a2a56d00c5a5db60c1d10f8a169c9cba8e84c1865e92",
+   3427
+  ],
+  "node_modules/three/examples/jsm/utils/WebGLTextureUtils.js": [
+   "8434508ea5496e4958405d794241d371ef518ceb62b4f8a6a8a812878d82a1b1",
+   3075
+  ],
+  "node_modules/three/examples/jsm/utils/WebGPUTextureUtils.js": [
+   "ddcb8051dc946e53163094c8f68304f549540f498aee35e7f2bfc784ce8ab47b",
+   2280
+  ],
+  "node_modules/three/examples/jsm/utils/WorkerPool.js": [
+   "5ac7095fd566bc9ae48376055fd66edf27cb9ebbf9e1269dc206bfd4933ae9eb",
+   3110
+  ],
+  "node_modules/three/examples/jsm/utils/unwrapUVs.js": [
+   "af31b76b576e1ac99160625de7ff13f61130ae55c55df391e83e4a56df05576a",
+   27770
+  ],
+  "node_modules/three/LICENSE": [
+   "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc",
+   1081
+  ],
+  "package.json": [
+   "411f1ff127070c0fdc3895bf3baa34d911e66941d176ec341ffa8173e9caaa1a",
+   189
+  ]
+ }
+}

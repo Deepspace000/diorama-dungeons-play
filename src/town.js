@@ -455,7 +455,7 @@ export function buildTown() {
     ],
     // where adventurers stand about, the way to each dungeon's mouth by dungeon number, and the way in from the road
     spots: [[fire.x - 1.1, fire.z - 0.9], [fire.x + 1.2, fire.z - 1.0], [fire.x - 0.9, fire.z + 1.2], [fire.x + 1.4, fire.z + 0.8], [hub[0] + 0.3, hub[1] - 1.2]],
-    wayToCave: ways[1], ways, roadIn: roadOut.slice().reverse(), spriteLight, strolls, hub,
+    wayToCave: ways[1], ways, roadIn: roadOut.slice().reverse(), spriteLight, strolls, hub, door: [tx + 2.5, tz + T.d + 0.6],
     pot: new THREE.Vector3(pot.x, 1.0, pot.z), setGold(n) { const high = 0.04 + 0.5 * Math.min(1, n / 800); heap.scale.y = high; heap.position.y = 0.8 + high / 2; },
     // where someone stands when they are at a building, and which buildings are standing
     places: Object.fromEntries(plots.map((p) => [p.building, [p.x + 1.5 + (p.building === 'park' || p.building === 'green' ? 0 : 0), p.building === 'park' || p.building === 'green' ? p.z + 1.9 : p.z + 3.5]])),

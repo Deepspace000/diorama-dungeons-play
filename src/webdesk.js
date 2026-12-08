@@ -23,7 +23,7 @@ export function webDesk() {
   const copy = (v) => JSON.parse(JSON.stringify(v));
   const snapshot = () => copy({
     now: Date.now(), gold: game.gold, gems: game.gems, fame: game.fame, materials: game.materials, heroes: game.heroes, runs: game.runs,
-    clears: game.clears, settings: game.settings, away: game.away, hire: { cost: HIRE_COST, beds: game.beds(), ...game.canHire() }, watching: [], offers: game.offers || [], built: game.built,
+    clears: game.clears, settings: game.settings, away: game.away, hire: { cost: HIRE_COST, beds: game.beds(), ...game.canHire() }, watching: [], offers: game.offers || [], built: game.built, score: game.score(), newFaces: game.newFaces || 0,
   });
   const tell = (s) => { for (let i = listeners.length - 1; i >= 0; i--) { try { listeners[i](s); } catch { listeners.splice(i, 1); } } };      // a frame that has closed drops out
   const changed = () => { save(); tell(snapshot()); };
@@ -44,8 +44,8 @@ export function webDesk() {
       const rec = game.send(hero.id, 1, Date.now()) || game.run(hero.runId);
       changed(); return { rec: copy(rec), now: Date.now() };
     },
-    send: async (heroId, levelId, watch) => {
-      const rec = game.send(heroId, levelId, Date.now());
+    send: async (heroId, levelId, watch, withIds) => {
+      const rec = game.send(heroId, levelId, Date.now(), false, withIds || []);
       if (!rec) return null;
       changed();
       if (watch && watch !== 'here') show(rec.id);

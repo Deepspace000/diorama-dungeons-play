@@ -130,13 +130,14 @@ function attach(rec) {
   record = rec;
   firstRun = rec.levelId === 1 && !rec.repeat && game.heroes.length <= 1 && !game.settings.toldFirst;       // the first adventurer's first time down
   if (framed) window.parent.__frameRun(window.frameElement, rec);
-  begin(new DungeonRun(getLevel(rec.levelId), rec.hero, rec.seed, { nudges, repeat: rec.repeat }));
+  begin(new DungeonRun(getLevel(rec.levelId), rec.hero, rec.seed, { nudges, repeat: rec.repeat, mates: rec.mates || [] }));
   run.drain();
   keepPace(true);
 }
 function keepPace(catchingUp) {
   const elapsed = (Date.now() - record.startedAt) / 1000;
   let guard = 0;
+  catchingUp = catchingUp || elapsed - step * TICK > 2;       // the window was minimised for a while: skip the noise of what was missed
   while (!run.finished && (step + 1) * TICK <= elapsed && guard++ < 200000) {
     for (const n of record.nudges) if (n.step === step && !n.mine) run.nudge(n.kind);
     run.tick(); step++; reveal();
@@ -150,12 +151,13 @@ function keepPace(catchingUp) {
 function startSolo() {
   firstRun = levelId === 1 && save.runs === 0;
   const seed = Number(params.get('seed') || 0) || (save.runs * 7919 + Math.floor(Math.random() * 100000) + 1);
-  // testing aids for the adventurer: kit=2,1,0 (attack, health, defence steps)  weapons=sword,club  potions=1  slots=5  knows=all  style=fussy  byhand
+  // testing aids for the adventurer: kit=2,1,0 (attack, health, defence steps)  weapons=sword,club  potions=1  slots=5  knows=all  style=fussy  byhand  mates=5,7 (looks of companions)  traits=Nimble,Lucky
   const list = (k) => (params.get(k) || '').split(',').filter(Boolean), kit = list('kit').map(Number);
   const hero = { name: save.name, level: save.level, xp: params.has('xp') ? Number(params.get('xp')) : save.xp, voice: params.get('voice'), look: Number(params.get('look') || 1), kin: params.get('kin') || (CAST[Number(params.get('look') || 1)] || {}).kin || null, style: params.get('style') || undefined,
     kit: { atk: kit[0] || 0, hp: kit[1] || 0, def: kit[2] || 0 }, weapons: list('weapons'), potions: Number(params.get('potions') || 0), slots: Number(params.get('slots') || 0) || undefined,
-    knows: params.get('knows') === 'all' ? Object.fromEntries(Object.keys(MOBS).map((k) => [k, 9])) : {}, auto: !params.has('byhand') };
-  begin(new DungeonRun(getLevel(levelId), hero, seed, { nudges, repeat: !!save.clears[levelId] || params.has('repeat'), weak: params.has('weak') }));
+    knows: params.get('knows') === 'all' ? Object.fromEntries(Object.keys(MOBS).map((k) => [k, 9])) : {}, auto: !params.has('byhand'), ...(params.has('traits') ? { traits: list('traits') } : {}) };
+  const mates = list('mates').map((look, i) => ({ name: ['Morg', 'Hester', 'Pim', 'Rook'][i % 4], level: save.level, look: Number(look) || 2, kin: (CAST[Number(look)] || {}).kin || null, weapons: ['sword'], health: params.has('matehurt') ? 0.2 : 1 }));
+  begin(new DungeonRun(getLevel(levelId), hero, seed, { nudges, repeat: !!save.clears[levelId] || params.has('repeat'), weak: params.has('weak'), mates }));
   run.drain();
   const skip = Number(params.get('ff') || 0);                     // jump ahead this many seconds
   for (let i = 0; i < skip / TICK && !run.finished; i++) {
@@ -208,6 +210,9 @@ function finishRun(result) {
   if (result.kind === 'failed' && level.power && result.hero.power < level.power[1]) notes.push({ text: `This place is rated power ${level.power[0]} to ${level.power[1]}; ${result.hero.name} has ${result.hero.power}.`, color: '#a8322a' });
   if (result.nowKnown && result.nowKnown.length) notes.push({ text: `Now knows what hurts ${result.nowKnown.map((k) => CREATURE[k] || k).join(', ')}.`, color: '#3d7a3a' });
   if (result.form < 0.93) notes.push({ text: 'An off day: nothing landed right.' }); else if (result.form > 1.07) notes.push({ text: 'On fine form today.' });
+  // those who went along
+  for (const m of result.mates || []) notes.push({ text: `${m.name}: ${m.out ? 'dropped out hurt' : result.kind === 'won' ? 'came through' : 'walked out'}` + (m.gained ? `, ${m.gained} experience` : '') + (m.levelsGained ? `, now level ${m.level}` : '') + '.', color: m.out ? '#a8322a' : '#3d7a3a' });
+  if ((result.mates || []).length) notes.push({ text: `The gold is shared out ${result.mates.length + 1} ways for the walk to the pot.` });
   const me = desk && record ? game.heroes.find((h) => h.id === record.heroId) : null;
   if (me) { const d = moraleChange(me, result, result.kind === 'won' && !record.repeat); notes.push({ text: `Morale ${d >= 0 ? '+' : ''}${d}` + (result.kind === 'failed' ? ': they will need to rest.' : ''), color: d < 0 ? '#a8322a' : '#3d7a3a' }); }
   hud.showReport(result, buttons, notes);
@@ -216,7 +221,7 @@ function finishRun(result) {
 }
 async function again() {
   if (!desk) { startSolo(); return; }
-  const out = await desk.send(record.heroId, record.levelId, 'here');
+  const out = await desk.send(record.heroId, record.levelId, 'here', record.party || []);
   if (out) attach(out.rec); else hud.say('Not just now.');
 }
 
@@ -267,9 +272,11 @@ function overSecretWall(cx, cy) {
   }
   return cx > x0 - 8 && cx < x1 + 8 && cy > y0 - 8 && cy < y1 + 8;
 }
-window.addEventListener('wheel', (e) => { zoomTo = clamp(zoomTo - e.deltaY * 0.0012, 0, 1); }, { passive: true });
+let pull = null;                                             // the report card being dragged up or down
+window.addEventListener('wheel', (e) => { if (mode === 'report' && hud.scrollReport(e.deltaY * 0.3)) return; zoomTo = clamp(zoomTo - e.deltaY * 0.0012, 0, 1); }, { passive: true });
 window.addEventListener('pointermove', (e) => {
   mouse.x = e.clientX / window.innerWidth * 2 - 1; mouse.y = e.clientY / window.innerHeight * 2 - 1;
+  if (pull && hud.report) { const R = hud.report, d = (e.clientY - pull.y) / hud.zoom; pull.y = e.clientY; hud.scrollReport(pull.bar && R.bar ? d * R.max / R.bar.travel : -d); }
   document.body.style.cursor = hud.hover(e.clientX, e.clientY) || overSecretWall(e.clientX, e.clientY) ? 'pointer' : 'default';
 });
 window.addEventListener('pointerdown', (e) => {
@@ -278,6 +285,7 @@ window.addEventListener('pointerdown', (e) => {
   if (mode === 'hint') { if (hit === 'hintsoff') hintsOff(); if (hud.hint.age > 0.3) setOff(); return; }       // any click starts; the button also silences hints for good
   if (hit === 'hintsoff') { hintsOff(); hud.hint = null; return; }
   if (hit === 'hintbox') { hud.hint = null; return; }
+  if (!hit && mode === 'report' && hud.report && hud.report.max) { const b = hud.report.bar, x = e.clientX / hud.zoom; pull = { y: e.clientY, bar: !!b && x >= b.x && x < b.x + b.w }; document.body.setPointerCapture(e.pointerId); return; }
   if (hit === 'again') again();
   else if (hit === 'town') { if (framed) window.parent.__closeFrame(window.frameElement); else desk.town(params.has('intro')); }
   else if (hit === 'close') { if (framed) window.parent.__closeFrame(window.frameElement); else if (window.desk) window.close(); else desk.town(); }
@@ -288,7 +296,10 @@ window.addEventListener('pointerdown', (e) => {
   else if (hit === 'mute') { setMuted(!isMuted()); if (desk) desk.setting('muted', isMuted()); }
   else if (!hit && overSecretWall(e.clientX, e.clientY) && nudge('secret')) { sfx('click'); sparks.burst(run.floor.secret.wall[0][0] + 0.5, run.floor.secret.wall[0][1] + 1, 1.6, [2.2, 2.0, 1.2], { count: 12, speed: 1.6, life: 0.6 }); }
 });
+for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, () => { pull = null; });
 window.addEventListener('keydown', async (e) => {
+  const by = { ArrowUp: -14, ArrowDown: 14, PageUp: -80, PageDown: 80, Home: -9999, End: 9999 }[e.key];
+  if (by && mode === 'report' && hud.scrollReport(by)) { e.preventDefault(); return; }
   if (mode === 'naming') {
     const name = hud.key(e); e.preventDefault();
     if (!name) return;
@@ -319,6 +330,7 @@ else { mode = 'naming'; hud.askName(''); }
 // ── every frame ──
 let last = performance.now(), t = 0, talked = 0;
 function frame(now) {
+  if (framed && window.frameElement && window.frameElement.parentElement.classList.contains('min')) { last = now; requestAnimationFrame(frame); return; }      // minimised: nothing to draw, and it catches up when it is opened again
   governor.frame((now - last) / 1000);
   const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
   let alpha = 1;
@@ -351,7 +363,7 @@ function frame(now) {
 
   veil = Math.max(0, veil - dt * 2.2);
   hud.draw(dt, { project, running: !!run && mode !== 'naming', hero: run && run.hero, mobs: run ? run.mobs : [], level, time: run ? run.t : 0, speed: desk ? null : speed, nudges, muted: isMuted(),
-    floor: run ? run.floorIndex + 1 : 1, floors: level.floors.length, veil, drunk: !!run && mode === 'run' && run.drunk(), minimap: run && mode !== 'naming' ? { floors: maps, hero: run.hero, mobs: run.mobs, total: level.floors.length } : null });
+    floor: run ? run.floorIndex + 1 : 1, floors: level.floors.length, veil, drunk: !!run && mode === 'run' && run.drunk(), mates: run ? run.mates : [], power: run ? run.power : 0, minimap: run && mode !== 'naming' ? { floors: maps, hero: run.hero, mobs: run.mobs, total: level.floors.length } : null });
   if (hud.hint && hud.hint.floating && hud.hint.typed > (hud.hint.ticked || 0) + 2) { hud.hint.ticked = hud.hint.typed; sfx('talk'); }
   if (hud.bubble && hud.bubble.typed > talked + 2) { talked = hud.bubble.typed; sfx('talk'); } else if (!hud.bubble || hud.bubble.typed < talked) talked = 0;
   if (hud.reportSound) { sfx(hud.reportSound); hud.reportSound = null; }

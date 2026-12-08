@@ -1,8 +1,7 @@
 // What goes on an adventurer's poster at the tavern. The poster never says what kind of talker
 // they are, but each kind writes its own poster in its own way, so a careful reader can tell.
-export const STRENGTHS = {
-  Kind: 'Gentle soul', Curious: 'Sharp eyes', Hasty: 'Fast feet', Sturdy: 'Tough as oak',
-};
+import { SKILLS } from '../sim/gear.js';
+export const STRENGTHS = Object.fromEntries(Object.entries(SKILLS).map(([k, v]) => [k, v.label]));
 
 // Two possible posters per kind of talker: a headline and a few words underneath.
 export const PITCHES = {

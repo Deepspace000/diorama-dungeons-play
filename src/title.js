@@ -1,5 +1,6 @@
 // The title page: the name of the game over a slow view of the town, and the main menu.
-// A placeholder for now. Start game, Continue, Load, Settings, Exit to desktop.
+// A placeholder for now. Start game, Continue, Load, Settings, Exit to desktop. The Windows version
+// also has Check for update, and shows a new version coming down at the foot of the page.
 import * as THREE from 'three';
 import { buildTown, YAW } from './town.js';
 import { loadSprites } from './sprite.js';
@@ -30,6 +31,8 @@ const lens = new Lens(renderer, { flat: true }), governor = new Governor(rendere
 let state = await desk.state();
 if (state.settings.muted || params.has('mute')) setMuted(true);
 desk.onChange((s) => { state = s; });
+let update = null, barAt = 0;                       // the Windows version updating itself (see updater.js), and how far along the bar is drawn
+if (desktop) { desk.update.onChange((u) => { update = u; }); update = await desk.update.state(); }
 let panel = params.get('panel');                    // null, or which small page is open: 'confirm', 'load', 'settings', 'bye'
 const hasGame = () => state.heroes.length > 0;
 
@@ -43,11 +46,39 @@ async function press(id) {
   else if (id === 'load') panel = 'load';
   else if (id === 'settings') panel = 'settings';
   else if (id === 'exit') { if (!(await desk.quit())) panel = 'bye'; }
+  else if (id === 'update') { if (update.phase === 'ready') await desk.update.restart(); else await desk.update.check(); }
+  else if (id === 'restart') await desk.update.restart();
+  else if (id === 'page') await desk.update.page();
   else if (id === 'back') panel = null;
   else if (id === 'sound') { setMuted(!isMuted()); desk.setting('muted', isMuted()); }
   else if (id === 'nudges') desk.setting('nudges', !(state.settings.nudges !== false));
   else if (id === 'hints') desk.setting('hints', !(state.settings.hints !== false));
   else if (id === 'notify') desk.setting('notify', state.settings.notify !== true);
+}
+
+// ── a new version, at the foot of the page: what is happening, a bar while it comes down, and what to press ──
+function drawUpdate(c, W, H, dt) {
+  const u = update, mb = (n) => (n / 1048576).toFixed(1), y = H - 40;
+  let text = '', color = '#d6ccf2', button = null;
+  if (u.phase === 'checking' && u.asked) text = 'Checking for an update...';
+  else if (u.phase === 'newest' && u.asked) text = `You have the newest version, ${u.version}.`;
+  else if (u.phase === 'failed' && (u.asked || u.to)) { text = u.to ? `Version ${u.to} could not be downloaded.` : 'Could not check for an update.'; color = '#ff9a8a'; }
+  else if (u.phase === 'off') text = 'This copy runs from the project folder and does not update itself.';
+  else if (u.phase === 'loading') text = `Downloading version ${u.to}   ${mb(u.got)} of ${mb(u.size)} MB`;
+  else if (u.phase === 'ready') { text = `Version ${u.to} is ready.`; color = '#9fe8a0'; button = ['restart', 'Restart now']; }
+  else if (u.phase === 'big') { text = `Version ${u.to} needs a new download.`; button = ['page', 'Open the page']; }
+  if (!text) return false;
+  const loading = u.phase === 'loading', bw = button ? textWidth(button[1]) + 8 : 0, tw = textWidth(text) + (button ? 8 + bw : 0), w = Math.min(W - 8, Math.max(tw, loading ? 200 : 0) + 20), x = Math.round((W - w) / 2), tx = Math.round((W - tw) / 2);
+  c.fillStyle = 'rgba(10,6,22,0.86)'; c.fillRect(x, y, w, loading ? 30 : 20);
+  drawText(c, text, tx, y + 7, color);
+  if (button) hud.button(button[0], button[1], tx + tw - bw, y + 4);
+  if (loading) {
+    const full = w - 20, to = u.size ? clamp(u.got / u.size, 0, 1) : 1;
+    barAt = to < barAt ? to : barAt + (to - barAt) * Math.min(1, dt * 10);
+    c.fillStyle = '#5e5878'; c.fillRect(x + 9, y + 18, full + 2, 8); c.fillStyle = '#1a0f2e'; c.fillRect(x + 10, y + 19, full, 6);
+    c.fillStyle = '#ffcb52'; c.fillRect(x + 10, y + 19, Math.round(full * barAt), 6); c.fillStyle = '#fff2a8'; c.fillRect(x + 10, y + 19, Math.round(full * barAt), 1);
+  } else barAt = 0;
+  return true;
 }
 
 // ── lettering ──
@@ -73,7 +104,7 @@ function draw(dt) {
 
   // the menu
   const ms = W >= 380 && H >= 300 ? 2 : 1, step = 9 * ms + 7;
-  const items = [['start', 'Start game', true], ['continue', 'Continue', hasGame()], ['load', 'Load', true], ['settings', 'Settings', true], ['exit', 'Exit to desktop', true]];
+  const items = [['start', 'Start game', true], ['continue', 'Continue', hasGame()], ['load', 'Load', true], ['settings', 'Settings', true], ...(update ? [['update', update.phase === 'ready' ? 'Restart to update' : 'Check for update', !['checking', 'loading'].includes(update.phase)]] : []), ['exit', 'Exit to desktop', true]];
   for (const [id, label, on] of items) {
     const w = textWidth(label, ms), x = Math.round((W - w) / 2), hot = on && !panel && hud.mouse.x >= x - 10 && hud.mouse.x < x + w + 10 && hud.mouse.y >= y - 3 && hud.mouse.y < y + step - 3;
     if (hot) { c.fillStyle = 'rgba(255,203,82,0.16)'; c.fillRect(x - 10, y - 3, w + 20, step - 1); drawText(c, '▸', x - 8 * ms, y, '#ffcb52', ms); }
@@ -82,7 +113,8 @@ function draw(dt) {
     y += step;
   }
   const note = 'An early build. Everything here is a placeholder.';
-  if (textWidth(note) < W - 10) drawText(c, note, Math.round((W - textWidth(note)) / 2), H - 14, '#6a6488');
+  if (!(update && drawUpdate(c, W, H, dt)) && textWidth(note) < W - 10) drawText(c, note, Math.round((W - textWidth(note)) / 2), H - 14, '#6a6488');
+  if (update) drawText(c, 'v' + update.version, 5, H - 12, '#6a6488');
 
   // the small pages
   if (panel) {

@@ -6,15 +6,28 @@ import { DRUNK } from '../sim/gear.js';
 export const BUILDINGS = {
   tavern:   { name: 'The tavern', cost: 0, blurb: 'Socialise, booze, sleep.' },
   park:     { name: 'Park', cost: 400, blurb: 'Somewhere to walk and to exercise, and a cat to make friends with.' },
-  trader:   { name: 'Trader', cost: 500, blurb: 'Buys what your adventurers find, and sells bigger packs. Shopping cheers people up, too.' },
-  smith:    { name: 'Blacksmith', cost: 650, blurb: 'A finer edge than the innkeeper can put on a blade, and weapons bought and sold.' },
-  armourer: { name: 'Armourer', cost: 650, blurb: 'Better jerkins and bucklers than the innkeeper keeps.' },
+  trader:   { name: 'Trader', cost: 500, blurb: 'Sells bigger packs and charms, and buys what your adventurers find. Shopping cheers people up, too.' },
+  smith:    { name: 'Blacksmith', cost: 650, blurb: 'Sells swords, clubs and spears, sharpens them, and buys old ones back.' },
+  armourer: { name: 'Armourer', cost: 650, blurb: 'Sells helmets, gloves and boots, and better jerkins and bucklers than the innkeeper keeps.' },
   green:    { name: 'Outdoor area', cost: 300, blurb: 'A quiet corner for drawing and other restful skills, which get better with practice.' },
   library:  { name: 'Library', cost: 900, blurb: 'Reading up on creatures: knowledge without the bruises.' },
-  herbs:    { name: 'Herbatorium', cost: 800, blurb: 'Healing draughts brewed from glowcaps, and sold for less than the bar asks.' },
-  loft:     { name: 'Tavern loft', cost: 1000, blurb: 'Two more beds under the roof, so room for two more adventurers.' },
+  herbs:    { name: 'Herbatorium', cost: 800, blurb: 'Sells healing draughts for less than the bar asks, tonics for the next run, and teas. Brews draughts from glowcaps.' },
+  loft:     { name: 'Tavern loft', cost: 750, blurb: 'Two more beds under the roof, so room for two more adventurers.' },
 };
 export const PLOTS = ['park', 'trader', 'smith', 'armourer', 'green', 'library', 'herbs'];      // one staked plot for each, in this order
+
+// The shops, in the order their names are shown. face: the shopkeeper's sprite.
+export const SHOPS = {
+  tavern:   { name: "Innkeeper's shelf", tab: 'Innkeeper', face: 'keeper', hello: 'A few useful things. For more, you need proper shops.', sold: 'Good choice.' },
+  smith:    { name: 'Blacksmith', tab: 'Smith', face: 'keeper_smith', hello: 'Weapons and sharpening. I buy old weapons too.', sold: 'Mind the edge.' },
+  armourer: { name: 'Armourer', tab: 'Armourer', face: 'keeper_armourer', hello: 'Head, hands and feet. I take old pieces in trade, at half price.', sold: 'A good fit.' },
+  trader:   { name: 'Trader', tab: 'Trader', face: 'keeper_trader', hello: 'Packs and charms. I buy finds, and take old charms in trade.', sold: 'A pleasure.' },
+  herbs:    { name: 'Herbatorium', tab: 'Herbs', face: 'keeper_herbs', hello: 'Draughts, tonics and teas, all fresh.', sold: 'Drink it all. It tastes awful.' },
+};
+export const TEAS = {
+  clear: { name: 'Clear-head tea', does: 'sobers them up at once', cost: 5 },
+  calm:  { name: 'Calming tea', does: 'lifts a low mood to Steady', cost: 18 },
+};
 
 // What an adventurer can do with time off. at: the building it needs. seconds: how long it takes.
 // morale and health (a share of full health) come in steadily over that time; the rest happen as noted.

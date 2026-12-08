@@ -18,15 +18,16 @@ const cycle = (list, n, from = 0) => Array.from({ length: n }, (_, i) => list[(f
 // power: [least, comfortable]. Below the first number an adventurer will almost surely be carried
 // home; at the second they should get through. tough: how much hardier the creatures here are
 // than the plain kind. Both are set from tools/calibrate.mjs, not by guesswork.
+// walk: seconds on the trail between the dungeon's mouth and the gold pot in town
 export const DUNGEONS = {
   1: {
-    id: 1, level: 1, name: 'Glowcap Hollow', par: 75, clearXp: 0, power: [5, 7], tough: 1.9, theme: 'glowcap',
+    id: 1, level: 1, name: 'Glowcap Hollow', walk: 26, par: 75, clearXp: 0, power: [5, 7], tough: 1.9, theme: 'glowcap',
     blurb: 'A cave mouth that breathes cool, damp air. Pale lights drift somewhere inside.',
     build: level1,
   },
   // Long, low and level: a tunnel worn smooth by shells. In from the right, and from the middle.
   2: {
-    id: 2, level: 1, name: 'Mossback Burrow', par: 125, clearXp: 3, power: [6, 8], tough: 1.75, theme: 'burrow',
+    id: 2, level: 1, name: 'Mossback Burrow', walk: 21, par: 125, clearXp: 3, power: [6, 8], tough: 1.75, theme: 'burrow',
     blurb: 'A low tunnel scraped smooth by something with a hard shell. The moss is worn in tracks.',
     build: () => floors(2100, 2, (i, last) => ({
       shape: 'zigzag', bands: 1, length: last ? 46 : 50, entry: last ? 0 : 0.42, flip: !last ? false : true, roof: 0,
@@ -36,7 +37,7 @@ export const DUNGEONS = {
   },
   // Straight down: one long ladder with ledges off to either side.
   3: {
-    id: 3, level: 1, name: 'Dusk Depths', par: 300, clearXp: 6, power: [7, 9], tough: 2.0, theme: 'gallery',
+    id: 3, level: 1, name: 'Dusk Depths', walk: 22, par: 300, clearXp: 6, power: [7, 9], tough: 2.0, theme: 'gallery',
     blurb: 'Tall, narrow halls. The roof is too dark to see, and it rustles.',
     build: () => floors(3100, 4, (i, last) => ({
       shape: 'shaft', ledges: last ? 4 : 6 + (i % 2), reach: 8 + (i % 2), gap: 5, flip: i % 2 === 1,
@@ -46,7 +47,7 @@ export const DUNGEONS = {
   },
   // Round and round: loops with a room at the heart, hung with web, and now and then a funnel.
   4: {
-    id: 4, level: 1, name: "Spinner's Deep", par: 600, clearXp: 12, power: [8, 10], tough: 1.9, theme: 'web',
+    id: 4, level: 1, name: "Spinner's Deep", walk: 21, par: 600, clearXp: 12, power: [8, 10], tough: 1.9, theme: 'web',
     blurb: 'Threads across the entrance, thick as rope. Deep inside, something plucks them.',
     build: () => floors(4100, 8, (i, last) => ({
       ...(i % 3 === 2 && !last ? { shape: 'zigzag', lengths: i === 2 ? [28, 20, 12] : [12, 20, 28], entry: i === 2 ? 0 : 0.5 } : { shape: 'ring' }), flip: i % 2 === 1,
@@ -56,7 +57,7 @@ export const DUNGEONS = {
   },
   // Always downhill: long stairs and sheer drops, first one way and then the other, with the odd shaft and hall between.
   5: {
-    id: 5, level: 1, name: 'Sporefall', par: 900, clearXp: 20, power: [8, 11], tough: 2.45, theme: 'spore',
+    id: 5, level: 1, name: 'Sporefall', walk: 26, par: 900, clearXp: 20, power: [8, 11], tough: 2.45, theme: 'spore',
     blurb: 'A crack in the hillside, breathing out slow green dust. It goes down a very long way.',
     build: () => floors(5100, 12, (i, last) => ({
       ...(i % 4 === 2 ? { shape: 'zigzag', lengths: [36, 28], entry: 0.5 } : i % 4 === 3 && !last ? { shape: 'shaft', ledges: 6, reach: 9 } : { shape: 'stair', length: last ? 52 : 48 + (i % 3) * 4, fall: 8 + (i % 3) * 2, drops: i % 2 ? 0.45 : 0.15 }), flip: i % 2 === 1,

@@ -1,0 +1,8 @@
+{
+  "name": "diorama-dungeons",
+  "productName": "Diorama Dungeons",
+  "version": "0.0.4",
+  "shell": 1,
+  "description": "An idle game of pocket-sized dungeon runs.",
+  "main": "boot.js"
+}

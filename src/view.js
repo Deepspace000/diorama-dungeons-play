@@ -55,6 +55,8 @@ export class RunView {
     const look = run.hero.look > 1 ? 'hero' + run.hero.look : 'hero';
     if (look !== this.heroId) { this.root.remove(this.hero.group); this.heroId = look; this.hero = new PixelSprite(look, { glow: 3.2 }); this.root.add(this.hero.group); }
     this.shake = 0; this.freeze = 0; this.attackT = 0; this.bashT = 0;
+    for (const v of this.mates || []) this.root.remove(v.sprite.group, v.shadow);       // anyone who came along last time
+    this.mates = (run.mates || []).map((c) => { const v = { sprite: new PixelSprite(c.look > 1 ? 'hero' + c.look : 'hero', { glow: 3 }), shadow: this.shadow(1.1, 0.65), attackT: 0, gone: 0 }; this.root.add(v.sprite.group, v.shadow); return v; });
     this.hero.mesh.rotation.z = 0; this.hero.face(1, true); this.hero.play('climb');
     playMusic('cave');
   }
@@ -142,6 +144,25 @@ export class RunView {
     if (this.shadowTurn++ % 2 === 0) this.lantern.shadow.needsUpdate = true;
     this.halo.position.set(this.lampAt.x, this.lampAt.y, 0.3); this.halo.material.opacity = 0.14 * flicker;
 
+    // companions: each a little behind the last, in the leader's steps
+    (run.mates || []).forEach((c, i) => {
+      const v = this.mates[i]; if (!v) return;
+      const s = v.sprite, x = mix(c.px, c.x), y = mix(c.py, c.y), ladder = c.state === 'climb';
+      v.attackT = Math.max(0, v.attackT - dt); if (c.out) v.gone += dt;
+      const show = !c.out || v.gone < 2.4;                   // someone out of it sits down, then makes their way back up
+      s.group.visible = show; v.shadow.visible = show && !ladder && c.state !== 'fall';
+      if (!show) return;
+      s.group.position.set(x, y, -0.07 - 0.04 * i);
+      let pose = { walk: 'walk', climb: 'climb', fall: 'fall', guard: 'guard', idle: 'idle', cheer: 'cheer', retreat: 'walk', down: 'hurt' }[c.state] || 'idle';
+      if (v.attackT > 0) pose = 'attack'; else if (c.hurt > 0.08) pose = 'hurt';
+      if (pose !== 'attack' || s.anim !== 'attack') s.play(pose);
+      s.face(ladder ? 1 : c.state === 'retreat' ? -c.face : c.face, ladder);
+      s.mesh.rotation.z += ((c.out ? -Math.PI / 2 : 0) - s.mesh.rotation.z) * Math.min(1, dt * 8);
+      s.flash = c.hurt > 0.14 ? 0.8 : 0;
+      s.update(ladder && c.still ? 0 : dt);
+      s.setLight(this.world.spriteLight(x, y + 0.8, this.tmp));
+      v.shadow.position.set(x, y + 0.02, -0.07);
+    });
     if (this.slash.group.visible) { this.slash.update(dt); if (this.slash.ended) this.slash.group.visible = false; }
 
     for (const m of run.mobs) {
@@ -203,6 +224,9 @@ export class RunView {
         break;
       }
       case 'miss': sp.burst(e.x, e.y, 0.3, SPARK.dust, { count: 3, speed: 1.2, life: 0.3 }); break;
+      case 'mateSwing': { const v = this.mates[e.who - 1]; if (v) { v.attackT = 0.36; v.sprite.play('attack', true); sfx('swing'); } break; }
+      case 'mateOut': hud.float(`${e.name} is out of it`, e.x, e.y + 2.0, '#ff8a6a'); sp.burst(e.x, e.y + 0.6, 0.3, SPARK.dust, { count: 12, speed: 1.6, up: 0.8, life: 0.7 }); sfx('retreat'); break;
+      case 'slip': hud.float('slipped it', e.x, e.y + 0.6, '#9fe8d8'); sp.burst(e.x, e.y, 0.3, SPARK.dust, { count: 4, speed: 1.4, life: 0.3 }); break;
       case 'die': {
         const big = e.rank === 'boss', small = e.kind === 'slimelet';
         sp.burst(e.x, e.y, 0.3, SPARK[e.kind] || SPARK.white, { count: big ? 70 : small ? 10 : 20, speed: big ? 6 : 3.4, life: big ? 1.1 : 0.7, spread: big ? 1.6 : 0.4, size: big ? 2 : 1 });
@@ -229,8 +253,8 @@ export class RunView {
         sp.burst(e.x, e.y + 0.9, 0.3, SPARK.gold, { count: 40, speed: 3.4, up: 2.6, gravity: 2, life: 1.0 });
         const shells = [[2.6, 0.5, 1.4], [0.4, 2.4, 1.9], [2.6, 1.9, 0.4], [1.3, 0.7, 2.8], [0.5, 1.5, 2.8], [2.6, 0.9, 0.5], [0.6, 2.6, 0.9]];
         sp.onBang = () => sfx('bang');
-        shells.forEach((c, i) => setTimeout(() => { sp.firework(h.x, h.y, 0.4, c); sfx('whistle'); }, i * 330));
-        hud.banner(`LEVEL ${e.level}!`); sfx('levelup'); this.shake = 0.2;
+        shells.slice(0, e.who ? 3 : 7).forEach((c, i) => setTimeout(() => { sp.firework(h.x, h.y, 0.4, c); sfx('whistle'); }, i * 330));
+        hud.banner(e.who ? `${e.name}: LEVEL ${e.level}!` : `LEVEL ${e.level}!`); sfx('levelup'); this.shake = 0.2;
         break;
       }
       case 'crumble': {

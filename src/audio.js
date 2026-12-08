@@ -51,6 +51,9 @@ const SOUNDS = {
   slam: () => { tone('sine', 120, 32, 0.45, 0.6); noise(0.3, 0.4, 500, 60, 0.6, 0, 'lowpass'); },
   land: () => { tone('sine', 150, 55, 0.14, 0.3); noise(0.08, 0.14, 500, 150, 0.8); },
   coin: () => notes([1568, 2093], 'square', 0.07, 0.07, 0.06),
+  // a purse emptied into the pot: a scatter of small bright rings, a few for a little, a long spill for a lot
+  jingle: () => { for (let i = 0; i < 7; i++) { const f = 2300 + Math.random() * 2100; tone('triangle', f, f * 0.985, 0.09 + Math.random() * 0.06, 0.11, i * 0.06 + Math.random() * 0.03); tone('square', f * 1.5, f * 1.5, 0.03, 0.025, i * 0.06); } noise(0.45, 0.035, 7000, 4000, 3, 0, 'highpass'); },
+  jinglebig: () => { for (let i = 0; i < 16; i++) { const f = 2100 + Math.random() * 2500; tone('triangle', f, f * 0.985, 0.09 + Math.random() * 0.07, 0.11, i * 0.055 + Math.random() * 0.03); tone('square', f * 1.5, f * 1.5, 0.03, 0.025, i * 0.055); } noise(0.95, 0.04, 7000, 3500, 3, 0, 'highpass'); notes([1047, 1319, 1568], 'triangle', 0.25, 0.07, 0.09); },
   chest: () => { noise(0.12, 0.2, 500, 250, 1); notes([523, 659, 784, 1047, 1319], 'triangle', 0.22, 0.16, 0.08); },
   heal: () => notes([784, 988, 1175, 1568], 'sine', 0.3, 0.12, 0.09),
   levelup: () => { notes([523, 659, 784, 1047, 1319, 1568], 'square', 0.16, 0.08, 0.1); notes([262, 330, 392, 523], 'triangle', 0.5, 0.12, 0.2); },

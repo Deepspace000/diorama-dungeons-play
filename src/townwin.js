@@ -16,10 +16,10 @@ import { ASSETS } from './assets.js';
 import { webDesk } from './webdesk.js';
 import { VOICE_LINES, tongue } from './sim/barks.js';
 import { sfx, setMuted, isMuted } from './audio.js';
-import { Game, moodOf, moodWord, shopList, plansFor, planIndex, MORALE, LOOKS, HEALTH, isDrunk } from './game/state.js';
-import { BUILDINGS, ACTIVITIES, BREW, describe, findsWorth } from './game/buildings.js';
-import { heroStats, heroPower, MOBS } from './sim/run.js';
-import { WEAPONS, PACKS, KNOW_AT, CREATURE, STYLES, KIN } from './sim/gear.js';
+import { Game, moodOf, moodWord, shelfOf, shopsOpen, giveTo, plansFor, planIndex, slotsOf, MORALE, LOOKS, HEALTH, isDrunk, REWARD, rewardWait } from './game/state.js';
+import { BUILDINGS, ACTIVITIES, BREW, SHOPS, MATERIAL_PRICE, describe } from './game/buildings.js';
+import { heroStats, heroPower, partyPower, MOBS } from './sim/run.js';
+import { WEAPONS, PACKS, KNOW_AT, CREATURE, STYLES, KIN, SKILLS, WORN, PLACES, TONICS, KIT, kitOf } from './sim/gear.js';
 
 window.addEventListener('error', (e) => console.error('page error:', e.message));
 window.addEventListener('unhandledrejection', (e) => console.error('page error:', e.reason && (e.reason.stack || e.reason)));
@@ -32,7 +32,7 @@ const clock = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).p
 const sample = {
   now: Date.now(), gold: 125, gems: 1, fame: 8, materials: { glowcap: 3 }, runs: [], away: [], watching: [],
   heroes: [Game.fit({ id: 1, name: 'Wren', look: 1, voice: 'chatty', traits: ['Kind', 'Curious'], level: 1, xp: 18, runId: null, repeat: null, doing: null, kit: { atk: 1 }, owned: ['sword', 'club'], weapons: ['sword', 'club'], knows: { slime: 4, bat: 1 }, morale: 52 }, Date.now())],
-  built: { tavern: true, smith: true, park: true }, clears: { 1: { best: { letter: 'A', total: 86 }, count: 1, lastTime: 69 } }, settings: { nudges: true, notify: false, muted: true }, hire: { cost: 80, beds: 2, ok: true, why: '' },
+  built: { tavern: true, smith: true, park: true }, clears: { 1: { best: { letter: 'A', total: 86 }, count: 1, lastTime: 69 } }, settings: { nudges: true, notify: false, muted: true }, hire: { cost: 80, beds: 3, ok: true, why: '' }, score: 3, newFaces: 0,
 };
 const nothing = async () => null;
 const desk = params.has('sample') ? { state: async () => sample, onChange() {}, send: nothing, watch: nothing, hire: nothing, repeat: nothing, setting: nothing, awaySeen: nothing, act: nothing } : (window.desk || webDesk());
@@ -53,6 +53,13 @@ await loadSprites([...Array.from({ length: LOOKS }, (_, i) => (i ? 'hero' + (i +
 const spriteOf = (look) => (look > 1 ? 'hero' + look : 'hero');
 const portraits = {};                 // the same sprite sheets as flat pictures, for the posters
 for (let look = 1; look <= LOOKS; look++) { const img = new Image(); img.src = `${ASSETS}sprites/${spriteOf(look)}.png`; portraits[look] = img; }
+const keepers = {};                   // the shopkeepers
+for (const [id, S] of Object.entries(SHOPS)) { const img = new Image(); img.src = `${ASSETS}sprites/${S.face}.png`; keepers[id] = img; }
+const goodsImg = new Image(), goodsMeta = await fetch(`${ASSETS}sprites/goods.json`).then((r) => r.json()); goodsImg.src = `${ASSETS}sprites/goods.png`;      // everything for sale, side by side
+function drawGoods(c, id, x, y, pale = false) {
+  const n = goodsMeta.ids.indexOf(id), w = goodsMeta.size; if (n < 0 || !goodsImg.complete) return;
+  c.imageSmoothingEnabled = false; if (pale) c.globalAlpha = 0.45; c.drawImage(goodsImg, n * w, 0, w, w, x, y, w, w); c.globalAlpha = 1;
+}
 const town = buildTown();
 const inside = buildTavernInside();
 scene.add(town.group, inside.group);
@@ -66,11 +73,11 @@ const blobTex = softTex('fx/blob.png');
 let state = await desk.state();
 if (state.settings.muted || params.has('mute')) setMuted(true);
 
-let chosen = null, hover = null;
-let potGold = state.gold;                    // what is in the pot: it only goes up when someone walks back into town with it
-const pour = () => { if (state.gold > potGold) { potGold = state.gold; sfx('chest'); sparks.burst(town.pot.x, town.pot.y + 0.4, town.pot.z, [2.4, 1.7, 0.4], { count: 26, speed: 2.6, up: 3.2, life: 1.2 }); } };
+let chosen = null, hover = null, hoverWho = null;
+// Gold reaches the pot when the one carrying it does: the game counts it at that moment, and here it spills in with a jingle.
+const pour = (amount) => { sfx(amount >= 60 ? 'jinglebig' : 'jingle'); sparks.burst(town.pot.x, town.pot.y + 0.4, town.pot.z, [2.4, 1.7, 0.4], { count: 12 + Math.min(40, Math.round(amount / 3)), speed: 2.6, up: 3.2, life: 1.2 }); };
 const powerOf = (h) => heroPower({ ...h, mood: moodOf(h) }) - (isDrunk(h, Date.now()) ? 1 : 0);        // their power as it stands: morale, drink and all
-const free = (h, now) => !h.runId && !(h.doing && h.doing.until > now && h.doing.what !== 'rest') && h.morale >= MORALE.spent;      // anyone not busy may be sent, however hurt
+const free = (h, now) => !h.runId && !h.haul && !(h.doing && h.doing.until > now && h.doing.what !== 'rest') && h.morale >= MORALE.spent;      // anyone not busy may be sent, however hurt
 
 // ── adventurers standing about, leaving and coming home ──
 const TAVERN_TALK = ['Good stew tonight.', 'My boots are finally dry.', 'Any work going?', 'Best fire for miles.', 'I could sleep for a week.', 'Who snores? Somebody snores.'];
@@ -83,11 +90,29 @@ const LIKES = {
 };
 const AT_PLACE = { pond: ['Peaceful.', 'I like the water.'], mine: ['Who boarded this up? And why?', 'Something is down there.'], road: ['Nobody coming. Good.', 'Long road.'], park: ['Hello, cat.', 'Lovely evening.'],
   library: ['So many books.'], smith: ['That edge wants work.'], trader: ['How much? For that?'], green: ['The light is good here.'], armourer: ['Solid work, that.'] };
+const THANKS = { feed: ['Hot food! Thank you.', 'I was starving.', 'Is there more?'], treat: ['For me? Thank you.', 'I needed this.', 'Time off. Lovely.'], reward: ['Gold! Thank you.', 'That is very kind.', 'I will spend it badly.'] };
+// Where somebody is. An adventurer is only ever in one place: in the tavern (within), somewhere out
+// of doors (at x, z), or away down a dungeon (hidden). They go in and out by the tavern door.
+function stepOut(a) { if (a.within) { a.within = false; [a.x, a.z] = town.door; } }
+function walk(a, way) { stepOut(a); a.way = way.map((p) => p.slice()); a.mode = 'walking'; a.goal = null; }
+// The way back to the yard from wherever they have got to: a stroll is retraced the way it was walked.
+function wayBack(a) {
+  if (a.within) return [];
+  if (a.roam && !a.roam.done) return a.way.length ? a.roam.route.slice(0, a.roam.route.length - a.way.length).reverse() : a.roam.back;
+  if (a.way.length > 1) return a.way.slice(0, -1);
+  return a.post ? [town.hub] : [];
+}
+function goIn(a) { walk(a, [...wayBack(a), town.door]); a.goal = 'in'; a.roam = null; a.post = null; }
+function toYard(a) { const back = wayBack(a); a.spot = freeSpot(a); walk(a, [...back, town.spots[a.spot]]); a.post = null; }
+const doingNow = (hero, now = Date.now()) => (hero && hero.doing && hero.doing.until > now ? hero.doing : null);
+// While you are buying for somebody with nothing else to do, they go along to the shop.
+const shoppingAt = (hero) => (hero && chosen && chosen.id === 'shop' && chosen.heroId === hero.id && state.built[chosen.shop] && !hero.runId && !hero.haul && !doingNow(hero) ? chosen.shop : null);
+const placeOf = (d) => (d ? (ACTIVITIES[d.what] || ACTIVITIES.rest).at : null);
 function wanderTo(a, hero) {
   const likes = (LIKES[hero.voice] || []).filter((k) => town.strolls[k] || (state.built && state.built[k] && town.places[k]));
   if (!likes.length) return false;
   const where = likes[Math.floor(Math.random() * likes.length)], out = town.strolls[where] ? town.strolls[where].map((p) => p.slice()) : [town.hub.slice(), town.places[where].slice()];
-  a.roam = { where, back: out.slice(0, -1).reverse() }; a.way = out; a.mode = 'walking'; a.wait = 12 + Math.random() * 16;
+  walk(a, out); a.roam = { where, route: out, back: out.slice(0, -1).reverse() }; a.wait = 12 + Math.random() * 16;
   return true;
 }
 const right = new THREE.Vector3(Math.cos(YAW), 0, -Math.sin(YAW));        // which way is "right" on screen, on the ground
@@ -101,11 +126,16 @@ function makeActor(hero, arriving) {
   sprite.group.rotation.set(-0.3, YAW, 0, 'YXZ');                          // faces the camera, leaning back a little
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.8), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, opacity: 0.5 }));
   shadow.rotation.x = -Math.PI / 2;
-  const a = { id: hero.id, sprite, shadow, x: 0, z: 0, way: [], mode: 'home', spot: undefined, wait: 4 + Math.random() * 8, line: null, hidden: false };
+  const a = { id: hero.id, sprite, shadow, x: 0, z: 0, way: [], mode: 'home', spot: undefined, wait: 4 + Math.random() * 8, line: null, hidden: false, within: false, goal: null };
   a.spot = freeSpot(a);
   if (hero.runId) { a.mode = 'away'; a.hidden = true; [a.x, a.z] = town.wayToCave[3]; const r = state.runs.find((q) => q.id === hero.runId); a.dungeon = r ? r.levelId : 1; }
+  else if (hero.haul) { a.mode = 'hauling'; a.dungeon = hero.haul.from; }                              // on the trail home with what they found
   else if (arriving) { [a.x, a.z] = town.roadIn[0]; a.way = [...town.roadIn.slice(1).map((p) => p.slice()), town.spots[a.spot]]; a.mode = 'walking'; }      // new arrivals come up the road
-  else [a.x, a.z] = town.spots[a.spot];
+  else {                                                                     // already here: wherever what they are doing has them
+    const at = placeOf(doingNow(hero));
+    if (at && at !== 'tavern' && town.places[at]) { a.post = at; [a.x, a.z] = town.places[at]; }
+    else { [a.x, a.z] = town.spots[a.spot]; a.within = at === 'tavern' || Math.random() < 0.5; }
+  }
   scene.add(sprite.group, shadow); actors.set(hero.id, a);
   return a;
 }
@@ -113,26 +143,54 @@ function say(a, words) {                        // in their own tongue: orcs and
   const hero = state.heroes.find((h) => h.id === a.id), text = hero ? tongue(hero.kin, words, hero.name) : words;
   a.line = { text, lines: wrapText(text, 120), age: 0, hold: Math.max(2.4, 1.2 + text.length * 0.06) };
 }
+function thank(id, what) { const a = actors.get(id), pool = THANKS[what]; if (a) say(a, pool[Math.floor(Math.random() * pool.length)]); }
+// The way from a dungeon's mouth to the pot, with how far along it each point is. Those who
+// went down together come back a step apart.
+function haulPath(dungeon, order) {
+  const way = town.ways[dungeon] || town.wayToCave, pts = [...way.slice().reverse().map((p) => [p[0] + 0.45 * order, p[1] + 0.3 * order]), [town.pot.x + 0.95 + 0.5 * order, town.pot.z + 0.55 + 0.25 * order]];
+  const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  return { pts, cum };
+}
+function along(path, k) {
+  const d = k * path.cum[path.cum.length - 1]; let i = 1; while (i < path.cum.length - 1 && path.cum[i] < d) i++;
+  const f = (d - path.cum[i - 1]) / Math.max(1e-6, path.cum[i] - path.cum[i - 1]), a = path.pts[i - 1], b = path.pts[i];
+  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+}
 function sync(first) {
+  for (const id of [...actors.keys()]) if (!state.heroes.some((h) => h.id === id)) { const a = actors.get(id); scene.remove(a.sprite.group, a.shadow); actors.delete(id); }      // someone let go
   for (const hero of state.heroes) {
     const a = actors.get(hero.id) || makeActor(hero, !first);
-    if (hero.runId && (a.mode === 'home' || a.mode === 'walking')) {            // setting off
+    if (hero.runId && a.mode !== 'away') {                                      // down the dungeon from the moment the run starts, so gone from here at once
       const r = state.runs.find((q) => q.id === hero.runId); a.dungeon = r ? r.levelId : 1;
-      a.mode = 'leaving'; a.roam = null; a.post = null; a.way = (town.ways[a.dungeon] || town.wayToCave).map((p) => p.slice());
-    } else if (!hero.runId && (a.mode === 'away' || a.mode === 'leaving')) {    // home again, from whichever mouth they went in by
-      const way = town.ways[a.dungeon] || town.wayToCave;
-      a.hidden = false; a.mode = 'walking'; [a.x, a.z] = way[way.length - 1];
-      a.spot = freeSpot(a); a.way = [...way.slice(0, -1).reverse().map((p) => p.slice()), town.spots[a.spot]]; a.carrying = true; a.roam = null;      // what they found goes in the pot when they get in
+      if (a.shown && place === 'outside') sparks.burst(a.x, 0.7, a.z, [1.1, 1.0, 0.8], { count: 12, speed: 1.1, up: 1.2, life: 0.7 });
+      Object.assign(a, { mode: 'away', hidden: true, within: false, goal: null, roam: null, post: null, path: null, way: [], line: null });
+    } else if (!hero.runId && hero.haul && a.mode !== 'hauling') {              // out of the dungeon: straight to the pot with what they carry
+      a.mode = 'hauling'; a.hidden = false; a.within = false; a.goal = null; a.roam = null; a.post = null; a.way = []; a.path = null; a.dungeon = hero.haul.from;
       const pool = HOME_AGAIN[(hero.last && hero.last.kind) || 'won']; say(a, pool[Math.floor(Math.random() * pool.length)]);
+    } else if (!hero.runId && !hero.haul && a.mode === 'away') {    // home with nothing to carry (it was all tipped in while nobody watched)
+      a.hidden = false; a.within = false; a.goal = null; a.mode = 'walking'; a.roam = null; [a.x, a.z] = [town.pot.x + 0.95, town.pot.z + 0.55];
+      a.spot = freeSpot(a); a.way = [town.spots[a.spot]];
     }
   }
 }
 function moveActors(dt) {
   for (const a of actors.values()) {
     const s = a.sprite;
-    if (a.way.length) {
+    if (a.mode === 'hauling') {                                 // walking in from the dungeon; where they are is worked out from the clock, like the run was
+      const hero = state.heroes.find((h) => h.id === a.id);
+      if (!hero || !hero.haul) {                                // there: in it goes
+        const got = hero && hero.banked ? hero.banked.gold : 0;
+        if (got > 0) pour(got); else say(a, 'Nothing for the pot this time.');
+        a.mode = 'walking'; a.path = null; a.spot = freeSpot(a); a.way = [town.spots[a.spot]];
+      } else {
+        const order = state.heroes.filter((q) => q.haul && q.haul.since === hero.haul.since && q.id < hero.id).length;
+        const path = a.path || (a.path = haulPath(a.dungeon, order)), p = along(path, clamp((Date.now() - hero.haul.since) / Math.max(1, hero.haul.until - hero.haul.since), 0, 1));
+        const dx = p[0] - a.x, dz = p[1] - a.z; if (Math.abs(dx) + Math.abs(dz) > 1e-4) s.face(dx * right.x + dz * right.z >= 0 ? 1 : -1);
+        a.x = p[0]; a.z = p[1]; s.play('walk');
+      }
+    } else if (a.way.length) {
       const [tx, tz] = a.way[0], dx = tx - a.x, dz = tz - a.z, d = Math.hypot(dx, dz), step = 1.7 * dt;
-      if (d <= step) { a.x = tx; a.z = tz; a.way.shift(); if (!a.way.length) { if (a.mode === 'leaving') { a.mode = 'away'; a.hidden = true; } else { a.mode = 'home'; if (a.carrying) { a.carrying = false; pour(); } if (a.roam && a.roam.done) a.roam = null; } } }
+      if (d <= step) { a.x = tx; a.z = tz; a.way.shift(); if (!a.way.length) { a.mode = 'home'; if (a.goal === 'in') { a.within = true; a.goal = null; } if (a.roam && a.roam.done) a.roam = null; } }
       else { a.x += dx / d * step; a.z += dz / d * step; s.face(dx * right.x + dz * right.z >= 0 ? 1 : -1); }
       s.play('walk');
     } else {
@@ -142,25 +200,28 @@ function moveActors(dt) {
         const hero = state.heroes.find((h) => h.id === a.id), idle = hero && !(hero.doing && hero.doing.until > Date.now());
         if (a.wait <= 0 && a.roam) {                                         // been out long enough: say something, then home again
           if (!a.roam.said && AT_PLACE[a.roam.where] && Math.random() < 0.7) { a.roam.said = true; a.wait = 5; const pool = AT_PLACE[a.roam.where]; say(a, pool[Math.floor(Math.random() * pool.length)]); }
-          else { a.spot = freeSpot(a); a.way = [...a.roam.back, town.spots[a.spot]]; a.roam.done = true; a.mode = 'walking'; a.wait = 8 + Math.random() * 10; }
+          else { toYard(a); a.roam.done = true; a.wait = 8 + Math.random() * 10; }
         } else if (a.wait <= 0) {
           a.wait = 7 + Math.random() * 10;
-          if (idle && Math.random() < 0.45 && wanderTo(a, hero)) { /* off they go */ }
-          else if (Math.random() < 0.5) { a.spot = freeSpot(a); a.way = [town.spots[a.spot]]; a.mode = 'walking'; }
-          else { const hero = state.heroes.find((h) => h.id === a.id), own = hero && VOICE_LINES[hero.voice] && VOICE_LINES[hero.voice].idle, pool = own && Math.random() < 0.6 ? own : TAVERN_TALK; say(a, pool[Math.floor(Math.random() * pool.length)]); }
+          const dice = Math.random();
+          if (idle && dice < 0.35 && wanderTo(a, hero)) { /* off they go */ }
+          else if (idle && dice < 0.6) { if (a.within) toYard(a); else goIn(a); }      // in by the fire for a while, or out for some air
+          else if (idle && dice < 0.75 && !a.within) toYard(a);
+          else { const own = hero && VOICE_LINES[hero.voice] && VOICE_LINES[hero.voice].idle, pool = own && Math.random() < 0.6 ? own : TAVERN_TALK; say(a, pool[Math.floor(Math.random() * pool.length)]); }
         }
       }
     }
-    // indoors you see whoever is at home, each at their usual place by the fire or a table
-    const home = a.mode === 'home' || (a.mode === 'walking' && !a.hidden), who = state.heroes.find((h) => h.id === a.id), n = Math.max(0, state.heroes.indexOf(who));
-    const d = who && who.doing && who.doing.until > Date.now() ? who.doing : null, at = d && ACTIVITIES[d.what] ? ACTIVITIES[d.what].at : null, out = at && at !== 'tavern' && town.places[at] ? at : null;
-    // off to a building for their time off, and back again after
-    if (out && a.post !== out && a.mode === 'home') { a.post = out; a.way = [town.places[out].slice()]; a.mode = 'walking'; }
-    else if (!out && a.post && a.mode === 'home') { a.post = null; a.spot = freeSpot(a); a.way = [town.spots[a.spot]]; a.mode = 'walking'; }
-    const abed = !!d && d.what === 'rest' && home, atBar = !!d && d.what === 'drink' && home, indoors = place === 'inside';
+    // what they are doing decides where they go: into the tavern, over to a building, or back again after
+    const who = state.heroes.find((h) => h.id === a.id), n = Math.max(0, state.heroes.indexOf(who)), d = doingNow(who), at = placeOf(d) || shoppingAt(who), out = at && at !== 'tavern' && town.places[at] ? at : null;
+    if (a.mode === 'home' || a.mode === 'walking') {
+      if (at === 'tavern') { if (!a.within && a.goal !== 'in') goIn(a); }
+      else if (out) { if (a.post !== out) { walk(a, [...wayBack(a), town.hub, town.places[out]]); a.roam = null; a.post = out; } }
+      else if (a.post) toYard(a);
+    }
+    const abed = !!d && d.what === 'rest' && a.within, atBar = !!d && d.what === 'drink' && a.within, indoors = place === 'inside';
     const [ix, iz] = abed ? inside.beds[n % inside.beds.length] : atBar ? inside.bar[n % inside.bar.length] : inside.spots[a.spot % inside.spots.length];
-    a.sx = indoors ? ix : a.x; a.sz = indoors ? iz : a.z; a.shown = indoors ? home && !a.post && !a.roam : !a.hidden && !abed && !atBar;       // someone in bed or at the bar is not out in the yard
-    if (indoors && home) s.play(abed ? 'hurt' : 'idle');
+    a.sx = indoors ? ix : a.x; a.sz = indoors ? iz : a.z; a.shown = indoors ? a.within : !a.hidden && !a.within;       // in the tavern or out of doors, never both
+    if (indoors && a.within) s.play(abed ? 'hurt' : 'idle');
     const lying = indoors && abed;                           // flat on the bed, head to the pillow
     if (lying) { s.group.rotation.set(-1.15, 0, 0, 'YXZ'); s.mesh.rotation.z = Math.PI / 2; } else { s.group.rotation.set(-0.3, YAW, 0, 'YXZ'); s.mesh.rotation.z = 0; }
     if (lying && Math.random() < dt * 2.2) sparks.burst(ix - 0.8, 1.0, iz, [0.5, 2.2, 1.2], { count: 1, speed: 0.25, up: 0.8, gravity: -0.4, life: 1.3, spread: 0.5 });      // mending
@@ -185,6 +246,18 @@ function placeCamera(t) {
   camera.lookAt(tx, 0.6, tz); camera.updateMatrixWorld();
 }
 const project = (x, y, z) => { v3.set(x, y, z).project(camera); return [(v3.x * 0.5 + 0.5) * window.innerWidth, (-v3.y * 0.5 + 0.5) * window.innerHeight]; };
+function actorUnder(cx, cy) {                              // the adventurer under the pointer, if there is one
+  let best = null, bd = Infinity;
+  for (const a of actors.values()) {
+    if (!a.shown) continue;
+    const foot = project(a.sx, 0, a.sz), head = project(a.sx, 1.9, a.sz), tall = Math.max(22, foot[1] - head[1]), d = Math.hypot((cx - foot[0]) / Math.max(12, tall * 0.42), (cy - (foot[1] + head[1]) / 2) / (tall * 0.62));
+    if (d < 1 && d < bd) { bd = d; best = a; }
+  }
+  return best;
+}
+let customer = null;                                        // who you last bought for
+const shopAt = (shop, heroId, from) => { const h = state.heroes.find((q) => q.id === (heroId || customer)) || state.heroes.find((q) => !q.runId) || state.heroes[0]; customer = h ? h.id : null; return { id: 'shop', name: SHOPS[shop].name, shop, heroId: customer, from: from || '', page: 0, at: town.sites[0].at }; };
+const person = (id) => ({ id: 'person', name: 'Adventurer', heroId: id, at: town.sites[0].at });
 function siteUnder(cx, cy) {
   let best = null, bd = Infinity;
   for (const s of sitesNow()) {
@@ -195,6 +268,19 @@ function siteUnder(cx, cy) {
   return best;
 }
 
+// What somebody is doing, in words, and the colour to say it in.
+function statusOf(h, s, now) {
+  const runRec = s.runs.find((r) => r.id === h.runId), d = doingNow(h, now), mateAt = runRec ? (runRec.party || []).indexOf(h.id) : -1, lead = mateAt >= 0 ? s.heroes.find((q) => q.id === runRec.heroId) : null;
+  const live = runRec && runRec.status ? (mateAt >= 0 ? (runRec.status.mates || [])[mateAt] : runRec.status) : null, mending = !runRec && !h.haul && (h.health ?? 1) < 0.995, a = actors.get(h.id);
+  let status = !a || a.within || a.goal === 'in' ? 'At the tavern' : a.post && SHOPS[a.post] ? `At the ${BUILDINGS[a.post].name.toLowerCase()}` : a.roam ? 'Out for a stroll' : 'In the yard', color = '#9fe8d8';
+  if (runRec) { const t = Math.max(0, (now - runRec.startedAt) / 1000); status = t > 0 ? `${lead ? `With ${lead.name}: ` : ''}${DUNGEONS[runRec.levelId].name}  ${runRec.status && runRec.status.floors > 1 ? `${runRec.status.floor}/${runRec.status.floors}  ` : ''}${clock(t)}` : 'Getting ready'; color = '#ffcb52'; if (live && live.out) { status = 'Out of it: waiting up top'; color = '#ff8a8a'; } }
+  else if (h.haul) { status = `${h.haul.gold ? `To the pot with ${h.haul.gold} ●` : 'Coming home empty-handed'}  ${clock(Math.max(0, h.haul.until - now) / 1000)}`; color = '#ffcb52'; }
+  else if (d) { status = `${d.why === 'patch' ? 'Being patched up' : d.why === 'mend' ? 'Recuperating' : (ACTIVITIES[d.what] || ACTIVITIES.rest).doing}  ${clock((d.until - now) / 1000)}`; color = '#c98bff'; }
+  else if (h.morale < MORALE.spent) { status = 'Worn out'; color = '#ff8a8a'; }
+  else if (mending) { status = 'Recuperating'; color = '#7dffb0'; }
+  if (!runRec && !h.haul && isDrunk(h, now)) status += `  drunk ${clock((h.drunkUntil - now) / 1000)}`;
+  return [status, color];
+}
 // ── lettering over the picture ──
 class TownHud extends Hud {
   tag(text, sx, sy, color = '#f4f0ff') { const w = textWidth(text); this.ctx.fillStyle = 'rgba(12,8,26,0.72)'; this.ctx.fillRect(sx - w / 2 - 4, sy - 3, w + 8, 13); drawText(this.ctx, text, Math.round(sx - w / 2), sy, color); }
@@ -206,9 +292,16 @@ class TownHud extends Hud {
     // name tags on places: the two that matter always, the rest when pointed at or chosen
     for (const site of sitesNow()) {
       if (!(site.id === 'tavern' || site.dungeon || site.id === 'board' || site.id === 'door' || site.id === 'pot' || (site.building && (s.built || {})[site.building]) || site === view.hover || site === view.chosen)) continue;
-      const [sx, sy] = at(site.at.x, site.at.y + (site.id === 'tavern' ? 4.2 : site.plot || place === 'inside' ? 1.4 : 2.2), site.at.z);
+      let [sx, sy] = at(site.at.x, site.at.y + (site.id === 'tavern' ? 4.2 : site.plot || place === 'inside' ? 1.4 : 2.2), site.at.z);
       const rated = site.dungeon && DUNGEONS[site.dungeon].power;
-      this.tag(rated ? `${site.name}  ${rated[0]}-${rated[1]}` : site.id === 'pot' ? `● ${view.pot}` : site.name, sx, sy, site === view.chosen ? '#fff2a8' : site === view.hover ? '#ffffff' : '#cfc8e8');
+      const fresh = s.newFaces && (site.id === 'tavern' || site.id === 'board');      // word has got round: there are new posters up
+      { const label = rated ? `${site.name}  ${rated[0]}-${rated[1]}` : site.name, half = textWidth(label) / 2 + 6; if (sy < 55 + s.heroes.length * 77 && sx - half < 190) sx = Math.round(190 + half); }      // never tucked under the list of adventurers
+      this.tag(rated ? `${site.name}  ${rated[0]}-${rated[1]}` : site.id === 'pot' ? `● ${view.pot}` : fresh ? `${site.name}: new faces!` : site.name, sx, sy, fresh ? (Math.floor(this.time * 2) % 2 ? '#fff2a8' : '#ffcb52') : site === view.chosen ? '#fff2a8' : site === view.hover ? '#ffffff' : '#cfc8e8');
+    }
+    // a name over whoever is pointed at or chosen
+    for (const a of actors.values()) {
+      const who = a.shown && (a === hoverWho || (view.chosen && view.chosen.id === 'person' && view.chosen.heroId === a.id)) && s.heroes.find((h) => h.id === a.id);
+      if (who) { const [nx, ny] = at(a.sx, 2.1, a.sz); if (!a.line) this.tag(who.name, nx, ny - 10, '#fff2a8'); }
     }
     // what people are saying
     for (const a of actors.values()) {
@@ -223,44 +316,46 @@ class TownHud extends Hud {
 
     // what you own
     drawText(c, `● ${view.pot}   ◆ ${s.gems}   ★ ${s.fame}`, 8, 8, '#ffcb52');
-    if (s.gold > view.pot) drawText(c, `+${s.gold - view.pot} on its way home`, 8 + textWidth(`● ${view.pot}   ◆ ${s.gems}   ★ ${s.fame}`) + 10, 8, '#b9a458');
+    const coming = s.heroes.reduce((n, h) => n + (h.haul ? h.haul.gold : 0), 0);
+    if (coming) drawText(c, `+${coming} on the trail home`, 8 + textWidth(`● ${view.pot}   ◆ ${s.gems}   ★ ${s.fame}`) + 10, 8, '#b9a458');
     const mats = Object.entries(s.materials).map(([k, v]) => `${v} ${k}`).join(', ');
     if (mats) drawText(c, mats, 8, 20, '#9fe8d8');
 
-    // who you have
+    // who you have: a card each. With four or five of them the level is tucked in beside the health so they all fit.
     let y = 38;
-    drawText(c, `Adventurers  ${s.heroes.length}/${s.hire.beds}`, 8, y, '#cfc8e8'); y += 13;
+    const tight = 51 + s.heroes.length * 77 > H, o = tight ? { hp: 11, mor: 22, st: 33, btn: 43, h: 57, step: 61 } : { hp: 22, mor: 33, st: 44, btn: 54, h: 72, step: 77 };
+    drawText(c, `Adventurers  ${s.heroes.length}/${s.hire.beds}`, 8, y, '#cfc8e8');
+    const scoreText = `Town score ${s.score || 1}`; drawText(c, scoreText, 186 - textWidth(scoreText), y, '#ffcb52'); y += 13;
     for (const h of s.heroes) {
-      const runRec = s.runs.find((r) => r.id === h.runId), d = h.doing && h.doing.until > now ? h.doing : null;
-      c.fillStyle = 'rgba(12,8,26,0.62)'; c.fillRect(6, y - 3, 180, 72);
+      const runRec = s.runs.find((r) => r.id === h.runId), d = h.doing && h.doing.until > now ? h.doing : null, mateAt = runRec ? (runRec.party || []).indexOf(h.id) : -1, lead = mateAt >= 0 ? s.heroes.find((q) => q.id === runRec.heroId) : null;
+      c.fillStyle = 'rgba(12,8,26,0.62)'; c.fillRect(6, y - 3, 180, o.h);
       drawText(c, h.name, 10, y, '#ffffff'); if (h.last || h === s.heroes[0]) drawText(c, h.voice, 10 + textWidth(h.name) + 7, y, '#8f88aa');      // you learn what kind of talker they are by hearing them
       const pw = `Power ${powerOf(h)}`; drawText(c, pw, 182 - textWidth(pw), y, '#ffb86a');
-      this.levelGauge(10, y + 11, { level: h.level, xp: h.xp, xpFrom: xpFrom(h.level), xpNext: xpFrom(h.level + 1) }, 0);
+      if (!tight) this.levelGauge(10, y + 11, { level: h.level, xp: h.xp, xpFrom: xpFrom(h.level), xpNext: xpFrom(h.level + 1) }, 0);
       // health: as it is down in the dungeon, or as it mends at home
-      const full = runRec && runRec.status ? runRec.status.hpMax : heroStats(h.level, h.traits, h.kit, moodOf(h)).hpMax, hp = runRec && runRec.status ? Math.max(0, runRec.status.hp) : Math.round(full * (h.health ?? 1)), mending = !runRec && (h.health ?? 1) < 0.995;
-      drawText(c, '♥', 10, y + 22, '#ff5a6e'); c.fillStyle = 'rgba(8,4,16,0.85)'; c.fillRect(20, y + 21, 52, 9); c.fillStyle = '#4a2130'; c.fillRect(21, y + 22, 50, 7);
-      c.fillStyle = hp / full < 0.35 ? '#ff8a3a' : '#ff5a6e'; c.fillRect(21, y + 22, Math.round(50 * hp / full), 7); c.fillStyle = 'rgba(255,255,255,0.25)'; c.fillRect(21, y + 22, Math.round(50 * hp / full), 2);
-      drawText(c, `${hp}/${full}`, 76, y + 22, '#ff9aa8'); if (mending && Math.floor(this.time * 2) % 2) drawText(c, '+', 78 + textWidth(`${hp}/${full}`), y + 22, '#7dffb0');
-      this.moraleBar(10, y + 33, h);
-      let status = 'At the tavern', color = '#9fe8d8';
-      if (runRec) { const t = Math.max(0, (now - runRec.startedAt) / 1000); status = t > 0 ? `${DUNGEONS[runRec.levelId].name}  ${runRec.status && runRec.status.floors > 1 ? `${runRec.status.floor}/${runRec.status.floors}  ` : ''}${clock(t)}` : 'Getting ready'; color = '#ffcb52'; }
-      else if (d) { status = `${d.why === 'patch' ? 'Being patched up' : d.why === 'mend' ? 'Recuperating' : (ACTIVITIES[d.what] || ACTIVITIES.rest).doing}  ${clock((d.until - now) / 1000)}`; color = '#c98bff'; }
-      else if (h.morale < MORALE.spent) { status = 'Worn out'; color = '#ff8a8a'; }
-      else if (mending) { status = 'Recuperating'; color = '#7dffb0'; }
-      if (!runRec && isDrunk(h, now)) status += `  drunk ${clock((h.drunkUntil - now) / 1000)}`;
-      drawText(c, status, 10, y + 44, color);
+      const live = runRec && runRec.status ? (mateAt >= 0 ? (runRec.status.mates || [])[mateAt] : runRec.status) : null;
+      const full = live ? live.hpMax : heroStats(h.level, h.traits, kitOf(h), moodOf(h)).hpMax, hp = live ? Math.max(0, live.hp) : Math.round(full * (h.health ?? 1)), mending = !runRec && !h.haul && (h.health ?? 1) < 0.995;
+      drawText(c, '♥', 10, y + o.hp, '#ff5a6e'); c.fillStyle = 'rgba(8,4,16,0.85)'; c.fillRect(20, y + o.hp - 1, 52, 9); c.fillStyle = '#4a2130'; c.fillRect(21, y + o.hp, 50, 7);
+      c.fillStyle = hp / full < 0.35 ? '#ff8a3a' : '#ff5a6e'; c.fillRect(21, y + o.hp, Math.round(50 * hp / full), 7); c.fillStyle = 'rgba(255,255,255,0.25)'; c.fillRect(21, y + o.hp, Math.round(50 * hp / full), 2);
+      drawText(c, `${hp}/${full}`, 76, y + o.hp, '#ff9aa8'); if (mending && Math.floor(this.time * 2) % 2) drawText(c, '+', 78 + textWidth(`${hp}/${full}`), y + o.hp, '#7dffb0');
+      if (tight) { const lv = `Lv ${h.level}`; drawText(c, lv, 182 - textWidth(lv), y + o.hp, '#92e56c'); }
+      this.moraleBar(10, y + o.mor, h);
+      const [status, color] = statusOf(h, s, now);
+      drawText(c, status, 10, y + o.st, color);
       let bx = 10;
-      if (runRec) bx += this.button(`watch:${runRec.id}`, 'Watch', bx, y + 54) + 3;
-      else if (free(h, now)) bx += this.button(`pick:${h.id}`, 'Send', bx, y + 54) + 3;
-      bx += this.button(`sheet:${h.id}`, 'Kit', bx, y + 54) + 3;
-      if (s.clears[1]) this.button(`repeat:${h.id}`, h.repeat ? 'Repeat on' : 'Repeat off', bx, y + 54, h.repeat ? { fill: 'rgba(40,90,60,0.9)', edge: '#7fd857', color: '#eaffdc' } : undefined);
-      y += 77;
+      if (runRec) bx += this.button(`watch:${runRec.id}`, 'Watch', bx, y + o.btn) + 3;
+      else if (free(h, now)) bx += this.button(`pick:${h.id}`, 'Send', bx, y + o.btn) + 3;
+      bx += this.button(`sheet:${h.id}`, 'Kit', bx, y + o.btn) + 3;
+      if (s.clears[1]) this.button(`repeat:${h.id}`, h.repeat ? 'Repeat on' : 'Repeat off', bx, y + o.btn, h.repeat ? { fill: 'rgba(40,90,60,0.9)', edge: '#7fd857', color: '#eaffdc' } : undefined);
+      y += o.step;
     }
 
     // the card for whatever is chosen
     if (view.chosen && view.chosen.id === 'board') this.posters(s, W, H);
     else if (view.chosen && view.chosen.id === 'sheet') this.sheet(view.chosen, s, now, W, H);
+    else if (view.chosen && view.chosen.id === 'shop') this.shop(view.chosen, s, now, W, H);
     else if (view.chosen && view.chosen.id === 'where') this.chooser(view.chosen, s, now, W, H);
+    else if (view.chosen && view.chosen.id === 'person') this.person(view.chosen, s, now, W, H);
     else if (view.chosen) this.card(view.chosen, s, now, W, H, view);
     // news from while the game was closed
     if (s.away.length) {
@@ -287,7 +382,7 @@ class TownHud extends Hud {
       c.fillStyle = '#5a4c86'; c.fillRect(bx0 - 1, my - 1, bw + 2, 62); c.fillStyle = 'rgba(14,9,28,0.92)'; c.fillRect(bx0, my, bw, 60);
       if (rec && hero) {
         const L = DUNGEONS[rec.levelId], t = Math.max(0, (now - rec.startedAt) / 1000), hp = st ? Math.max(0, st.hp) : 0, full = st ? st.hpMax : 1, prog = st ? Math.min(1, st.progress || 0) : 0, tw = bw - 30;
-        drawText(c, hero.name, bx0 + 5, my + 4, '#ffffff'); drawText(c, L.name, bx0 + bw - 5 - textWidth(L.name), my + 4, '#9fe8d8');
+        const who = hero.name + ((rec.mates || []).length ? ` +${rec.mates.length}` : ''); drawText(c, who, bx0 + 5, my + 4, '#ffffff'); drawText(c, L.name, bx0 + bw - 5 - textWidth(L.name), my + 4, '#9fe8d8');
         drawText(c, '♥', bx0 + 5, my + 15, '#ff5a6e'); c.fillStyle = '#4a2130'; c.fillRect(bx0 + 15, my + 15, 44, 7); c.fillStyle = hp / full < 0.35 ? '#ff8a3a' : '#ff5a6e'; c.fillRect(bx0 + 15, my + 15, Math.round(44 * hp / full), 7);
         drawText(c, `${hp}/${full}`, bx0 + 63, my + 15, '#ff9aa8'); const when = (st && st.floors > 1 ? `${st.floor}/${st.floors}  ` : '') + clock(t); drawText(c, when, bx0 + bw - 5 - textWidth(when), my + 15, '#ffcb52');
         // the way through, with their face on it and the treasure at the end
@@ -296,8 +391,10 @@ class TownHud extends Hud {
         const face = portraits[hero.look]; c.imageSmoothingEnabled = false; if (face && face.complete) c.drawImage(face, 8, 2, 12, 11, tx + Math.round(tw * prog) - 6, ty - 9, 12, 11);
       } else drawText(c, hero && hero.last ? `${hero.name} is home: ${hero.last.kind === 'won' ? 'grade ' + hero.last.letter : hero.last.kind === 'failed' ? 'limped back' : 'called back'}` : 'Home again', bx0 + 5, my + 6, '#cfc8e8');
       let mx = bx0 + 5;
-      if (rec) { mx += this.button(`mini:open:${id}`, 'Open', mx, my + 44) + 3; mx += this.button(`mini:side:${id}`, 'Side', mx, my + 44) + 3; }
+      if (rec || frames.has(id)) mx += this.button(`mini:open:${id}`, rec ? 'Open' : 'Report card', mx, my + 44) + 3;
+      if (rec) mx += this.button(`mini:side:${id}`, 'Side', mx, my + 44) + 3;
       this.button(`mini:shut:${id}`, 'x', bx0 + bw - 5 - textWidth('x') - 8, my + 44);
+      this.buttons.push({ id: rec || frames.has(id) ? `mini:open:${id}` : 'nothing', x: bx0, y: my, w: bw, h: 60 });      // a click anywhere on it opens it
       my += 66;
     }
     const mw = this.button('mute', view.muted ? '♪ off' : '♪ on', W - 6 - textWidth(view.muted ? '♪ off' : '♪ on') - 8, 5);
@@ -320,20 +417,27 @@ class TownHud extends Hud {
   chooser(site, s, now, W, H) {
     const c = this.ctx, hero = s.heroes.find((h) => h.id === site.heroId), list = Object.values(DUNGEONS);       // anyone may be sent anywhere; the ratings say how wise it is
     if (!hero) return;
-    const w = Math.min(310, W - 12), h = 43 + list.length * 24, x = Math.round((W - w) / 2), y = Math.max(4, H - h - 10), mine = powerOf(hero);
+    const others = s.heroes.filter((q) => q.id !== hero.id && free(q, now)), going = (site.with || []).filter((id) => others.some((q) => q.id === id)), crew = [hero, ...going.map((id) => s.heroes.find((q) => q.id === id))];
+    const row = others.length ? 15 : 0, w = Math.min(310, W - 12), h = 43 + row + list.length * 24, x = Math.round((W - w) / 2), y = Math.max(4, H - h - 10);
+    const mine = crew.length > 1 ? partyPower(crew.map((q) => ({ ...q, mood: moodOf(q) }))) : powerOf(hero), dark = { fill: '#3d2c22', edge: '#8a744e', color: '#f6f0df' };
     this.panel(x, y, w, h);
-    drawText(c, `Where should ${hero.name} go?`, x + 10, y + 8, '#3d2c22', 1, false);
-    const own = `${hero.name}'s power: ${mine}`; drawText(c, own, x + w - 10 - textWidth(own), y + 8, '#b8322a', 1, false);
-    const hurt = (hero.health ?? 1) < 0.995 ? `At ${Math.round(hero.health * 100)}% health, and would set out like that.` + ((hero.health ?? 1) < 0.5 ? ' Food, a draught or rest first?' : '') : isDrunk(hero, now) ? 'Still drunk: swings will go wide.' : '';
+    drawText(c, crew.length > 1 ? `Where should ${hero.name} lead them?` : `Where should ${hero.name} go?`, x + 10, y + 8, '#3d2c22', 1, false);
+    const own = crew.length > 1 ? `Party power: ${mine}` : `${hero.name}'s power: ${mine}`; drawText(c, own, x + w - 10 - textWidth(own), y + 8, '#b8322a', 1, false);
+    if (others.length) {                               // anyone else at a loose end can go along
+      drawText(c, 'Send with them:', x + 10, y + 22, '#8a744e', 1, false);
+      let bx = x + 10 + textWidth('Send with them:') + 5;
+      for (const q of others) bx += this.button(`with:${q.id}`, q.name, bx, y + 19, going.includes(q.id) ? { fill: '#3d7a3a', edge: '#b6f08a', color: '#f6fff0' } : { fill: '#cbbd98', edge: '#8a744e', color: '#3d2c22', flat: true }) + 3;
+    }
+    const hurtOne = crew.find((q) => (q.health ?? 1) < 0.995), hurt = hurtOne ? `${hurtOne.name} is at ${Math.round(hurtOne.health * 100)}% health, and would set out like that.` + ((hurtOne.health ?? 1) < 0.5 ? ' Food or rest first?' : '') : isDrunk(hero, now) ? 'Still drunk: swings will go wide.' : '';
     if (hurt) { c.fillStyle = '#eadfc4'; c.fillRect(x, y - 15, w, 13); c.fillStyle = '#3d2c22'; c.fillRect(x - 2, y - 17, w + 4, 2); c.fillRect(x - 2, y - 17, 2, 15); c.fillRect(x + w, y - 17, 2, 15); drawText(c, hurt, x + 10, y - 11, '#a8322a', 1, false); }
     list.forEach((d, i) => {
-      const yy = y + 24 + i * 24, cl = s.clears[d.id], p = d.power, tag = `Power ${p[0]}-${p[1]}`;
+      const yy = y + 24 + row + i * 24, cl = s.clears[d.id], p = d.power, tag = `Power ${p[0]}-${p[1]}`;
       drawText(c, d.name, x + 10, yy, '#3d2c22', 1, false);
       drawText(c, tag, x + w - 48 - textWidth(tag), yy, mine < p[0] ? '#a8322a' : mine < p[1] ? '#b8741a' : '#3d7a3a', 1, false);
       drawText(c, cl ? `took ${clock(cl.lastTime)}, best grade ${cl.best ? cl.best.letter : '-'}` : sizeFeel(d.par), x + 10, yy + 10, '#8a744e', 1, false);
-      this.button(`send:${hero.id}:${d.id}`, 'Send', x + w - 40, yy + 2, { fill: '#3d2c22', edge: '#8a744e', color: '#f6f0df' });
+      this.button(`send:${hero.id}:${d.id}`, 'Send', x + w - 40, yy + 2, dark);
     });
-    drawText(c, w > 290 ? 'Red: too much for them. Amber: a gamble. Green: fine.' : 'Red: too much. Amber: a gamble.', x + 10, y + h - 17, '#8a744e', 1, false);
+    drawText(c, crew.length > 1 ? (w > 290 ? `${hero.name} leads. If the leader falls, all come home.` : 'If the leader falls, all come home.') : w > 290 ? 'Red: too much for them. Amber: a gamble. Green: fine.' : 'Red: too much. Amber: a gamble.', x + 10, y + h - 17, '#8a744e', 1, false);
     this.buttons.push({ id: 'nothing', x, y, w, h });
   }
   // Everything about one adventurer: how they are, what they carry, what can be bought for them,
@@ -342,19 +446,20 @@ class TownHud extends Hud {
   sheet(site, s, now, W, H) {
     const c = this.ctx, hero = s.heroes.find((h) => h.id === site.heroId); if (!hero) return;
     const ink = '#3d2c22', faint = '#8a744e', good = '#3d7a3a', bad = '#a8322a', dark = { fill: '#3d2c22', edge: '#8a744e', color: '#f6f0df' };
-    const mood = moodOf(hero), st = heroStats(hero.level, hero.traits, hero.kit, mood), pack = PACKS[hero.pack], away = !!hero.runId, style = STYLES[hero.style] || STYLES.steady;
+    const mood = moodOf(hero), st = heroStats(hero.level, hero.traits, kitOf(hero), mood), pack = { ...PACKS[hero.pack], slots: slotsOf(hero) }, away = !!hero.runId || !!hero.haul, style = STYLES[hero.style] || STYLES.steady;
     const built = s.built || { tavern: true }, plans = plansFor(built), plan = plans[planIndex(hero, built)];
-    const items = shopList(hero, this.pot, built), w = Math.min(344, W - 8), two = w >= 330, colW = two ? 164 : w - 20;
+    const edge = WEAPONS[hero.weapons[0]].atk || 0, arms = [...hero.weapons, ...hero.owned.filter((id) => !hero.weapons.includes(id))], armsShown = arms.slice(0, 5), open = shopsOpen(built);
+    const w = Math.min(344, W - 8), two = w >= 330, colW = two ? 164 : w - 20;
     const need = (k) => KNOW_AT[MOBS[k].rank === 'boss' ? 'boss' : 'normal'], kinds = Object.keys(hero.knows).filter((k) => MOBS[k] && CREATURE[k]);
     const known = kinds.filter((k) => hero.knows[k] >= need(k)).map((k) => CREATURE[k]), learning = kinds.filter((k) => hero.knows[k] < need(k)).map((k) => `${CREATURE[k]} ${hero.knows[k]}/${need(k)}`);
     const lore = [...wrapText('Knows what hurts: ' + (known.join(', ') || 'nothing yet'), colW - 4).map((t) => [t, ink]), ...(learning.length ? wrapText('Learning: ' + learning.join(', '), colW - 4).map((t) => [t, faint]) : [])].slice(0, two ? 4 : 3);
-    const styleLines = wrapText(`${style.label}. ${style.hint}`, colW - 4);
-    const leftH = 12 + 10 + (mood ? 10 : 0) + 3 + styleLines.length * 10 + 4 + 11 + 16 + 13 + hero.owned.length * 14 + (hero.potions ? 13 : 0) + lore.length * 10, shopH = 13 + items.length * 19 + 11, ordersH = 54;
+    const styleLines = [...hero.traits.filter((t) => SKILLS[t]).flatMap((t) => wrapText(`${SKILLS[t].label}: ${SKILLS[t].does}.`, colW - 4)), ...wrapText(`${style.label}. ${style.hint}`, colW - 4)];      // what they are good at, and how they go about things
+    const leftH = 12 + 10 + (mood ? 10 : 0) + 3 + styleLines.length * 10 + 4 + 11 + 16 + 13 + armsShown.length * 14 + (arms.length > 5 ? 10 : 0) + (hero.potions ? 13 : 0) + lore.length * 10, shopH = 13 + 8 * 20 + 14 + (open.length > 3 ? 2 : 1) * 16, ordersH = 54;
     const h = Math.min(H - 6, 44 + (two ? Math.max(leftH, shopH) : leftH + 8 + shopH) + ordersH), x = Math.round((W - w) / 2), y = Math.max(3, Math.round((H - h) / 2)), by = y + h - 47;
     c.fillStyle = 'rgba(8,4,16,0.5)'; c.fillRect(0, 0, W, H);
     this.panel(x, y, w, h);
     drawText(c, hero.name, x + 10, y + 9, ink, 2, false);
-    drawText(c, `Level ${hero.level}` + (KIN[hero.kin] ? ` ${KIN[hero.kin].label}` : '') + (hero.last || hero === s.heroes[0] ? `  ${hero.voice}` : '') + (away ? '  (out on a run)' : ''), x + 10, y + 27, faint, 1, false);
+    drawText(c, `Level ${hero.level}` + (KIN[hero.kin] ? ` ${KIN[hero.kin].label}` : '') + (hero.last || hero === s.heroes[0] ? `  ${hero.voice}` : '') + (hero.runId ? '  (out on a run)' : hero.haul ? '  (on the way home)' : ''), x + 10, y + 27, faint, 1, false);
     // their power, stamped in the corner, and their face beside it
     const pt = String(powerOf(hero)), px = x + w - 62, face = portraits[hero.look];
     c.fillStyle = '#b8322a'; c.fillRect(px, y + 7, 52, 31); c.fillStyle = '#eadfc4'; c.fillRect(px + 2, y + 9, 48, 27);
@@ -366,7 +471,7 @@ class TownHud extends Hud {
     // how they are, and what they carry
     let ly = y + 44;
     const hpNow = Math.round(st.hpMax * (hero.health ?? 1)), drunk = isDrunk(hero, now);
-    drawText(c, `♥ ${hpNow < st.hpMax ? hpNow + '/' : ''}${st.hpMax}   † ${st.atk}   ◊ ${st.def}` + (drunk ? `   drunk ${clock((hero.drunkUntil - now) / 1000)}` : ''), x + 10, ly, drunk || hpNow < st.hpMax ? bad : ink, 1, false); ly += 12;
+    drawText(c, `♥ ${hpNow < st.hpMax ? hpNow + '/' : ''}${st.hpMax}   † ${Math.round((st.atk + edge) * 10) / 10}   ◊ ${st.def}` + (drunk ? `   drunk ${clock((hero.drunkUntil - now) / 1000)}` : ''), x + 10, ly, drunk || hpNow < st.hpMax ? bad : ink, 1, false); ly += 12;
     drawText(c, 'Morale', x + 10, ly, ink, 1, false); this.moraleBar(x + 46, ly, hero, true); ly += 10;
     if (mood) { drawText(c, mood < 0 ? `${Math.round(-mood * 100)}% weaker until steady again` : 'Hitting a little harder for it', x + 10, ly, mood < 0 ? bad : good, 1, false); ly += 10; }
     ly += 3;
@@ -377,9 +482,9 @@ class TownHud extends Hud {
     for (let i = 0; i < pack.slots; i++) drawSlot(c, x + 10 + i * 13, ly, i < hero.weapons.length ? hero.weapons[i] : i < used ? 'potion' : null, { dark: false, lit: i === 0 });
     ly += 16;
     drawText(c, `${pack.slots - used} left for what they find`, x + 10, ly, pack.slots - used < 2 ? bad : faint, 1, false); ly += 13;
-    for (const id of hero.owned) {
+    for (const id of armsShown) {
       const wp = WEAPONS[id], carried = hero.weapons.includes(id), inHand = hero.weapons[0] === id;
-      drawIcon(c, id, x + 10, ly - 1, carried ? ink : '#b9a67e'); drawText(c, `${wp.short}, ${wp.blow}`, x + 23, ly, carried ? ink : faint, 1, false);
+      drawIcon(c, id, x + 10, ly - 1, carried ? ink : '#b9a67e'); drawText(c, wp.short.length > 6 ? wp.short : `${wp.short}, ${wp.blow}`, x + 23, ly, carried ? ink : faint, 1, false);
       let bx = x + 10 + colW;
       const put = (bid, label) => { bx -= textWidth(label) + 8; this.button(bid, label, bx, ly - 3, dark); bx -= 2; };
       if (!carried) put(`carry:${hero.id}:${id}`, 'Take');
@@ -387,6 +492,7 @@ class TownHud extends Hud {
       if (built.smith && hero.owned.length > 1 && !inHand) put(`sell:${hero.id}:${id}`, 'Sell');
       ly += 14;
     }
+    if (arms.length > 5) { drawText(c, `and ${arms.length - 5} more at home`, x + 23, ly, faint, 1, false); ly += 10; }
     if (hero.potions) {
       drawIcon(c, 'potion', x + 10, ly - 1); drawText(c, `${hero.potions} healing draught${hero.potions > 1 ? 's' : ''}`, x + 23, ly, ink, 1, false);
       if (!away && hpNow < st.hpMax) this.button(`quaff:${hero.id}`, 'Drink one', x + 10 + colW - textWidth('Drink one') - 8, ly - 3, dark);       // patch them up here, from their own pack
@@ -394,24 +500,16 @@ class TownHud extends Hud {
     }
     for (const [l, col] of lore) { drawText(c, l, x + 10, ly, col, 1, false); ly += 10; }       // what they have learned about the creatures
 
-    // the shop
+    // what has been bought for them: work on their gear, what they wear, and the way to the shops
     let ry = two ? y + 44 : ly + 8; const rx = two ? x + 180 : x + 10, right = x + w - 10;
     if (!two) { c.fillStyle = '#b9a67e'; c.fillRect(x + 8, ry - 5, w - 16, 1); }
-    drawText(c, Object.keys(built).length > 1 ? 'To buy' : "The innkeeper's shelf", rx, ry, ink, 1, false);
-    const purse = `in the pot ● ${this.pot}`; drawText(c, purse, two ? rx : right - textWidth(purse), two ? ry + items.length * 19 + 14 : ry, faint, 1, false);
-    ry += 13;
-    for (const item of items) {
-      drawText(c, item.name, rx, ry, ink, 1, false); drawText(c, item.gives, rx, ry + 9, faint, 1, false);
-      const price = `${item.cost} ●`, blocked = item.why && !item.why.startsWith('Needs ' + item.cost);
-      if (item.ok) this.button(`buy:${hero.id}:${item.id}`, price, right - textWidth(price) - 8, ry + 2, dark);
-      else { const text = blocked ? item.why : price; drawText(c, text, right - textWidth(text), ry + 4, blocked ? bad : faint, 1, false); }
-      ry += 19;
-    }
-    if (built.herbs) {                              // a draught brewed from what they gathered
-      const have = s.materials[BREW.item] || 0, can = have >= BREW.amount && hero.weapons.length + hero.potions < pack.slots;
-      drawText(c, 'Brew a draught', rx, ry, ink, 1, false); drawText(c, `${BREW.amount} ${BREW.item} (you have ${have})`, rx, ry + 9, faint, 1, false);
-      if (can) this.button(`brew:${hero.id}`, 'Brew', right - textWidth('Brew') - 8, ry + 2, dark);
-    }
+    drawText(c, 'Gear', rx, ry, ink, 1, false); ry += 12;
+    const line = (icon, name, does, have) => { if (icon) drawGoods(c, icon, rx - 1, ry - 1, !have); drawText(c, name, rx + 21, ry, have ? ink : '#b9a67e', 1, false); if (does) drawText(c, does, rx + 21, ry + 9, faint, 1, false); ry += 20; };
+    for (const k of ['atk', 'hp', 'def']) { const n = (hero.kit || {})[k] || 0; line(k, n ? `${KIT[k].name} ${'I'.repeat(n)}` : KIT[k].name, n ? `${KIT[k].gives.replace(/\d+/, (v) => v * n)}` : 'none yet', n > 0); }
+    for (const [at, label] of Object.entries(PLACES)) { const it = WORN[(hero.worn || {})[at]]; line(it ? hero.worn[at] : null, it ? it.name : label, it ? it.does : 'nothing', !!it); }
+    const tonic = TONICS[hero.tonic]; line(tonic ? hero.tonic : null, tonic ? tonic.name : 'Tonic', tonic ? tonic.does : 'none', !!tonic);
+    drawText(c, 'Buy for them at:', rx, ry + 2, ink, 1, false); ry += 13;
+    let sx = rx; for (const id of open) { const lw = textWidth(SHOPS[id].tab) + 8; if (sx + lw > right) { sx = rx; ry += 15; } sx += this.button(`shop:${id}:${hero.id}:sheet`, SHOPS[id].tab, sx, ry, dark) + 3; }
     c.restore();
 
     // below: the standing instructions
@@ -424,10 +522,10 @@ class TownHud extends Hud {
     this.button(`auto:${hero.id}`, auto, two ? right - textWidth(auto) - 8 : x + 10, two ? by : by + 15, dark);
     if (two) drawText(c, plan.hint, x + 10, by + 17, faint, 1, false);
     let tx = two ? x + 10 : x + 10 + textWidth(auto) + 12;
-    if (!away) this.button(`ask:${hero.id}:list`, 'Time off...', x + 10, y + h - 18, dark);
+    if (!away) { const tw = this.button(`ask:${hero.id}:list`, 'Time off...', x + 10, y + h - 18, dark); if (s.heroes.length > 1) this.button(`ask:${hero.id}:letgo`, 'Let go...', x + 14 + tw, y + h - 18, dark); }
     this.button('closecard', 'Done', x + w - 10 - textWidth('Done') - 8, y + h - 18, dark);
     // time off: first the list of what the town offers, then what the chosen thing does
-    const todo = Object.entries(ACTIVITIES).filter(([, A]) => built[A.at]), about = site.ask && site.ask !== 'list' ? describe(site.ask, hero) : null;
+    const todo = Object.entries(ACTIVITIES).filter(([, A]) => built[A.at]), about = site.ask === 'letgo' ? { title: `Let ${hero.name} go?`, lines: [`${hero.name} leaves town for good, kit and all.`, 'Their bed is free for someone new from the notice board.', 'Nothing is paid back.'], yes: 'Let them go' } : site.ask && site.ask !== 'list' ? describe(site.ask, hero) : null;
     if (site.ask && !away) {
       this.buttons = this.buttons.filter((b) => b.id === 'mute' || b.id === 'menu');
       c.fillStyle = 'rgba(8,4,16,0.45)'; c.fillRect(x, y, w, h);
@@ -448,9 +546,97 @@ class TownHud extends Hud {
         drawText(c, about.title, px2 + Math.round((pw - textWidth(about.title)) / 2), py + 10, ink, 1, false);
         lines.forEach(([t, first], i) => { if (first) { c.fillStyle = faint; c.fillRect(px2 + 12, py + 31 + i * 10, 3, 3); } drawText(c, t, px2 + 20, py + 28 + i * 10, ink, 1, false); });
         const total = textWidth(about.yes) + textWidth('Not now') + 16 + 8; let bx2 = px2 + Math.round((pw - total) / 2);
-        bx2 += this.button(`treat:${hero.id}:${site.ask}`, about.yes, bx2, py + ph - 19, dark) + 8; this.button(`ask:${hero.id}:list`, 'Not now', bx2, py + ph - 19, dark);
+        bx2 += this.button(site.ask === 'letgo' ? `dismiss:${hero.id}` : `treat:${hero.id}:${site.ask}`, about.yes, bx2, py + ph - 19, dark) + 8; this.button(`ask:${hero.id}:list`, 'Not now', bx2, py + ph - 19, dark);
       }
     }
+    this.buttons.push({ id: 'nothing', x, y, w, h });
+  }
+  // A shop: who is behind the counter, who you are buying for, and what is on the shelves. A shop
+  // that has not been built can be looked at, but nothing can be bought there.
+  shop(site, s, now, W, H) {
+    const c = this.ctx, built = s.built || { tavern: true }, S = SHOPS[site.shop], open = !!built[site.shop], hero = s.heroes.find((h) => h.id === site.heroId) || s.heroes[0]; if (!hero) return;
+    const ink = '#3d2c22', faint = '#8a744e', good = '#3d7a3a', bad = '#a8322a', dark = { fill: '#3d2c22', edge: '#8a744e', color: '#f6f0df' }, pale = { fill: '#cbbd98', edge: '#8a744e', color: '#3d2c22', flat: true }, lit = { fill: '#3d7a3a', edge: '#b6f08a', color: '#f6fff0' };
+    const w = Math.min(420, W - 8), two = w >= 330, cols = two ? 2 : 1, colW = Math.floor((w - 16) / cols), cellH = 24;
+    // what you can bring to the counter: old weapons, finds, glowcaps to brew from
+    const bring = [];
+    if (open && site.shop === 'smith') for (const id of hero.owned) if (hero.owned.length > 1 && hero.weapons[0] !== id) bring.push({ icon: id, name: WEAPONS[id].name, gives: hero.weapons.includes(id) ? 'in the pack' : 'left at home', act: `sell:${hero.id}:${id}`, label: `Sell ${Math.max(5, Math.floor(WEAPONS[id].cost / 2))} ●`, ok: true });
+    if (open && site.shop === 'trader') for (const [k, v] of Object.entries(s.materials)) if (v) bring.push({ dot: true, name: `${v} ${k}`, gives: `${MATERIAL_PRICE[k] || 3} ● each`, act: `sellfinds:${k}`, label: `Sell ${v * (MATERIAL_PRICE[k] || 3)} ●`, ok: true });
+    if (open && site.shop === 'herbs') { const have = s.materials[BREW.item] || 0, room = hero.weapons.length + hero.potions < slotsOf(hero); bring.push({ icon: 'potion', name: 'Brew a draught', gives: `${BREW.amount} ${BREW.item}s, you have ${have}`, act: `brew:${hero.id}`, label: 'Brew', ok: have >= BREW.amount && room, why: have >= BREW.amount ? 'Pack is full' : '' }); }
+    const before = powerOf(hero), wares = shelfOf(site.shop, hero, this.pot, built).map((i) => {
+      let gain = 0; if (!i.have) { const copy = JSON.parse(JSON.stringify(hero)); giveTo(copy, i.id); gain = powerOf(copy) - before; }      // what it would do for their power
+      return { ...i, gain, act: `buy:${hero.id}:${i.id}`, label: `${i.cost} ●` };
+    });
+    const all = [...wares, ...bring], top = 62, foot = 25, rowsMax = Math.max(1, Math.floor((H - 8 - top - foot) / cellH)), per = rowsMax * cols, pages = Math.ceil(all.length / per), page = Math.min(site.page || 0, pages - 1), shown = all.slice(page * per, page * per + per);
+    const rows = Math.ceil((pages > 1 ? per : all.length) / cols), h = top + rows * cellH + foot, x = Math.round((W - w) / 2), y = Math.max(4, Math.round((H - h) / 2));
+    this.buttons = [];                                  // the list of adventurers behind the counter is out of reach
+    c.fillStyle = 'rgba(8,4,16,0.5)'; c.fillRect(0, 0, W, H);
+    this.panel(x, y, w, h);
+    // the shopkeeper, and what they have to say
+    const face = keepers[site.shop]; c.fillStyle = '#4a3550'; c.fillRect(x + 8, y + 8, 32, 33); c.fillStyle = '#6a4a5a'; c.fillRect(x + 8, y + 8, 32, 14);
+    if (face && face.complete) { c.save(); c.beginPath(); c.rect(x + 8, y + 8, 32, 33); c.clip(); c.imageSmoothingEnabled = false; c.drawImage(face, (Math.floor(this.time * 1.5) % 2) * 32, 0, 32, 32, x + 2, y + 5, 48, 48); c.restore(); }
+    c.fillStyle = '#8a5c38'; c.fillRect(x + 6, y + 38, 36, 5); c.fillStyle = '#b98652'; c.fillRect(x + 6, y + 38, 36, 1);
+    drawText(c, S.name, x + 48, y + 9, ink, 2, false);
+    const purse = `● ${this.pot}`; drawText(c, purse, x + w - 10 - textWidth(purse), y + 10, '#a8741a', 1, false);
+    const talk = !open ? `Not built yet. Costs ${BUILDINGS[site.shop].cost} gold. This is what it would sell.` : site.sold && this.time - site.sold < 4 ? S.sold : S.hello;
+    wrapText(open ? `"${talk}"` : talk, w - 60).slice(0, 2).forEach((l, i) => drawText(c, l, x + 48, y + 26 + i * 9, open ? faint : bad, 1, false));
+    // who it is for
+    let bx = x + 10; drawText(c, 'For:', bx, y + 49, ink, 1, false); bx += textWidth('For:') + 5;
+    for (const q of s.heroes) { if (bx + textWidth(q.name) + 8 > x + w - 8) break; bx += this.button(`shopfor:${q.id}`, q.name, bx, y + 46, q === hero ? lit : pale) + 3; }
+    const pw = `Level ${hero.level}, power ${before}`; if (bx + textWidth(pw) + 8 < x + w - 10) drawText(c, pw, x + w - 10 - textWidth(pw), y + 49, faint, 1, false);
+    // the shelves
+    shown.forEach((it, i) => {
+      const cx = x + 8 + (i % cols) * colW, cy = y + top + Math.floor(i / cols) * cellH, r = cx + colW - 4, hot = this.mouse.x >= cx && this.mouse.x < cx + colW - 2 && this.mouse.y >= cy && this.mouse.y < cy + cellH - 2;
+      c.fillStyle = bring.includes(it) ? '#d9cfae' : '#dccfac'; c.fillRect(cx, cy, colW - 2, cellH - 2); if (hot) { c.fillStyle = '#f2e9cf'; c.fillRect(cx, cy, colW - 2, cellH - 2); }
+      c.fillStyle = '#b9a67e'; c.fillRect(cx, cy + cellH - 3, colW - 2, 1);
+      if (it.dot) drawIcon(c, 'sack', cx + 6, cy + 6, '#5a9a8a'); else drawGoods(c, it.icon, cx + 1, cy + 1, (!it.ok && !!it.why && !it.have && open && !it.why.endsWith('gold')));
+      drawText(c, it.name, cx + 22, cy + 3, ink, 1, false);
+      drawText(c, it.gives, cx + 22, cy + 12, faint, 1, false);
+      const blocked = it.why && !it.why.endsWith(' gold');
+      if (it.ok) this.button(it.act, it.label, r - textWidth(it.label) - 8, cy + 4, dark);
+      else { const t = blocked ? it.why : it.label; drawText(c, t, r - textWidth(t), cy + 3, it.have ? good : blocked ? bad : faint, 1, false); }
+      if (it.gain > 0 && !blocked) { const t = `+${it.gain} power`, tx = r - textWidth(t) - (it.ok ? textWidth(it.label) + 12 : 0); if (tx > cx + 26 + textWidth(it.gives)) drawText(c, t, tx, cy + 12, good, 1, false); }
+      if (hot) site.tip = [it.old ? `${it.name}: ${it.old.name} is traded in for ${it.old.worth} ●` : it.have ? `${hero.name} has this already` : it.gain > 0 ? `${it.name}: ${hero.name} goes from power ${before} to ${before + it.gain}` : `${it.name}: ${it.gives}`, this.time];
+    });
+    // the foot of the page: more about whatever is pointed at, and the other shops
+    const by = y + h - 20; let ox = x + 10;
+    for (const id of Object.keys(SHOPS)) if (id !== site.shop && (built[id] || !open)) ox += this.button(`shop:${id}:${hero.id}:${site.from || ''}`, SHOPS[id].tab, ox, by, pale) + 3;
+    let ex = x + w - 10 - textWidth('Done') - 8; this.button('closeshop', 'Done', ex, by, dark);
+    if (pages > 1) { ex -= textWidth('More') + 11; this.button(`shoppage:${(page + 1) % pages}`, 'More', ex, by, dark); }
+    if (!open && this.pot >= BUILDINGS[site.shop].cost) { ex -= textWidth('Build') + 11; this.button(`build:${site.shop}`, 'Build', ex, by, dark); }
+    if (site.tip && this.time - site.tip[1] < 0.1) { const tw = textWidth(site.tip[0]) + 10, tx = Math.round((W - tw) / 2), ty = y + h + 18 < H ? y + h + 5 : y - 1; c.fillStyle = 'rgba(12,8,26,0.92)'; c.fillRect(tx, ty, tw, 13); drawText(c, site.tip[0], tx + 5, ty + 3, '#fff2a8'); }
+    this.buttons.push({ id: 'nothing', x, y, w, h });
+  }
+  // Somebody you clicked on: how they are, what they are doing, and what you can do for them.
+  person(site, s, now, W, H) {
+    const c = this.ctx, hero = s.heroes.find((h) => h.id === site.heroId); if (!hero) return;
+    const ink = '#3d2c22', faint = '#8a744e', good = '#3d7a3a', bad = '#a8322a', dark = { fill: '#3d2c22', edge: '#8a744e', color: '#f6f0df' };
+    const w = Math.min(292, W - 8), h = 136, x = Math.round((W - w) / 2), right = x + w - 10, face = portraits[hero.look];
+    if (site.top === undefined) { const a = actors.get(hero.id), p = a && a.shown ? project(a.sx, 0.9, a.sz) : null; site.top = !!p && p[1] / this.zoom > H - h - 24 && Math.abs(p[0] / this.zoom - W / 2) < w / 2 + 10; }      // not on top of the one it is about
+    const y = site.top ? 24 : H - h - 8;
+    const d = doingNow(hero, now), away = !!hero.runId, busy = !!d && d.what !== 'rest', mood = moodOf(hero), full = heroStats(hero.level, hero.traits, kitOf(hero), mood).hpMax, hp = Math.round(full * (hero.health ?? 1));
+    this.panel(x, y, w, h);
+    if (face && face.complete) { c.imageSmoothingEnabled = false; c.drawImage(face, 0, 0, 32, 32, x + 8, y + 7, 32, 32); }
+    drawText(c, hero.name, x + 44, y + 9, ink, 2, false);
+    drawText(c, `Level ${hero.level}` + (KIN[hero.kin] ? ` ${KIN[hero.kin].label}` : '') + (hero.last || hero === s.heroes[0] ? `  ${hero.voice}` : ''), x + 44, y + 28, faint, 1, false);
+    const pw = `Power ${powerOf(hero)}`; drawText(c, pw, right - textWidth(pw), y + 10, bad, 1, false);
+    const row = (label, i) => { drawText(c, label, x + 10, y + 44 + i * 12, faint, 1, false); return y + 44 + i * 12; };
+    drawText(c, statusOf(hero, s, now)[0], x + 58, row('Doing', 0), ink, 1, false);
+    this.moraleBar(x + 58, row('Mood', 1), hero, true);
+    if (mood) { const t = mood < 0 ? `${Math.round(-mood * 100)}% weaker` : 'hits harder'; drawText(c, t, right - textWidth(t), y + 56, mood < 0 ? bad : good, 1, false); }
+    if (!away) drawText(c, `${hp}/${full}` + (hp < full ? (hero.haul ? ', hurt' : ', mending') : ''), x + 58, row('Health', 2), hp / full < 0.35 ? bad : ink, 1, false);
+    const l = hero.last; drawText(c, l ? `${DUNGEONS[l.levelId].name}, ${l.kind === 'won' ? `grade ${l.letter}` : l.kind === 'failed' ? 'carried home' : 'called back'}` : 'none yet', x + 58, row('Last run', 3), ink, 1, false);
+    // what you can do for them; when something cannot be done, the line above says why
+    const wait = rewardWait(hero, now), meal = ACTIVITIES.meal, why = away ? 'They are down a dungeon.' : hero.haul ? 'Food and treats must wait until they are home.' : busy ? 'Food and treats must wait until they have finished.' : wait > 0 ? `You can reward them again in ${clock(wait)}.` : s.gold < meal.cost ? 'There is no gold in the pot for this.' : '';
+    drawText(c, why || `A meal heals. A reward lifts their mood by ${REWARD.morale}.`, x + 10, y + 95, faint, 1, false);
+    let bx = x + 10; const by = y + h - 25, off = { fill: '#cbbd98', edge: '#b9a67e', color: '#8a744e', flat: true };
+    const put = (id, label, ok) => { bx += this.button(ok ? id : 'nothing', label, bx, by, ok ? dark : off) + 4; };
+    put(`sheet:${hero.id}`, 'Kit', true);
+    put(`feed:${hero.id}`, `Feed ${meal.cost} ●`, !away && !hero.haul && !busy && s.gold >= meal.cost);
+    put(`treats:${hero.id}`, 'Treat...', !away && !hero.haul && !busy);
+    put(`reward:${hero.id}`, `Reward ${REWARD.cost} ●`, !away && !(wait > 0) && s.gold >= REWARD.cost && hero.morale < 99.5);
+    put(`shop:${shopsOpen(s.built || { tavern: true }).find((id) => id !== 'tavern') || 'tavern'}:${hero.id}:person`, 'Shop', true);
+    if (away) put(`watch:${hero.runId}`, 'Watch', true); else put(`pick:${hero.id}`, 'Send', free(hero, now));
+    this.button('closecard', 'x', right - textWidth('x') - 8, y + 24, dark);
     this.buttons.push({ id: 'nothing', x, y, w, h });
   }
   // The notice board: a poster for each adventurer looking for work.
@@ -464,7 +650,7 @@ class TownHud extends Hud {
       if (this.posterAt > 0) this.button('poster:-1', '<', x0 - 16 < 2 ? 2 : x0 - 16, y0 + 70);
       if (this.posterAt + per < offers.length) this.button('poster:1', '>', Math.min(W - 16, x0 + total + 4), y0 + 70);
     }
-    const note = s.heroes.length >= s.hire.beds ? `No free bed: the tavern sleeps ${s.hire.beds}.` : 'Read them closely. A poster says a lot about its owner.';
+    const note = s.newFaces ? `Town score ${s.score}: word has got round, and new faces have turned up.` : s.heroes.length >= s.hire.beds ? `No free bed: the tavern sleeps ${s.hire.beds}.` + (s.hire.beds < 5 ? ' A loft would add two.' : '') : 'Read them closely. A poster says a lot about its owner.';
     drawText(c, note, Math.round((W - textWidth(note)) / 2), y0 - 12, '#f4f0ff');
     this.button('closecard', 'Back', Math.round((W - 34) / 2), y0 + ph + 22);
   }
@@ -490,7 +676,7 @@ class TownHud extends Hud {
     if (st.frills === 'slashes') { c.fillStyle = '#c8201a'; for (let k = 0; k < 3; k++) for (let q = 0; q < 14; q++) c.fillRect(bx + bw - 8 - k * 5 - q, by + 3 + q, 2, 1); }
     // the name on a ribbon
     c.fillStyle = shy ? '#8a8690' : '#b8322a'; c.fillRect(x + 4, by + bh + 3, w - 8, 12);
-    drawText(c, o.name, x + Math.round((w - textWidth(o.name)) / 2), by + bh + 5, '#fff6e6', 1, false);
+    const title = (o.level || 1) > 1 ? `${o.name}  Lv ${o.level}` : o.name; drawText(c, title, x + Math.round((w - textWidth(title)) / 2), by + bh + 5, '#fff6e6', 1, false);
     // the words, in their own voice
     let ty = by + bh + 20;
     const heads = wrapText(pitch.head, w - 12);
@@ -513,37 +699,50 @@ class TownHud extends Hud {
     else drawText(c, s.heroes.length >= s.hire.beds ? 'no bed' : 'too dear', x + 6, y + h + 7, '#b9b0d6');
   }
   card(site, s, now, W, H, view) {
-    const c = this.ctx, w = 270, lines = [], buttons = [];
+    const c = this.ctx, w = 270, lines = [], buttons = []; let who = null, crew = [], after = [];
     if (site.dungeon) {
       const L = DUNGEONS[site.dungeon], cl = s.clears[site.dungeon];
       lines.push(...wrapText(L.blurb, w - 20));
       lines.push(...wrapText(`Rated power ${L.power[0]} to ${L.power[1]}: under ${L.power[0]} is hopeless, ${L.power[1]} is comfortable.`, w - 20));
       lines.push(...wrapText(cl ? `Last trip took ${clock(cl.lastTime)}. Best grade ${cl.best ? cl.best.letter : '-'}. Cleared ${cl.count} time${cl.count === 1 ? '' : 's'}; going back pays and teaches less.` : sizeFeel(L.par), w - 20));
-      for (const h of s.heroes) if (free(h, now)) buttons.push([`send:${h.id}:${site.dungeon}`, `Send ${h.name} (${powerOf(h)})`]);
-      if (!buttons.length) lines.push('Nobody is free to go.');
+      const there = s.runs.filter((r) => r.levelId === site.dungeon).flatMap((r) => [r.hero.name, ...(r.mates || []).map((m) => m.name)]); if (there.length) lines.push(...wrapText(`Down there now: ${there.join(', ')}.`, w - 20));
+      const ready = s.heroes.filter((h) => free(h, now)); crew = (site.with || []).map((id) => ready.find((h) => h.id === id)).filter(Boolean); if (ready.length === 1) crew = ready;
+      if (!ready.length) lines.push('Nobody is free to go.');
+      else if (ready.length === 1) buttons.push([`send:${ready[0].id}:${site.dungeon}`, `Send ${ready[0].name} (${powerOf(ready[0])})`]);
+      else {
+        who = ready;
+        if (crew.length > 1) { const p = partyPower(crew.map((q) => ({ ...q, mood: moodOf(q) }))); after = [[`Together: power ${p}. ${crew[0].name} leads.`, p < L.power[0] ? '#a8322a' : p < L.power[1] ? '#b8741a' : '#3d7a3a'], ['Each alone: a run of their own for everyone.', '#7a5a3a']]; buttons.push([`crew:${site.dungeon}:together`, 'Send together'], [`crew:${site.dungeon}:alone`, 'Send each alone']); }
+        else if (crew.length) { const p = powerOf(crew[0]); after = [[`${crew[0].name} alone: power ${p}.`, p < L.power[0] ? '#a8322a' : p < L.power[1] ? '#b8741a' : '#3d7a3a']]; buttons.push([`send:${crew[0].id}:${site.dungeon}`, `Send ${crew[0].name}`]); }
+        else after = [['Pick one or more of them.', '#7a5a3a']];
+      }
     } else if (site.id === 'pot') {
-      lines.push(...wrapText(`The pot holds ${view.pot} gold. Everything your adventurers bring home goes in here, and only what is in the pot can be spent. What they are carrying down in a dungeon does not count until they are back.`, w - 20));
+      lines.push(...wrapText(`The pot holds ${view.pot} gold. After every run, won or lost, an adventurer carries what they found back along the trail and tips it in here. Only then does it count, and only what is in the pot can be spent.`, w - 20));
       lines.push('', 'What building costs:');
       for (const [id, B] of Object.entries(BUILDINGS).sort((p, q) => p[1].cost - q[1].cost)) if (B.cost) lines.push([B.name, (s.built || {})[id] ? 'built' : `${B.cost} ●`]);      // a pair is set out in two columns
-    } else if (site.id === 'keeper') {
-      lines.push(...wrapText('"A bed, a bowl and a fair share. That is the deal for anyone you take on. The posters are on the board."', w - 20));
     } else if (site.id === 'boarded') lines.push(...wrapText('Nailed shut, and for good reason. Whatever is down there is beyond your adventurers for now.', w - 20));
     else if (site.id === 'road') lines.push(...wrapText('The road leads out to more caves fit for a beginner. It is not open yet.', w - 20));
     else if (site.building || site.id === 'beds') {
       const id = site.building || 'loft', B = BUILDINGS[id], up = !!(s.built || {})[id];
       if (site.id === 'beds') lines.push(...wrapText(`${s.hire.beds} beds, ${s.heroes.length} taken.`, w - 20));
       lines.push(...wrapText(B.blurb, w - 20));
-      if (!up) { lines.push(`Costs ${B.cost} gold. The pot holds ${view.pot}.`); if (view.pot >= B.cost) buttons.push([`build:${id}`, site.id === 'beds' ? 'Build the loft' : `Build the ${B.name.toLowerCase()}`]); }
+      if (!up) { lines.push(`Costs ${B.cost} gold. The pot holds ${view.pot}.`); if (view.pot >= B.cost) buttons.push([`build:${id}`, site.id === 'beds' ? 'Build the loft' : `Build the ${B.name.toLowerCase()}`]); if (SHOPS[id]) buttons.push([`shop:${id}::`, 'See what it sells']); }
       else {
         const does = Object.values(ACTIVITIES).filter((A) => A.at === id).map((A) => A.name.toLowerCase());
         if (does.length) lines.push(...wrapText(`Time off here: ${does.join(', ')}. Open an adventurer's Kit to send them.`, w - 20));
-        if (id === 'trader') { const worth = findsWorth(s.materials); lines.push(worth ? `Your finds would fetch ${worth} gold.` : 'You have no finds to sell.'); if (worth) buttons.push(['sellfinds', 'Sell all finds']); }
-        if (id === 'smith' || id === 'armourer' || id === 'herbs' || id === 'trader') lines.push(...wrapText("Its goods are in each adventurer's Kit.", w - 20));
       }
     }
     else lines.push(...wrapText(`An empty plot, staked out for a ${site.name.toLowerCase()}. Nothing can be built yet.`, w - 20));
-    const h = 26 + lines.length * 10 + (buttons.length ? 20 : 4), x = Math.round((W - w) / 2), y = H - h - 10;
+    // the names to pick from, as many to a line as fit
+    const picks = []; let across = 10, down = 0;
+    for (const q of who || []) { const label = `${q.name} (${powerOf(q)})`, lw = textWidth(label) + 8; if (across + lw > w - 8) { across = 10; down++; } picks.push([q, label, across, down]); across += lw + 3; }
+    const whoH = who ? 13 + (down + 1) * 15 + after.length * 10 + 3 : 0;
+    const h = 26 + lines.length * 10 + whoH + (buttons.length ? 20 : 4), x = Math.round((W - w) / 2), y = H - h - 10;
     this.panel(x, y, w, h);
+    if (who) {
+      const wy = y + 24 + lines.length * 10; drawText(c, 'Who goes?', x + 10, wy, '#3d2c22', 1, false);
+      for (const [q, label, dx, row] of picks) this.button(`with:${q.id}`, label, x + dx, wy + 10 + row * 15, crew.includes(q) ? { fill: '#3d7a3a', edge: '#b6f08a', color: '#f6fff0' } : { fill: '#cbbd98', edge: '#8a744e', color: '#3d2c22', flat: true });
+      after.forEach(([t, col], i) => drawText(c, t, x + 10, wy + 13 + (down + 1) * 15 + i * 10, col, 1, false));
+    }
     drawText(c, site.level ? `${site.name}   Level ${site.level}` : site.name, x + 10, y + 8, '#3d2c22', 1, false);
     lines.forEach((l, i) => {
       if (!Array.isArray(l)) { drawText(c, l, x + 10, y + 22 + i * 10, '#7a5a3a', 1, false); return; }
@@ -551,6 +750,7 @@ class TownHud extends Hud {
     });
     let bx = x + 10;
     for (const [id, label] of buttons) bx += this.button(id, label, bx, y + h - 19, { fill: '#3d2c22', edge: '#8a744e', color: '#f6f0df' }) + 5;
+    this.buttons.push({ id: 'nothing', x, y, w, h });
   }
 }
 const hud = new TownHud(document.getElementById('hud'));
@@ -566,8 +766,8 @@ window.addEventListener('pointermove', (e) => {
     if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > 6) drag.moved = true;
   }
   const over = hud.click(e.clientX, e.clientY), overButton = !!over && over !== 'nothing'; hud.hover(e.clientX, e.clientY);
-  hover = over ? null : siteUnder(e.clientX, e.clientY);
-  document.body.style.cursor = overButton || hover ? 'pointer' : drag ? 'grabbing' : 'default';
+  hoverWho = over ? null : actorUnder(e.clientX, e.clientY); hover = over || hoverWho ? null : siteUnder(e.clientX, e.clientY);
+  document.body.style.cursor = overButton || hover || hoverWho ? 'pointer' : drag ? 'grabbing' : 'default';
 });
 window.addEventListener('pointerdown', async (e) => {
   const hit = hud.click(e.clientX, e.clientY);
@@ -576,18 +776,32 @@ window.addEventListener('pointerdown', async (e) => {
   sfx('click');
   const parts = hit.split(':'), [what, a, b] = parts;
   if (what === 'sheet') chosen = { id: 'sheet', name: 'Kit', heroId: Number(a), at: town.sites[0].at };
-  else if (what === 'buy') { if (await desk.act('buy', Number(a), parts.slice(2).join(':'))) sfx('coin'); }
+  else if (what === 'buy') { const shop = chosen; if (await desk.act('buy', Number(a), parts.slice(2).join(':'))) { sfx('coin'); if (shop && shop.id === 'shop') shop.sold = hud.time; } }
+  else if (what === 'shop') chosen = shopAt(a, Number(b), parts[3]);
+  else if (what === 'shopfor') { if (chosen) { chosen.heroId = customer = Number(a); chosen.page = 0; } }
+  else if (what === 'shoppage') { if (chosen) chosen.page = Number(a); }
+  else if (what === 'closeshop') { const c = chosen; chosen = c && c.from === 'person' ? person(c.heroId) : c && c.from === 'sheet' ? { id: 'sheet', name: 'Kit', heroId: c.heroId, at: town.sites[0].at } : null; }
+  else if (what === 'crew') {                                        // several from a dungeon's card: one party, or a run each
+    const ids = (chosen && chosen.with || []).filter((id) => { const h = state.heroes.find((q) => q.id === id); return h && free(h, Date.now()); }), sets = b === 'together' ? [ids] : ids.map((id) => [id]), many = sets.length > 1;
+    if (chosen) chosen.with = []; chosen = null;
+    for (const set of sets) { const out = set.length ? await desk.send(set[0], Number(a), false, set.slice(1)) : null; if (out) openFrame(out.rec.id, many ? 'dock' : 'float'); }
+  }
   else if (what === 'carry' || what === 'favour' || what === 'sell') { if (await desk.act(what, Number(a), b) && what === 'sell') sfx('coin'); }
   else if (what === 'brew' || what === 'quaff') { if (await desk.act(what, Number(a))) sfx('heal'); }
-  else if (what === 'build') { if (await desk.act('build', a)) { sfx('chime'); chosen = null; } }
-  else if (what === 'sellfinds') { if (await desk.act('sellfinds')) sfx('coin'); }
+  else if (what === 'build') { const shop = chosen && chosen.id === 'shop'; if (await desk.act('build', a)) { sfx('chime'); if (!shop) chosen = null; } }
+  else if (what === 'sellfinds') { if (await desk.act('sellfinds', a)) sfx('coin'); }
   else if (what === 'ask') { if (chosen) chosen.ask = b; }                    // a drink or a bed: show what it does first
-  else if (what === 'asknot') { if (chosen) chosen.ask = null; }
-  else if (what === 'treat') { if (await desk.act('treat', Number(a), b)) { sfx(ACTIVITIES[b] && ACTIVITIES[b].cost ? 'coin' : 'thud'); if (chosen) chosen.ask = null; } else if (chosen) chosen.ask = 'list'; }
+  else if (what === 'asknot') { if (chosen && chosen.from === 'person') chosen = person(chosen.heroId); else if (chosen) chosen.ask = null; }
+  else if (what === 'treats') chosen = { id: 'sheet', name: 'Kit', heroId: Number(a), at: town.sites[0].at, ask: 'list', from: 'person' };       // the list of treats, and back to their card after
+  else if (what === 'feed') { if (await desk.act('treat', Number(a), 'meal')) { sfx('coin'); thank(Number(a), 'feed'); } }
+  else if (what === 'reward') { if (await desk.act('reward', Number(a))) { sfx('jingle'); thank(Number(a), 'reward'); } }
+  else if (what === 'treat') { if (await desk.act('treat', Number(a), b)) { sfx(ACTIVITIES[b] && ACTIVITIES[b].cost ? 'coin' : 'thud'); thank(Number(a), 'treat'); if (chosen && chosen.from === 'person') chosen = person(chosen.heroId); else if (chosen) chosen.ask = null; } else if (chosen) chosen.ask = 'list'; }
   else if (what === 'plan') { const h = state.heroes.find((q) => q.id === Number(a)); desk.act('plan', Number(a), (planIndex(h, state.built) + 1) % plansFor(state.built).length); }
   else if (what === 'auto') desk.act('auto', Number(a));
-  else if (what === 'send') { const out = await desk.send(Number(a), Number(b), false); if (out) openFrame(out.rec.id); chosen = null; }       // the run opens in a frame inside this window
-  else if (what === 'mini') { const id = Number(b); if (a === 'shut') { minis.delete(id); layout(); } else openFrame(id, a === 'side' ? 'dock' : 'float'); }
+  else if (what === 'send') { const out = await desk.send(Number(a), Number(b), false, chosen && chosen.id === 'where' ? chosen.with || [] : []); if (out) openFrame(out.rec.id); chosen = null; }       // the run opens in a frame inside this window
+  else if (what === 'with') { if (chosen) { const id = Number(a), list = chosen.with || []; chosen.with = list.includes(id) ? list.filter((q) => q !== id) : [...list, id]; } }      // someone to go along, or not after all
+  else if (what === 'dismiss') { if (await desk.act('dismiss', Number(a))) { sfx('thud'); chosen = null; } }
+  else if (what === 'mini') { const id = Number(b); if (a === 'shut') { minis.delete(id); const f = frames.get(id); if (f) f.shut(); else layout(); } else openFrame(id, a === 'side' ? 'dock' : 'float'); }
   else if (what === 'watch') openFrame(Number(a));
   else if (what === 'hire') { const h = await desk.hire(Number(a)); if (h) { sfx('chime'); chosen = null; } }
   else if (what === 'pick') chosen = { id: 'where', name: 'Where to?', heroId: Number(a), at: town.sites[0].at };
@@ -602,9 +816,11 @@ window.addEventListener('pointerdown', async (e) => {
 });
 window.addEventListener('pointerup', (e) => {
   if (drag && !drag.moved) {
-    const s = siteUnder(e.clientX, e.clientY);
-    if (s && s.id === 'tavern') go('inside'); else if (s && s.id === 'door') go('outside');       // through the door, either way
-    else { chosen = s === chosen ? null : s; if (s) sfx('click'); }
+    const who = actorUnder(e.clientX, e.clientY), s = who ? null : siteUnder(e.clientX, e.clientY);
+    if (who) { chosen = chosen && chosen.id === 'person' && chosen.heroId === who.id ? null : person(who.id); sfx('click'); }
+    else if (s && s.id === 'tavern') go('inside'); else if (s && s.id === 'door') go('outside');       // through the door, either way
+    else if (s && (s.id === 'keeper' || (SHOPS[s.building] && state.built[s.building]))) { chosen = shopAt(s.building || 'tavern'); sfx('click'); }      // straight to the counter
+    else { chosen = s === chosen ? null : s; if (s) { s.with = []; sfx('click'); } if (s && s.id === 'board' && state.newFaces) setTimeout(() => desk.act('seenboard'), 6000); }      // the news has been read
   }
   drag = null;
 });
@@ -617,55 +833,98 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 if (params.has('choose')) chosen = sitesNow().find((s) => s.id === params.get('choose')) || null;       // testing aids
+if (params.has('shop')) chosen = shopAt(params.get('shop'), Number(params.get('for')));
+if (params.has('with') && chosen && chosen.dungeon) chosen.with = params.get('with').split(',').filter(Boolean).map(Number);
+if (params.has('person')) chosen = person(Number(params.get('person')) || state.heroes[0].id);
 if (params.has('sheet')) chosen = { id: 'sheet', name: 'Kit', heroId: Number(params.get('sheet')) || state.heroes[0].id, at: town.sites[0].at, ask: params.get('ask') };
-if (params.has('where')) chosen = { id: 'where', name: 'Where to?', heroId: Number(params.get('where')) || state.heroes[0].id, at: town.sites[0].at };
+if (params.has('where')) chosen = { id: 'where', name: 'Where to?', heroId: Number(params.get('where')) || state.heroes[0].id, at: town.sites[0].at, with: (params.get('with') || '').split(',').filter(Boolean).map(Number) };
 
 // ── dungeon runs, shown inside this window ──
-// A run opens in a frame over the town. It can float (drag it by its bar, pull its corner),
+// A run opens in a frame over the town. It can float (drag it by its bar, pull any corner or side),
 // fill the window, sit small down the right-hand side, or be minimised to a box of facts with
-// a progress bar and no picture at all. Closing it never stops the run.
+// a progress bar and no picture at all. A minimised one also has a tab along the foot of the window,
+// which nothing can cover; its page is kept, so its report card is still there after the run.
+// Closing it never stops the run.
 const frames = new Map(), minis = new Map(); let topZ = 10, miniTop = 34;
+const runTitle = (rec) => { const n = (rec.mates || []).length; return `${rec.hero.name}${n === 1 ? ` and ${rec.mates[0].name}` : n ? ` and ${n} others` : ''} in ${DUNGEONS[rec.levelId].name}`; };
 const dockSize = () => { const w = Math.max(250, Math.min(430, Math.round(window.innerWidth * 0.29))); return [w, Math.round(w * 0.6) + 24]; };
 function layout() {                                        // docked frames go down the right-hand side; minimised boxes follow under them
-  const [dw, dh] = dockSize(); let y = 44;
+  const [dw0, dh0] = dockSize(), docked = [...frames.values()].filter((b) => b.mode === 'dock').length, room = window.innerHeight - 50;
+  // as many as five: they shrink to fit, and go two abreast only when they would get too small to watch
+  let cols = 1, rows = Math.max(1, docked), dh = Math.min(dh0, Math.floor(room / rows) - 6);
+  if (dh < 125 && docked > 3) { cols = 2; rows = Math.ceil(docked / 2); dh = Math.min(dh0, Math.floor(room / rows) - 6); }
+  const dw = Math.min(dw0, Math.round((dh - 24) / 0.6)), keep = (v, lo, hi) => Math.max(lo, Math.min(hi, v)); let n = 0;
   for (const box of frames.values()) {
-    if (box.mode === 'dock') { Object.assign(box.style, { left: window.innerWidth - dw - 6 + 'px', top: y + 'px', width: dw + 'px', height: dh + 'px', resize: 'none' }); y += dh + 6; }
-    else if (box.mode === 'max') Object.assign(box.style, { left: '0px', top: '0px', width: window.innerWidth + 'px', height: window.innerHeight + 'px', resize: 'none' });
-    else Object.assign(box.style, { left: box.float.left + 'px', top: box.float.top + 'px', width: box.float.width + 'px', height: box.float.height + 'px', resize: 'both' });
+    box.classList.toggle('min', box.mode === 'min'); box.classList.toggle('max', box.mode === 'max');
+    if (box.mode === 'min') continue;
+    const f = box.float; f.left = keep(f.left, 60 - f.width, window.innerWidth - 60); f.top = keep(f.top, 0, Math.max(0, window.innerHeight - 30));      // never lost off the edge when the game's own window shrinks
+    if (box.mode === 'dock') { Object.assign(box.style, { left: window.innerWidth - (cols - n % cols) * (dw + 6) + 'px', top: 44 + Math.floor(n / cols) * (dh + 6) + 'px', width: dw + 'px', height: dh + 'px' }); n++; }
+    else if (box.mode === 'max') Object.assign(box.style, { left: '0px', top: '0px', width: window.innerWidth + 'px', height: window.innerHeight + 'px' });
+    else Object.assign(box.style, { left: box.float.left + 'px', top: box.float.top + 'px', width: box.float.width + 'px', height: box.float.height + 'px' });
     box.side.textContent = box.mode === 'dock' ? '<' : '>'; box.side.title = box.mode === 'dock' ? 'Float again' : 'Small, at the side';
     box.big.textContent = box.mode === 'max' ? '-' : '+'; box.big.title = box.mode === 'max' ? 'Back to a window' : 'Fill the window';
   }
-  miniTop = y;
+  miniTop = docked ? 44 + rows * (dh + 6) : 44;
+  tabs();
 }
+// the tabs for minimised runs: press one and its window is back as it was
+const tabBar = document.getElementById('tabs'); let tabsNow = '';
+function tabs() {
+  const list = [...minis.keys()].map((id) => { const rec = state.runs.find((r) => r.id === id), box = frames.get(id); return { id, box, home: !rec, text: rec ? runTitle(rec) : box ? `${box.who} is home: report card` : '' }; }).filter((q) => q.text);
+  const key = JSON.stringify(list.map((q) => [q.id, q.text])); if (key === tabsNow) return; tabsNow = key;
+  tabBar.replaceChildren(...list.map((q) => { const b = document.createElement('button'); b.textContent = q.text; b.title = 'Open this window again'; if (q.home) b.className = 'home'; b.addEventListener('click', () => { sfx('click'); openFrame(q.id); }); return b; }));
+}
+for (const type of ['pointerdown', 'pointerup', 'pointermove', 'wheel']) tabBar.addEventListener(type, (e) => e.stopPropagation());
 function setMode(box, mode) {
   if (box.mode === 'float') box.float = { left: box.offsetLeft, top: box.offsetTop, width: box.offsetWidth, height: box.offsetHeight };       // remember where it was floating
   box.mode = mode; box.style.zIndex = ++topZ; layout();
 }
 function openFrame(runId, mode = 'float') {
   minis.delete(runId);
-  const had = frames.get(runId); if (had) { setMode(had, mode === 'float' ? had.mode : mode); return; }
+  const had = frames.get(runId); if (had) { setMode(had, mode !== 'float' ? mode : had.mode === 'min' ? had.was : had.mode); return; }
   const rec = state.runs.find((r) => r.id === runId), n = [...frames.values()].filter((b) => b.mode === 'float').length, W = window.innerWidth, H = window.innerHeight;
   const make = (tag, cls, text, title) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; if (title) e.title = title; return e; };
   const box = make('div', 'runframe'), bar = make('div', 'bar'), name = make('span'), tools = make('span', 'tools'), frame = make('iframe');
   const small = make('button', '', '_', 'Minimise: just the facts'), side = make('button'), big = make('button'), shut = make('button', 'shut', 'x', 'Close (the run carries on)');
   const bw = Math.max(320, Math.min(720, Math.round(W * 0.5))), bh = Math.max(230, Math.min(470, Math.round(H * 0.56)));
-  Object.assign(box, { mode, side, big, float: { width: bw, height: bh, left: Math.max(4, Math.min(W - bw - 6, Math.round(W * 0.4) + n * 26)), top: Math.max(4, Math.min(H - bh - 6, 40 + n * 26)) } });
-  name.textContent = rec ? `${rec.hero.name} in ${DUNGEONS[rec.levelId].name}` : 'A dungeon run';
+  Object.assign(box, { mode, side, big, who: rec ? rec.hero.name : 'Your adventurer', float: { width: bw, height: bh, left: Math.max(4, Math.min(W - bw - 6, Math.round(W * 0.4) + n * 26)), top: Math.max(4, Math.min(H - bh - 6, 40 + n * 26)) } });
+  name.textContent = rec ? runTitle(rec) : 'A dungeon run';
   frame.src = new URL(`./dungeon.html?run=${runId}` + (params.get('slot') ? `&slot=${params.get('slot')}` : ''), location.href).href;
   tools.append(small, side, big, shut); bar.append(name, tools); box.append(bar, frame); document.body.append(box); frames.set(runId, box);
   const idOf = () => [...frames].find(([, v]) => v === box)[0];
   const close = () => { box.remove(); frames.delete(idOf()); layout(); };
   shut.addEventListener('click', close);
-  small.addEventListener('click', () => { const id = idOf(); close(); minis.set(id, {}); layout(); });
+  small.addEventListener('click', () => { const was = box.mode; minis.set(idOf(), {}); setMode(box, 'min'); box.was = was; });
   side.addEventListener('click', () => setMode(box, box.mode === 'dock' ? 'float' : 'dock'));
   big.addEventListener('click', () => setMode(box, box.mode === 'max' ? 'float' : 'max'));
   bar.addEventListener('dblclick', (e) => { if (e.target === bar || e.target === name) setMode(box, box.mode === 'max' ? 'float' : 'max'); });
   for (const type of ['pointerdown', 'pointerup', 'pointermove', 'wheel']) box.addEventListener(type, (e) => e.stopPropagation());      // none of this is a click on the town
   box.addEventListener('pointerdown', () => { box.style.zIndex = ++topZ; });
+  // the bar moves it; the corners and sides change its size. One at the side of the window comes loose when pulled.
   let grab = null;
-  bar.addEventListener('pointerdown', (e) => { if (e.target.tagName === 'BUTTON' || box.mode !== 'float') return; grab = { x: e.clientX - box.offsetLeft, y: e.clientY - box.offsetTop }; bar.setPointerCapture(e.pointerId); box.classList.add('moving'); });
-  bar.addEventListener('pointermove', (e) => { if (!grab) return; box.style.left = clamp(e.clientX - grab.x, 40 - box.offsetWidth, window.innerWidth - 40) + 'px'; box.style.top = clamp(e.clientY - grab.y, 0, window.innerHeight - 24) + 'px'; });
-  bar.addEventListener('pointerup', () => { if (grab) box.float = { left: box.offsetLeft, top: box.offsetTop, width: box.offsetWidth, height: box.offsetHeight }; grab = null; box.classList.remove('moving'); });
+  const hold = (el, e, how) => { grab = { how, x: e.clientX, y: e.clientY, from: null }; el.setPointerCapture(e.pointerId); document.body.classList.add('pulling'); e.preventDefault(); };
+  const move = (e) => {
+    if (!grab) return;
+    const dx = e.clientX - grab.x, dy = e.clientY - grab.y, how = grab.how, small = [Math.min(300, window.innerWidth), 200];
+    if (!grab.from) {
+      if (Math.abs(dx) + Math.abs(dy) < 4) return;
+      grab.from = { left: box.offsetLeft, top: box.offsetTop, width: box.offsetWidth, height: box.offsetHeight };
+      if (box.mode === 'dock') { box.float = { ...grab.from }; box.mode = 'float'; layout(); }
+    }
+    const s = grab.from, f = { ...s };
+    if (how === 'move') { f.left = clamp(s.left + dx, 60 - s.width, window.innerWidth - 60); f.top = clamp(s.top + dy, 0, window.innerHeight - 30); }
+    else {
+      if (how.includes('e')) f.width = Math.max(small[0], Math.min(window.innerWidth, s.width + dx));
+      if (how.includes('s')) f.height = Math.max(small[1], Math.min(window.innerHeight, s.height + dy));
+      if (how.includes('w')) { const right = s.left + s.width; f.width = Math.max(small[0], Math.min(right, s.width - dx)); f.left = right - f.width; }
+      if (how.includes('n')) { const foot = s.top + s.height; f.height = Math.max(small[1], Math.min(foot, s.height - dy)); f.top = foot - f.height; }
+    }
+    box.float = f; Object.assign(box.style, { left: f.left + 'px', top: f.top + 'px', width: f.width + 'px', height: f.height + 'px' });
+  };
+  const drop = () => { grab = null; document.body.classList.remove('pulling'); };
+  for (const how of ['n', 's', 'e', 'w', 'nw', 'ne', 'sw', 'se']) { const el = make('div', 'pull ' + how); el.addEventListener('pointerdown', (e) => hold(el, e, how)); box.append(el); }
+  bar.addEventListener('pointerdown', (e) => { if (e.target.tagName !== 'BUTTON' && box.mode !== 'max') hold(bar, e, 'move'); });
+  box.addEventListener('pointermove', move); for (const type of ['pointerup', 'pointercancel']) box.addEventListener(type, drop);
   box.shut = close; box.rename = (text) => { name.textContent = text; };
   box.style.zIndex = ++topZ; layout();
 }
@@ -674,27 +933,24 @@ window.addEventListener('resize', layout);
 window.__closeFrame = (el) => { const hit = [...frames.values()].find((box) => box.contains(el)); if (hit) hit.shut(); };
 window.__frameRun = (el, rec) => {
   const hit = [...frames].find(([, box]) => box.contains(el)); if (!hit) return;
-  frames.delete(hit[0]); frames.set(rec.id, hit[1]); hit[1].rename(`${rec.hero.name} in ${DUNGEONS[rec.levelId].name}`);
+  frames.delete(hit[0]); frames.set(rec.id, hit[1]); hit[1].who = rec.hero.name; hit[1].rename(runTitle(rec));
 };
 if (desk.setViewer) desk.setViewer(openFrame);
 if (params.has('frame')) { const r = state.runs[0]; if (r) { if (params.get('frame') === 'min') { minis.set(r.id, {}); layout(); } else openFrame(r.id, params.get('frame')); } }       // testing aid: float, dock, max or min
 
-desk.onChange((s) => {
-  const was = state.gold; state = s; town.setBuilt(state.built); sync(false);
-  if (state.gold < potGold) potGold = state.gold;                       // spent
-  else if (state.gold > was && ![...actors.values()].some((a) => a.carrying)) potGold = state.gold;       // sold something: nobody has to carry it in
-});
+desk.onChange((s) => { state = s; town.setBuilt(state.built); sync(false); tabs(); });
 town.setBuilt(state.built); sync(true);
-window.__town = town;                                   // testing aid
+window.__town = town; window.__hud = hud; window.__actors = actors; window.__project = project; window.__showAll = (mode) => { for (const r of state.runs) openFrame(r.id, mode); };       // testing aids
 
 let last = performance.now(), t = 0, smoke = 0;
 let turn = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   // with a dungeon open in a frame on top, the town only needs drawing now and then: the run is what is being watched
-  if (frames.size && turn++ % 4) return;
-  if (!frames.size) governor.frame((now - last) / 1000);
-  const dt = Math.min(frames.size ? 0.2 : 0.05, (now - last) / 1000); last = now; t += dt;
+  const open = [...frames.values()].some((b) => b.mode !== 'min');
+  if (open && turn++ % 4) return;
+  if (!open) governor.frame((now - last) / 1000);
+  const dt = Math.min(open ? 0.2 : 0.05, (now - last) / 1000); last = now; t += dt;
   moveActors(dt);
   smoke -= dt;
   if (smoke <= 0) { smoke = 0.22; sparks.burst(town.chimney.x, town.chimney.y, town.chimney.z, [0.42, 0.4, 0.5], { count: 1, speed: 0.25, up: 1.0, gravity: -0.35, life: 3.2, spread: 0.2, size: 3 }); }
@@ -703,8 +959,8 @@ function frame(now) {
   town.update(t, dt, renderer.domElement.height, FOV); inside.update(t, dt);
   fade = Math.max(0, fade - dt * 2.5);
   lens.render(scene, camera, place === 'inside' ? 0.5 : 0.52, place === 'inside' ? 0.24 : 0.15);
-  town.setGold(potGold);
-  hud.drawTown(dt, { state, now: Date.now(), chosen, hover, muted: isMuted(), pot: Math.min(potGold, state.gold) });
+  town.setGold(state.gold);
+  hud.drawTown(dt, { state, now: Date.now(), chosen, hover, muted: isMuted(), pot: state.gold });
   window.__frames = (window.__frames || 0) + 1;
 }
 requestAnimationFrame(frame);

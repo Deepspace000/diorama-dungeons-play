@@ -1,0 +1,260 @@
+'use strict';
+// Diorama Dungeons: Pocket Quests — the desktop shell.
+// It keeps the game (who you have hired, what you own, who is out where), saves it, and opens
+// the windows: one for the town, and one for each dungeon run you choose to watch.
+// Runs do not depend on their windows: they are worked out from the clock (src/game/state.js).
+
+const { app, BrowserWindow, protocol, net, ipcMain, Notification } = require('electron');
+const os = require('os');
+const path = require('path');
+const fs = require('fs');
+const { pathToFileURL } = require('url');
+const updater = require('./updater.js');
+
+const ROOT = __dirname;
+const arg = (name) => {
+  const hit = process.argv.find((s) => s.startsWith(`--${name}=`));
+  return hit ? hit.slice(name.length + 3) : null;
+};
+const flag = (name) => process.argv.includes(`--${name}`);
+
+// ── testing aids ──
+//   --shot=<file.png> --solo [--query=a=b&c=d]   one stand-alone dungeon window, pictured, then quit
+//   --shots=<prefix> [--save=<file.json>] [--do=hire;send:1:1]   the whole game; every window pictured
+//       --do steps: hire, send:<hero>:<level>, go:<leader>:<level>:<id,id>, wait:<ms>, type:<text>, enter, click:<town or run>:<x>:<y>
+//   --shot=<file.png> --page=src/town.html [--web] [--js=a.js,b.js]   any page; --web leaves out the desktop app, as in a browser;
+//       --js runs each script file in the page in turn
+//   --title   with --shots: open on the title page, as the game itself does
+//   --fps   print how many frames a second each window manages
+//   --shot-delay=<ms>   how long to wait before the pictures
+const shotPath = arg('shot'), shotsPrefix = arg('shots'), testing = !!(shotPath || shotsPrefix);
+const shotDelay = Number(arg('shot-delay') || 1500);
+const query = arg('query');
+// Electron would name its own folder after the game, but Windows allows no colon in a folder name and the game crashes on starting.
+app.setPath('userData', testing ? path.join(app.getPath('temp'), 'diorama-dungeons-test') : path.join(os.homedir(), '.diorama-dungeons', 'electron'));
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');     // sound without a first click
+app.setAppUserModelId('com.dioramadungeons.pocketquests');                       // lets Windows show our notices
+
+// Saved progress lives in the user's home folder, well away from anything Windows may redirect.
+// Test runs use a throwaway folder so they can never touch a real save.
+const saveDir = testing ? path.join(os.tmpdir(), 'diorama-dungeons-test') : path.join(os.homedir(), '.diorama-dungeons');
+const saveFile = path.join(saveDir, 'save.json');
+function readSave() {
+  try {
+    const fixture = testing && arg('save');
+    if (testing && !fixture) return null;
+    const data = JSON.parse(fs.readFileSync(fixture ? path.resolve(fixture) : saveFile, 'utf8'));
+    if (fixture) {                             // fixtures give ages and seconds left instead of dates
+      data.lastSeen = Date.now(); for (const r of data.runs || []) r.startedAt = Date.now() - (r.age || 0) * 1000;
+      for (const h of data.heroes || []) { h.moraleAt = Date.now(); if (h.doing && h.doing.left) h.doing.until = Date.now() + h.doing.left * 1000; if (h.drunkLeft) h.drunkUntil = Date.now() + h.drunkLeft * 1000; if (h.haul && h.haul.left) { h.haul.since = Date.now() - (h.haul.gone || 0) * 1000; h.haul.until = Date.now() + h.haul.left * 1000; } }
+    }
+    return data;
+  } catch { return null; }
+}
+function writeSave() {
+  if (!game) return;
+  fs.mkdirSync(saveDir, { recursive: true });
+  fs.writeFileSync(saveFile + '.tmp', JSON.stringify(game, null, 2));
+  fs.renameSync(saveFile + '.tmp', saveFile);
+}
+
+// The game's own files are served under game://app/ so pages can load modules and images.
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'game', privileges: { standard: true, secure: true, supportFetchAPI: true } },
+]);
+
+// ── windows ──
+let game = null, stateModule = null, townWin = null;
+const runWins = new Map();            // run id (or 'intro') → window
+const allWindows = () => [townWin, ...runWins.values()].filter((w) => w && !w.isDestroyed());
+
+function openWindow(page, opts) {
+  const win = new BrowserWindow({
+    width: opts.width, height: opts.height, useContentSize: true, backgroundColor: '#000000',
+    title: opts.title, autoHideMenuBar: true, show: false, x: opts.x, y: opts.y,
+    webPreferences: { contextIsolation: true, backgroundThrottling: false, ...(opts.bare ? {} : { preload: path.join(ROOT, 'preload.js') }) },      // bare: no desktop app behind the page, as in a browser
+  });
+  win.webContents.on('console-message', (m) => {
+    console.log(`[${opts.tag}:${m.level}] ${m.message} (${path.basename(String(m.sourceId || ''))}:${m.lineNumber})`);
+  });
+  if (testing) win.webContents.setAudioMuted(true);       // a test run never makes a sound, whatever the page is told
+  win.once('ready-to-show', () => (testing ? win.showInactive() : win.show()));
+  win.loadURL('game://app/' + page);
+  return win;
+}
+function openTown() {
+  if (townWin && !townWin.isDestroyed()) { townWin.focus(); return townWin; }
+  townWin = openWindow('src/town.html' + (query ? '?' + query : ''), { width: 1280, height: 760, title: 'Diorama Dungeons: Pocket Quests', tag: 'town' });
+  townWin.on('closed', () => { townWin = null; });
+  return townWin;
+}
+function openTitle() {
+  const had = runWins.get('title');
+  if (had && !had.isDestroyed()) { had.focus(); return had; }
+  const win = openWindow('src/title.html' + (query ? '?' + query : ''), { width: 1280, height: 760, title: 'Diorama Dungeons: Pocket Quests', tag: 'title' });
+  runWins.set('title', win);
+  win.on('closed', () => { for (const [k, w] of runWins) if (w === win) runWins.delete(k); });
+  return win;
+}
+function openRun(id) {
+  const had = runWins.get(id);
+  if (had && !had.isDestroyed()) { had.focus(); return had; }
+  const n = runWins.size, rec = game && game.run(id);
+  const win = openWindow(`src/dungeon.html?${id === 'intro' ? 'intro=1' : 'run=' + id}${query ? '&' + query : ''}`, {
+    width: 1100, height: 620, x: 80 + n * 48, y: 60 + n * 44, tag: 'run' + id,
+    title: rec ? `${rec.hero.name} in ${stateModule.levelName(rec.levelId)}` : 'Diorama Dungeons: Pocket Quests',
+  });
+  runWins.set(id, win);
+  win.on('closed', () => { for (const [k, w] of runWins) if (w === win) runWins.delete(k); });
+  return win;
+}
+
+// ── the game ──
+function snapshot() {
+  return {
+    now: Date.now(), gold: game.gold, gems: game.gems, fame: game.fame, materials: game.materials, heroes: game.heroes, runs: game.runs,
+    clears: game.clears, settings: game.settings, away: game.away, hire: { cost: stateModule.HIRE_COST, beds: game.beds(), ...game.canHire() }, offers: game.offers, built: game.built, score: game.score(), newFaces: game.newFaces || 0,
+    watching: [...runWins.keys()],
+  };
+}
+function changed(save = true) {
+  if (save) writeSave();
+  const s = snapshot();
+  for (const w of allWindows()) w.webContents.send('game:changed', s);
+}
+function tell(done) {
+  if (game.settings.notify !== true || !Notification.isSupported()) return;
+  for (const d of done) {
+    if (d.again && !d.levelUp) continue;                           // someone on repeat only reports the big moments
+    const what = d.kind === 'won' ? `is back from ${d.levelName} with grade ${d.letter}` : d.kind === 'failed' ? `limped home from ${d.levelName}` : `came back from ${d.levelName}`;
+    new Notification({ title: 'Diorama Dungeons', body: `${d.heroName} ${what}.` + (d.levelUp ? ` Now level ${d.level}!` : '') }).show();
+  }
+}
+
+function wire() {
+  ipcMain.handle('game:state', () => snapshot());
+  ipcMain.handle('game:run', (e, id) => { const rec = game.run(id); return rec ? { rec, now: Date.now() } : null; });
+  ipcMain.handle('game:begin', (e, name) => {                      // the very first adventurer sets off
+    const hero = game.heroes[0] || game.addHero(String(name).slice(0, 12) || 'Wren');
+    const rec = game.send(hero.id, 1, Date.now()) || game.run(hero.runId);
+    const win = runWins.get('intro'); if (win) { runWins.delete('intro'); runWins.set(rec.id, win); }
+    changed(); return { rec, now: Date.now() };
+  });
+  ipcMain.handle('game:send', (e, heroId, levelId, watch, withIds) => {
+    const rec = game.send(heroId, levelId, Date.now(), false, withIds || []);
+    if (!rec) return null;
+    const from = BrowserWindow.fromWebContents(e.sender);
+    if (watch === 'here' && from !== townWin) { for (const [k, w] of runWins) if (w === from) runWins.delete(k); runWins.set(rec.id, from); }
+    else if (watch) openRun(rec.id);
+    changed(); return { rec, now: Date.now() };
+  });
+  ipcMain.handle('game:watch', (e, id) => { if (game.run(id)) { openRun(id); changed(false); } return true; });
+  ipcMain.handle('game:nudge', (e, id, step, kind) => { const ok = game.nudge(id, step, kind); if (ok) writeSave(); return ok; });
+  ipcMain.handle('game:hire', (e, offerId) => { const h = game.hire(Date.now(), offerId); if (h) changed(); return h; });
+  ipcMain.handle('game:act', (e, what, ...args) => { const ok = game.act(what, args, Date.now()); if (ok) changed(); return ok; });
+  ipcMain.handle('game:repeat', (e, heroId, levelId) => { const h = game.hero(heroId); if (h) { h.repeat = levelId || null; changed(); } return true; });
+  ipcMain.handle('game:setting', (e, key, value) => { game.settings[key] = value; changed(); return true; });
+  ipcMain.handle('game:awaySeen', () => { game.away = []; changed(); return true; });
+  ipcMain.handle('game:town', (e, closeMe) => { openTown(); if (closeMe) { const w = BrowserWindow.fromWebContents(e.sender); if (w && w !== townWin) setTimeout(() => w.close(), 300); } return true; });
+  ipcMain.handle('game:title', (e) => { const me = BrowserWindow.fromWebContents(e.sender); openTitle(); if (me && me !== runWins.get('title')) setTimeout(() => !me.isDestroyed() && me.close(), 300); return true; });
+  ipcMain.handle('game:new', (e) => {                             // a fresh game: every other window goes, and the first adventurer is named again
+    const me = BrowserWindow.fromWebContents(e.sender), old = allWindows().filter((w) => w !== me);
+    game = new stateModule.Game(null, Date.now()); writeSave();
+    openRun('intro');
+    for (const w of old) w.close();
+    setTimeout(() => me && !me.isDestroyed() && me.close(), 300);
+    return true;
+  });
+  ipcMain.handle('app:quit', () => { if (!testing) writeSave(); setTimeout(() => app.quit(), 50); return true; });
+  updater.listen((s) => { for (const w of allWindows()) w.webContents.send('update:changed', s); });
+  ipcMain.handle('update:state', () => { updater.good(); return updater.state(); });
+  ipcMain.handle('update:check', () => { updater.check(true); return true; });
+  ipcMain.handle('update:restart', () => { writeSave(); app.relaunch(); app.quit(); return true; });
+  ipcMain.handle('update:page', () => { updater.page(); return true; });
+  ipcMain.handle('music:list', () => { try { return fs.readdirSync(path.join(ROOT, 'assets', 'music')); } catch { return []; } });
+}
+
+async function boot() {
+  stateModule = await import(pathToFileURL(path.join(ROOT, 'src', 'game', 'state.js')).href);
+  game = new stateModule.Game(readSave(), Date.now());
+  wire();
+
+  // whatever finished while the game was closed is waiting as news
+  const missed = game.advance(Date.now());
+  if (missed.length) game.away = stateModule.summarise(missed);
+  writeSave();
+  setInterval(() => {
+    const done = game.advance(Date.now());
+    if (done.length) tell(done);
+    changed(done.length > 0);
+  }, 500);
+
+  if (shotPath && arg('page')) runWins.set('page', openWindow(arg('page') + (query ? '?' + query : ''), { width: Number(arg('width') || 1280), height: Number(arg('height') || 720), title: 'Diorama Dungeons', tag: 'page', bare: flag('web') }));      // any page, for a picture of it
+  else if (shotPath && flag('solo')) runWins.set('solo', openWindow('src/dungeon.html?solo=1' + (query ? '&' + query : ''), { width: 1280, height: 720, title: 'Diorama Dungeons', tag: 'solo' }));
+  else if (!testing || flag('title')) openTitle();                // the game opens on its title page
+  else if (!game.heroes.length) openRun('intro');                 // test runs go straight in
+  else openTown();
+
+  if (!testing || process.env.DIORAMA_UPDATE_URL) updater.check(false);      // look for a newer version every time the game starts
+  if (testing) test();
+}
+
+async function test() {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const settle = async () => {
+    for (let i = 0; i < 160; i++) {
+      const ready = await Promise.all(allWindows().map((w) => w.webContents.executeJavaScript('window.__frames || 0').catch(() => 0)));
+      if (ready.length && ready.every((n) => n >= 5)) return;
+      await sleep(250);
+    }
+  };
+  await settle();
+  for (const step of (arg('do') || '').split(';').filter(Boolean)) {
+    const [what, a, b, c] = step.split(':');
+    // pretend to be the player: type into the first run window, press Enter, or click in a window
+    const target = a === 'town' ? townWin : [...runWins.values()][0];
+    if (what === 'type') for (const ch of a) for (const type of ['keyDown', 'char', 'keyUp']) [...runWins.values()][0].webContents.sendInputEvent({ type, keyCode: ch });
+    if (what === 'enter') for (const type of ['keyDown', 'keyUp']) [...runWins.values()][0].webContents.sendInputEvent({ type, keyCode: 'Enter' });
+    if (what === 'click' && target) {
+      const x = Number(b), y = Number(c);
+      target.webContents.sendInputEvent({ type: 'mouseMove', x, y });
+      target.webContents.sendInputEvent({ type: 'mouseDown', x, y, button: 'left', clickCount: 1 });
+      target.webContents.sendInputEvent({ type: 'mouseUp', x, y, button: 'left', clickCount: 1 });
+    }
+    if (what === 'hire') game.hire(Date.now());
+    if (what === 'send') { const rec = game.send(Number(a), Number(b || 1), Date.now()); if (rec) openRun(rec.id); }
+    if (what === 'go') game.send(Number(a), Number(b || 1), Date.now(), false, (c || '').split(',').filter(Boolean).map(Number));       // go:<leader>:<level>:<companions> sends without opening a window
+    if (what === 'wait') await sleep(Number(a));
+    changed(); await sleep(400); await settle();
+  }
+  // --js=a.js,b.js: run each file's script in the first window, waiting for the page to settle after each
+  for (const f of (arg('js') || '').split(',').filter(Boolean)) { await allWindows()[0].webContents.executeJavaScript(fs.readFileSync(path.resolve(f), 'utf8')).catch((e) => console.log('js step failed:', e.message)); await sleep(2500); await settle(); }
+  // --fps: count the frames each window draws over five seconds, and say what its graphics card is
+  if (flag('fps')) for (const w of allWindows()) {
+    const before = await w.webContents.executeJavaScript('window.__frames || 0'); await sleep(5000);
+    const after = await w.webContents.executeJavaScript('window.__frames || 0'), info = await w.webContents.executeJavaScript(`(() => { const c = document.createElement('canvas').getContext('webgl2'), e = c && c.getExtension('WEBGL_debug_renderer_info'); return [e ? c.getParameter(e.UNMASKED_RENDERER_WEBGL) : 'unknown', devicePixelRatio, innerWidth, innerHeight].join(' | '); })()`);
+    console.log(`FPS ${((after - before) / 5).toFixed(1)}  ${w.getTitle()}  ${info}`);
+  }
+  if (arg('scroll')) for (const w of allWindows()) await w.webContents.executeJavaScript(`window.scrollTo(0, ${Number(arg('scroll'))})`);
+  await sleep(shotDelay);
+  for (const w of allWindows()) {
+    const tag = w === townWin ? 'town' : 'run' + [...runWins].find(([, v]) => v === w)[0];
+    const file = path.resolve(shotPath || `${shotsPrefix}-${tag}.png`);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, (await w.webContents.capturePage()).toPNG());
+  }
+  app.quit();
+}
+
+app.whenReady().then(() => {
+  protocol.handle('game', (request) => {
+    const rel = decodeURIComponent(new URL(request.url).pathname);
+    const file = path.normalize(path.join(ROOT, rel));
+    if (!file.startsWith(ROOT + path.sep)) return new Response('Not found', { status: 404 });
+    return net.fetch(pathToFileURL(file).toString());
+  });
+  boot();
+});
+
+app.on('before-quit', () => { if (!testing) writeSave(); });
+app.on('window-all-closed', () => app.quit());
