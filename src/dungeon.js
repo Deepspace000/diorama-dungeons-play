@@ -12,6 +12,7 @@ import { DungeonRun, TICK, MOBS, heroStats, secretsOf, ratedOf, HARD } from './s
 import { CREATURE, CAST, KNOW_AT } from './sim/gear.js';
 import { moraleChange, LOOKS, runOptions, againWhy } from './game/state.js';
 import { conduct } from './game/conduct.js';
+import { useScript } from './game/script.js';
 import { buildWorld } from './world.js';
 import { loadSprites } from './sprite.js';
 import { RunView, loadGoods } from './view.js';
@@ -22,7 +23,7 @@ import { Governor } from './pace.js';
 import { Hud } from './hud.js';
 import { sfx, setMuted, isMuted, playMusic } from './audio.js';
 import { touch, onPinch } from './touch.js';
-import { FIRST_HINT, SECOND_HINT } from './game/talk.js';
+import { SAYINGS } from './game/talk.js';
 
 window.addEventListener('error', (e) => console.error('page error:', e.message));
 window.addEventListener('unhandledrejection', (e) => console.error('page error:', e.reason && (e.reason.stack || e.reason)));
@@ -52,6 +53,7 @@ const camera = new THREE.PerspectiveCamera(FOV, window.innerWidth / window.inner
 
 // which run is this window for?
 let game = desk ? await desk.state() : null;
+useScript(game && game.settings.script);
 let record = desk && params.has('run') ? (await desk.run(Number(params.get('run'))) || {}).rec || null : null;
 const levelId = record ? record.levelId : Number(params.get('dungeon') || 1);
 const level = getLevel(levelId);
@@ -234,14 +236,14 @@ function placeCamera(t, dt) {
 }
 const project = (x, y, z = 0) => { v3.set(x, y, z).project(camera); return [(v3.x * 0.5 + 0.5) * window.innerWidth, (-v3.y * 0.5 + 0.5) * window.innerHeight]; };
 
-// ── the very first thing a new player is told (FIRST_HINT), and a remark a little way into their first run (SECOND_HINT) ──
+// ── the very first thing a new player is told (SAYINGS.first), and a remark a little way into their first run (SAYINGS.second) ──
 let firstRun = false, remarked = false;
 const hintsOn = () => (desk ? game.settings.hints !== false : save.hints !== false) && !params.has('nohints');
 let firstName = '';
 // The name is given: say what kind of game this is (unless hints are off), then set off.
 function named(name) {
   firstName = name;
-  if (hintsOn()) { mode = 'hint'; hud.showHint(FIRST_HINT); } else setOff();
+  if (hintsOn()) { mode = 'hint'; hud.showHint(SAYINGS.first); } else setOff();
 }
 async function setOff() {
   mode = 'idle'; hud.hint = null;
@@ -360,7 +362,7 @@ function frame(now) {
   }
   if (mode === 'run' && run && firstRun && !remarked && run.t > 9 && !run.ending) {       // a word about the newcomer, once
     remarked = true;
-    if (run.t < 45 && hintsOn()) { hud.showHint(SECOND_HINT, touch.on ? 'Tap here to close' : 'Click here to close', true); if (desk) desk.setting('toldFirst', true); }
+    if (run.t < 45 && hintsOn()) { hud.showHint(SAYINGS.second, touch.on ? 'Tap here to close' : 'Click here to close', true); if (desk) desk.setting('toldFirst', true); }
   }
   if (run) view.frame(run, mode === 'run' ? alpha : 1, dt, t);
   // a glint on the cracked wall now and then, so a watchful player may think to click it

@@ -9,6 +9,7 @@
 import { DungeonRun, TICK, heroStats, heroPower, xpForLevel } from '../sim/run.js';
 import { DUNGEONS, getLevel } from '../levels.js';
 import { VOICES } from '../sim/barks.js';
+import { useScript } from './script.js';
 import { WEAPONS, PACKS, KIT, POTION, draughtOf, roman, STYLES, CAST, NAMES, KIN, DRUNK, KNOW_AT, SKILLS, WORN, TONICS, kitCap, kitOf, gearOf } from '../sim/gear.js';
 import { MOBS, HARD } from '../sim/run.js';
 import { QUESTS, QUESTS_AT_ONCE, ASK_AGAIN, PLACES_HIDDEN, askOf, payOf, questsFor } from './quests.js';
@@ -55,6 +56,9 @@ export function againWhy(heroes, levelId, now) {
   }
   return '';
 }
+// The power somebody must have before a quest can be accepted, or 0 if one of your adventurers has it already.
+// It is the least its dungeon is rated for. A bad mood does not count against them.
+export function questNeeds(quest, heroes) { const least = DUNGEONS[quest.level].power[0]; return heroes.some((h) => heroPower({ ...h, mood: 0 }) >= least) ? 0 : least; }
 export const isDrunk = (hero, now) => (hero.drunkUntil || 0) > now;
 // The kind of talker they are colours how hard a fall hits and where their spirits settle.
 const FALL_FEEL = { optimistic: 0.7, angry: 0.75, rigid: 0.85, dark: 0.9, scared: 1.25, depressed: 1.15, neurotic: 1.15 };
@@ -262,7 +266,7 @@ export class Game {
   quest(what, id, heroId, now) {
     const log = this.quests;
     if (what === 'accept') {
-      const a = askOf(id, log, this.found, now); if (a.state !== 'offer' || log.active.length >= QUESTS_AT_ONCE) return false;
+      const a = askOf(id, log, this.found, now); if (a.state !== 'offer' || log.active.length >= QUESTS_AT_ONCE || questNeeds(a.quest, this.heroes)) return false;
       log.active.push({ id: a.quest.id, got: 0, at: now }); return true;
     }
     const entry = log.active.find((e) => e.id === id), q = QUESTS[id]; if (!entry || !q) return false;
@@ -426,6 +430,7 @@ export class Game {
   }
   // Bring every run, and everyone at the tavern, up to the present. Returns the runs that finished since last time.
   advance(now) {
+    useScript(this.settings.script);           // any changes to the dialogue, before anybody speaks
     const done = [];
     for (let again = true, guard = 0; again && guard < 20000; guard++) {      // someone on repeat may fit in many trips
       again = false;

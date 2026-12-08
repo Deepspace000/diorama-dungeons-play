@@ -57,6 +57,7 @@ const GLYPHS = {
   '★': '...#.../...#.../#######/.#####./..###../.##.##./#.....#',
 };
 const FONT = Object.fromEntries(Object.entries(GLYPHS).map(([k, v]) => [k, v.split('/')]));
+export const canDraw = (ch) => Object.hasOwn(FONT, ch);
 // Little pictures for what is in a pack.
 const ICON_ART = {
   sword:  '.......##/......###/.....###./....###../#..###.../.####..../..##...../.#.##..../#...#....',

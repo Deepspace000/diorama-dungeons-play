@@ -6,7 +6,9 @@ import { buildTown, YAW } from './town.js';
 import { loadSprites } from './sprite.js';
 import { Lens } from './post.js';
 import { Governor } from './pace.js';
-import { Hud, drawText, textWidth, wrapText } from './hud.js';
+import { Hud, drawText, textWidth, wrapText, canDraw } from './hud.js';
+import { readScript } from './game/script.js';
+import { NEWS } from './news.js';
 import { webDesk } from './webdesk.js';
 import { sfx, setMuted, isMuted } from './audio.js';
 import { progress, ready, painted } from './loading.js';
@@ -41,6 +43,21 @@ let update = null, barAt = 0;                       // the Windows version updat
 if (desktop) { desk.update.onChange((u) => { update = u; }); update = await desk.update.state(); }
 let panel = params.get('panel');                    // null, or which small page is open: 'confirm', 'load', 'settings', 'bye'
 const hasGame = () => state.heroes.length > 0;
+// what's new: opens by itself the first time the Windows version starts after an update, but not for somebody who has never played
+const news = { at: 0, max: 0, pull: null, bar: null };
+if (desktop && state.settings.newsSeen !== update.version) { if (hasGame() && !panel) panel = 'news'; desk.setting('newsSeen', update.version); }
+const scrollNews = (by) => { news.at = clamp(news.at + by, 0, news.max); };
+
+// ── a file from the dialogue editor ──
+let told = '';                                      // how it went, shown under the settings
+const picker = Object.assign(document.createElement('input'), { type: 'file', accept: '.html,.htm,.json' }); picker.id = 'script'; picker.style.display = 'none'; document.body.append(picker);
+picker.addEventListener('change', async () => {
+  const file = picker.files[0]; if (!file) return;
+  const got = file.size < 5e6 ? readScript(await file.text(), canDraw) : null; picker.value = '';
+  if (!got) { told = 'That is not a file from the editor.'; return; }
+  await desk.setting('script', got.script); sfx('chime');
+  told = `Loaded: ${got.script.adds.length} new, ${got.script.edits.length} changed` + (got.skipped ? `, ${got.skipped} left out.` : '.');
+});
 
 // ── what the buttons do ──
 async function press(id) {
@@ -51,6 +68,7 @@ async function press(id) {
   else if (id === 'continue' || id === 'loadit') { if (hasGame()) await desk.town(true); }
   else if (id === 'load') panel = 'load';
   else if (id === 'settings') panel = 'settings';
+  else if (id === 'news') { panel = 'news'; news.at = 0; }
   else if (id === 'exit') { if (!(await desk.quit())) panel = 'bye'; }
   else if (id === 'update') { if (update.phase === 'ready') await desk.update.restart(); else await desk.update.check(); }
   else if (id === 'restart') await desk.update.restart();
@@ -59,6 +77,8 @@ async function press(id) {
   else if (id === 'sound') { setMuted(!isMuted()); desk.setting('muted', isMuted()); }
   else if (id === 'nudges') desk.setting('nudges', !(state.settings.nudges !== false));
   else if (id === 'hints') desk.setting('hints', !(state.settings.hints !== false));
+  else if (id === 'script') window.addEventListener('click', () => picker.click(), { once: true });      // a browser only opens its file box on a finished click
+  else if (id === 'noscript') { await desk.setting('script', null); told = 'The dialogue is as it was.'; }
   else if (id === 'notify') desk.setting('notify', state.settings.notify !== true);
 }
 
@@ -86,6 +106,36 @@ function drawUpdate(c, W, H, dt) {
   } else barAt = 0;
   return true;
 }
+
+// ── what's new: a page that scrolls by wheel, finger, arrow keys or the bar at its side ──
+function drawNews(c, W, H) {
+  c.fillStyle = 'rgba(6,4,14,0.55)'; c.fillRect(0, 0, W, H);
+  const w = Math.min(290, W - 16), h = Math.min(230, H - 20), x = Math.round((W - w) / 2), y = Math.round((H - h) / 2), top = y + 24, room = h - 48, title = "What's new", dark = { fill: '#3d2c22', edge: '#8a744e', color: '#f6f0df' };
+  hud.panel(x, y, w, h, 'back');
+  drawText(c, title, x + Math.round((w - textWidth(title)) / 2), y + 10, '#3d2c22', 1, false);
+  c.save(); c.beginPath(); c.rect(x + 4, top, w - 8, room); c.clip();
+  let yy = top + 3 - Math.round(news.at); const from = yy;
+  for (const n of NEWS) {
+    drawText(c, 'Version ' + n.version, x + 12, yy, '#b8741a', 1, false); yy += 13;
+    for (const l of n.lines) { c.fillStyle = '#8a744e'; c.fillRect(x + 14, yy + 3, 3, 3); for (const t of wrapText(l, w - 48)) { drawText(c, t, x + 22, yy, '#3d2c22', 1, false); yy += 10; } yy += 3; }
+    yy += 7;
+  }
+  c.restore();
+  news.max = Math.max(0, yy - from - room); news.at = Math.min(news.at, news.max); news.bar = null;
+  if (news.max) {
+    const thumb = Math.max(12, Math.round(room * room / (room + news.max))), bx = x + w - 13;
+    c.fillStyle = '#cbbd98'; c.fillRect(bx, top, 6, room); c.fillStyle = '#7a5a3a'; c.fillRect(bx, top + Math.round((room - thumb) * news.at / news.max), 6, thumb);
+    news.bar = { x: bx - 4, travel: Math.max(1, room - thumb) };
+  }
+  hud.button('back', 'Good', x + Math.round((w - textWidth('Good') - 8) / 2), y + h - 19, dark);
+  hud.buttons.push({ id: 'nothing', x, y, w, h });
+}
+window.addEventListener('wheel', (e) => { if (panel === 'news') scrollNews(e.deltaY * 0.3); }, { passive: true });
+window.addEventListener('pointermove', (e) => {
+  const p = news.pull; if (!p || panel !== 'news') return;
+  const by = (e.clientY - p.y) / hud.zoom; p.y = e.clientY; scrollNews(p.bar ? by * news.max / news.bar.travel : -by);      // the bar goes with the pointer; the page itself is pushed
+});
+for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, () => { news.pull = null; });
 
 // ── lettering ──
 function draw(dt) {
@@ -121,9 +171,11 @@ function draw(dt) {
   const note = 'An early build. Everything here is a placeholder.';
   if (!(update && drawUpdate(c, W, H, dt)) && textWidth(note) < W - 10) drawText(c, note, Math.round((W - textWidth(note)) / 2), H - 14, '#6a6488');
   if (update) drawText(c, 'v' + update.version, 5, H - 12, '#6a6488');
+  if (!panel) hud.button('news', "What's new", W - textWidth("What's new") - 12, 5);
 
   // the small pages
-  if (panel) {
+  if (panel === 'news') drawNews(c, W, H);
+  else if (panel) {
     c.fillStyle = 'rgba(6,4,14,0.55)'; c.fillRect(0, 0, W, H);
     const w = Math.min(250, W - 12), rows = [];
     let heading = '', buttons = [['back', 'Back']];
@@ -136,7 +188,8 @@ function draw(dt) {
     } else if (panel === 'settings') {
       heading = 'Settings';
       rows.push(['Sound', ink, ['sound', isMuted() ? 'Off' : 'On']], ['Nudges during a run', ink, ['nudges', state.settings.nudges !== false ? 'On' : 'Off']], ['Hints', ink, ['hints', state.settings.hints !== false ? 'On' : 'Off']]);
-      if (desktop) rows.push(['Notices when they come home', ink, ['notify', state.settings.notify === true ? 'On' : 'Off']]);
+      { const sc = state.settings.script; rows.push([sc ? `Your dialogue: ${sc.adds.length + sc.edits.length} changes` : 'Your own dialogue', ink, ['script', 'Load file']]); if (sc) rows.push(['', ink, ['noscript', 'Take it out']]); if (told) rows.push([told, '#3d7a3a']); }
+      if (desktop) rows.splice(3, 0, ['Notices when they come home', ink, ['notify', state.settings.notify === true ? 'On' : 'Off']]);
     } else if (panel === 'bye') { heading = 'Exit'; rows.push(...wrapText('This is a browser tab, so there is no desktop to go back to: just close the tab. Your game is saved.', w - 24).map((t) => [t])); }
     const h = 34 + rows.length * 15 + 22, x = Math.round((W - w) / 2), py = Math.max(4, Math.round((H - h) / 2));
     hud.panel(x, py, w, h, 'back');
@@ -153,8 +206,8 @@ function draw(dt) {
 }
 
 window.addEventListener('pointermove', (e) => { if (e.pointerType === 'touch') return; const over = hud.click(e.clientX, e.clientY); hud.hover(e.clientX, e.clientY); document.body.style.cursor = over && over !== 'nothing' ? 'pointer' : 'default'; });
-window.addEventListener('pointerdown', (e) => { const hit = e.pointerType === 'touch' ? hud.tap(e.clientX, e.clientY) : hud.click(e.clientX, e.clientY); if (hit) press(hit); else if (panel) panel = null; });
-window.addEventListener('keydown', (e) => { if (e.key === 'Escape') panel = null; if (e.key === 'Enter' && !panel) press(hasGame() ? 'continue' : 'start'); });
+window.addEventListener('pointerdown', (e) => { const hit = e.pointerType === 'touch' ? hud.tap(e.clientX, e.clientY) : hud.click(e.clientX, e.clientY); if (hit === 'nothing' && panel === 'news') news.pull = { y: e.clientY, bar: !!news.bar && e.clientX / hud.zoom >= news.bar.x }; else if (hit) press(hit); else if (panel) panel = null; });
+window.addEventListener('keydown', (e) => { const by = { ArrowUp: -14, ArrowDown: 14, PageUp: -120, PageDown: 120, Home: -9999, End: 9999 }[e.key]; if (by && panel === 'news') { scrollNews(by); return; } if (e.key === 'Enter' && panel === 'news') { panel = null; return; } if (e.key === 'Escape') panel = null; if (e.key === 'Enter' && !panel) press(hasGame() ? 'continue' : 'start'); });
 function resize() { const w = window.innerWidth, h = window.innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); lens.setSize(); hud.resize(w, h); }
 window.addEventListener('resize', resize); resize();
 

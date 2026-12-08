@@ -15,10 +15,11 @@ import { PITCHES, POSTER_STYLE, STRENGTHS } from './game/posters.js';
 import { ASSETS } from './assets.js';
 import { webDesk } from './webdesk.js';
 import { VOICE_LINES, tongue } from './sim/barks.js';
-import { TAVERN_TALK, HOME_AGAIN, EMPTY_HANDED, AT_PLACE, THANKS } from './game/talk.js';
+import { useScript } from './game/script.js';
+import { TAVERN_TALK, HOME_AGAIN, AT_PLACE, THANKS, SAYINGS } from './game/talk.js';
 import { sfx, setMuted, isMuted } from './audio.js';
 import { touch, onPinch } from './touch.js';
-import { Game, moodOf, moodWord, shelfOf, shopsOpen, giveTo, plansFor, planIndex, slotsOf, MORALE, LOOKS, HEALTH, isDrunk, REWARD, rewardWait, hardestOpen } from './game/state.js';
+import { Game, questNeeds, moodOf, moodWord, shelfOf, shopsOpen, giveTo, plansFor, planIndex, slotsOf, MORALE, LOOKS, HEALTH, isDrunk, REWARD, rewardWait, hardestOpen } from './game/state.js';
 import { BUILDINGS, ACTIVITIES, BREW, SHOPS, MATERIAL_PRICE, describe, UPGRADES, FOUND_AT, levelOf, upgradeOf, lacking, some, needsList } from './game/buildings.js';
 import { heroStats, heroPower, partyPower, MOBS, HARD, CROWD, ratedOf } from './sim/run.js';
 import { GIVERS, QUESTS, PLACES_HIDDEN, QUESTS_AT_ONCE, askOf, payOf, taskOf } from './game/quests.js';
@@ -86,7 +87,7 @@ const lens = new Lens(renderer, { flat: true }), governor = new Governor(rendere
 const sparks = new Sparks(scene);
 const blobTex = softTex('fx/blob.png');
 
-let state = await desk.state();
+let state = await desk.state(); useScript(state.settings.script);
 if (state.settings.muted || params.has('mute')) setMuted(true);
 
 let chosen = null, hover = null, hoverWho = null;
@@ -200,7 +201,7 @@ function moveActors(dt) {
       const hero = state.heroes.find((h) => h.id === a.id);
       if (!hero || !hero.haul) {                                // there: in it goes
         const got = hero && hero.banked ? hero.banked.gold : 0;
-        if (got > 0) pour(got); else say(a, EMPTY_HANDED);
+        if (got > 0) pour(got); else say(a, SAYINGS.empty);
         a.mode = 'walking'; a.path = null; a.spot = freeSpot(a); a.way = [town.spots[a.spot]];
       } else {
         const order = state.heroes.filter((q) => q.haul && q.haul.since === hero.haul.since && q.id < hero.id).length;
@@ -334,7 +335,7 @@ class TownHud extends Hud {
     // over anyone with a quest: a yellow mark for one to offer, a green star when it is done and can be handed in
     if (place !== 'inside') for (const f of folk) {
       if (!here(f) || (f.area !== area && f !== view.hover)) continue;
-      const a = askOf(f.giver, s.quests, s.found, now), [fx, fy] = at(f.at.x, 2.3, f.at.z), bob = Math.round(Math.sin(this.time * 4 + f.at.x) * 1.5), under = fx < 190 && fy < 51 + s.heroes.length * 77, mark = a.state === 'offer' ? ['!', '#ffe36a'] : a.state === 'ready' ? ['★', '#92e56c'] : a.state === 'active' ? ['...', '#9aa0b8'] : null;
+      const a = askOf(f.giver, s.quests, s.found, now), [fx, fy] = at(f.at.x, 2.3, f.at.z), bob = Math.round(Math.sin(this.time * 4 + f.at.x) * 1.5), under = fx < 190 && fy < 51 + s.heroes.length * 77, mark = a.state === 'offer' ? ['!', questNeeds(a.quest, s.heroes) ? '#8f88aa' : '#ffe36a'] : a.state === 'ready' ? ['★', '#92e56c'] : a.state === 'active' ? ['...', '#9aa0b8'] : null;
       if (mark && !under) { const w2 = textWidth(mark[0]); c.fillStyle = mark[1]; c.fillRect(fx - 6, fy - 9 + bob, 13, 13); c.fillRect(fx - 1, fy + 4 + bob, 3, 2); c.fillStyle = 'rgba(16,10,32,0.95)'; c.fillRect(fx - 5, fy - 8 + bob, 11, 11); drawText(c, mark[0], Math.round(fx + 1 - w2 / 2), fy - 6 + bob, mark[1]); }
       if (f === view.hover || f === view.chosen) this.tag(f.name, fx, fy - 22, '#fff2a8');
     }
@@ -760,7 +761,7 @@ class TownHud extends Hud {
     drawText(c, price, x + w - textWidth(price) - 8, y + h - 13, '#3d2c22', 1, false);
     const can = s.heroes.length < s.hire.beds && s.gold >= o.cost;
     if (can) this.button(`hire:${o.id}`, 'Hire', x + 4, y + h + 4, { fill: '#3d2c22', edge: '#8a744e', color: '#f6f0df' });
-    else drawText(c, s.heroes.length >= s.hire.beds ? 'no bed' : 'too dear', x + 6, y + h + 7, '#b9b0d6');
+    else drawText(c, s.heroes.length >= s.hire.beds ? 'no bed' : 'too expensive', x + 6, y + h + 7, '#b9b0d6');
   }
   // Somebody with a quest: what they want, where it is, what they give for it.
   giver(site, s, now, W, H) {
@@ -775,7 +776,7 @@ class TownHud extends Hud {
       say(a.state === 'ready' ? `Done: ${taskOf(q)}.` : `${taskOf(q)} in ${L.name} (power ${R[0]} to ${R[1]}).`, '#a8641a');
       if (a.state === 'active') say((q.n > 1 ? `${a.entry.got} of ${q.n} so far. ` : 'Not done yet. ') + `Anyone you send to ${L.name} will see to it on the way.`, soft);
       say('Pays ' + [`${pay.gold} gold`, pay.gems ? `${pay.gems} gem${pay.gems > 1 ? 's' : ''}` : '', needsList(pay.finds), gift ? `and the ${WORN[gift].name}: ${WORN[gift].does}` : ''].filter(Boolean).join(', ').replace(', and', ' and') + '.' + (a.again ? ' You have done this one before, so it pays half.' : ''), '#3d7a3a');
-      if (a.state === 'offer') { if (full) say(`You already have ${QUESTS_AT_ONCE} quests. Finish one first, or give one up.`, '#a8322a'); else buttons.push([`quest:accept:${site.giver}`, 'Accept']); }
+      if (a.state === 'offer') { if (full) say(`You already have ${QUESTS_AT_ONCE} quests. Finish one first, or give one up.`, '#a8322a'); else if (questNeeds(q, s.heroes)) { say(`Too hard for now: one of your adventurers needs power ${questNeeds(q, s.heroes)} first.`, '#a8322a'); buttons.push(['nothing', 'Accept']); } else buttons.push([`quest:accept:${site.giver}`, 'Accept']); }
       if (a.state === 'offer' || a.state === 'active') buttons.push([`showdungeon:${q.level}`, `Show ${L.name}`]);
       if (a.state === 'active') buttons.push([`quest:drop:${q.id}`, 'Give up']);
       if (a.state === 'ready' && gift) { say(`Who should have the ${WORN[gift].name}? It is worn ${{ head: 'on the head', hands: 'on the hands', feet: 'on the feet', back: 'on the back', charm: 'as a charm' }[WORN[gift].place]}. What they wear there now is sold for half.`, soft); for (const h of s.heroes) buttons.push([`quest:handin:${q.id}:${h.id}`, h.name]); }
@@ -788,7 +789,7 @@ class TownHud extends Hud {
     if (icon) { const n = goodsMeta.ids.indexOf(icon), k = goodsMeta.size; if (n >= 0) { c.imageSmoothingEnabled = false; c.drawImage(goodsImg, n * k, 0, k, k, x + w - 46, y + 20, 36, 36); } }
     else { const img = folkImg[q && q.icon.startsWith('who:') && !site.thanked ? q.icon.slice(4) : G.sprite]; if (img && img.complete) { c.imageSmoothingEnabled = false; c.drawImage(img, 0, 0, 32, 32, x + w - 44, y + 22, 32, 32); } }
     lines.forEach(([t, col], i) => drawText(c, t, x + 10, y + 22 + i * 10, col, 1, false));
-    rows.forEach((r, i) => r.forEach(([id, label, dx]) => this.button(id, label, x + dx, y + h - 3 - (rows.length - i) * 16, dark)));
+    rows.forEach((r, i) => r.forEach(([id, label, dx]) => this.button(id, label, x + dx, y + h - 3 - (rows.length - i) * 16, id === 'nothing' ? { fill: '#cfc3a4', edge: '#b9ab88', color: '#978a6c', flat: true } : dark)));
     this.buttons.push({ id: 'nothing', x, y, w, h });
   }
   // Every quest under way, then everybody else with something to ask.
@@ -1106,7 +1107,7 @@ if (desk.setViewer) desk.setViewer(openFrame);
 if (params.has('frame')) { const r = state.runs[0]; if (r) { if (params.get('frame') === 'min') { minis.set(r.id, {}); layout(); } else openFrame(r.id, params.get('frame')); } }       // testing aid: float, dock, max or min
 
 const settled = () => { town.setBuilt(state.built); town.setFound(state.found, state.quests.done); for (const f of folk) f.sprite.group.visible = f.shadow.visible = here(f); };
-desk.onChange((s) => { state = s; settled(); sync(false); tabs(); });
+desk.onChange((s) => { state = s; useScript(s.settings.script); settled(); sync(false); tabs(); });
 settled(); sync(true);
 if (params.has('lengths')) console.log('error lengths ' + JSON.stringify(Object.fromEntries(Object.entries(town.ways).map(([k, w]) => [k, Math.round(w.reduce((n, p, i) => (i ? n + Math.hypot(p[0] - w[i - 1][0], p[1] - w[i - 1][1]) : 0), 0))]))), Math.round(performance.now()));
 window.__town = town; window.__hud = hud; window.__actors = actors; window.__project = project; window.__showAll = (mode) => { for (const r of state.runs) openFrame(r.id, mode); };       // testing aids

@@ -1,0 +1,31 @@
+// What is new in each version, newest first, for "What's new" on the title page. The Windows version opens it
+// by itself the first time it starts after an update. The first entry must be for the version in package.json
+// (tools/game-test.mjs checks). Write it for players: what they will notice, in a line or two each.
+export const NEWS = [
+  { version: '0.0.10', lines: [
+    'Write your own dialogue: every line in the game can be changed, taken out or added to with the dialogue editor, then loaded under Settings.',
+    "This page: what's new, after every update.",
+    'Quests that are too hard for all your adventurers cannot be accepted yet. Their mark is grey.',
+  ] },
+  { version: '0.0.9', lines: [
+    'Everybody in town has their name above their head.',
+    'Sending an adventurer opens a small window at the side.',
+    'Send again works straight away for anyone with more than a quarter of their health. Anyone worse off needs rest first.',
+    'A red cross on every box, and a click outside closes it too.',
+    'Rest is now "Rest: to bed!".',
+  ] },
+  { version: '0.0.8', lines: ['A loading screen with a numbered bar.'] },
+  { version: '0.0.7', lines: [
+    'Parties fight as a brawl, against whole packs of creatures.',
+    'Bosses can land crushing blows. The right armour softens them.',
+    'The small map in the dungeons is gone: it covered the adventurer.',
+  ] },
+  { version: '0.0.6', lines: [
+    'Five tiers of gear, and shops that can be improved.',
+    'Quests from ten people around the town and the hills.',
+    'Hidden places to find, and a bigger town.',
+    'Four settings for each dungeon, up to Deadly.',
+  ] },
+  { version: '0.0.5', lines: ['The Painted Hills: a second area with six dungeons, traps and new creatures.', 'Touch screens.'] },
+  { version: '0.0.4', lines: ['The Windows version updates itself.', 'Dungeon windows can be pulled to any size, and minimised to a tab.'] },
+];
