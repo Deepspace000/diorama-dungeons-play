@@ -15,34 +15,34 @@ export const WEAKNESS_LINES = {
   },
   bash: {
     fits: ['Crushing will work well here.', 'A good thump should do it.', 'This wants a club, and I have one.', 'Hit it hard and it cracks.', 'Something heavy. Got that.', 'Thump first, questions later.'],
-    lacks: ['Crushing would work well here. I have nothing heavy.', 'A club would serve better than this.', 'It wants a good crack. Nothing to crack it with.', 'No club. This will take a while.', 'Something heavy would break it.', 'I am only scratching the shell.'],
+    lacks: ['Crushing would work well here. I have nothing heavy.', 'A club would serve better than this.', 'It wants a good crack. Nothing to crack it with.', 'No club. This will take a while.', 'Something heavy would break it.', 'I am only scratching it.'],
   },
   stab: {
-    fits: ['A quick thrust will do it.', 'Stick it and it drops.', 'A point is what this wants.', 'Good thing I brought the spear.', 'Jab it. That is the trick.', 'Keep it on the end of the spear.'],
-    lacks: ['A spear would skewer it. I did not bring one.', 'Hard to pin without a point.', 'It wants a spear, and mine is at home.', 'No point to stick it with.', 'A thrust would do it. I cannot.', 'Hard to hit without the reach.'],
+    fits: ['A quick thrust will do it.', 'Stick it and it drops.', 'A point is what this wants.', 'Good thing I brought something pointed.', 'Jab it. That is the trick.', 'One good poke should do it.'],
+    lacks: ['A spear would skewer it. I did not bring one.', 'This would be easier with a spear.', 'It wants a spear, and mine is at home.', 'I have nothing pointed to stick it with.', 'A thrust would do it. I cannot.', 'Hard to hit without the reach.'],
   },
 };
 
 // Lines by moment. Entries under "see", "seeAgain", "kill" and "equip" are per creature or
 // weapon; "any" can be said of all of them.
 export const BARKS = {
-  start: ['Down we go.', 'Mind the rungs...', 'Deep breath. In I go.', 'Smells of moss and trouble.', 'Lantern lit. Nerves steady. Mostly.', 'Here goes nothing. Or something.', 'One rung at a time.',
-    'Right. Into the dark.', 'If I shout, pretend you heard nothing.', 'Boots laced. Sword loose. Off I go.', 'It always looks deeper from the top.', 'No sense standing about up here.',
+  start: ['Down we go.', 'Mind the rungs...', 'Deep breath. In I go.', 'Smells of moss and trouble.', 'Lantern lit. Nerves steady. Mostly.', 'Here goes nothing.', 'One rung at a time.',
+    'Right. Into the dark.', 'If I scream, it was the echo.', 'Boots laced. Sword loose. Off I go.', 'It always looks deeper from the top.', 'No sense standing about up here.',
     'Let us see what is at the bottom.', 'Cold air coming up. Lovely.'],
   startAgain: ['Back again.', 'I know this ladder well.', 'Once more into the hollow.', 'Same hole, fresh legs.', 'This place again. Right.', 'I could do this ladder in my sleep.', 'Let us see if it remembers me.',
     'Second time lucky. Or third. I lost count.', 'Round we go again.', 'Nothing down here has moved, I expect.', 'I left a perfectly good sandwich down here.', 'Familiar damp. Almost homely.'],
   arrive: ['Look at them glow...', 'Pretty. Probably poisonous.', 'Mushrooms taller than me.', 'Well. It is certainly a cave.', 'Bigger than it looked from above.', 'Somebody should sweep down here.',
-    'Listen to that echo.', 'So this is what is under the hill.', 'Dark, damp and unfriendly. As promised.', 'Mind the puddles.', 'Not a soul. Good. Or bad.', 'It goes on a fair way.'],
+    'Listen to that echo.', 'So this is what is under the hill.', 'Dark, damp and unfriendly. As promised.', 'Mind the puddles.', 'Not a soul. I hope that is good.', 'It goes on a fair way.'],
   see: {
     slime: ['A slime...', 'Slime ahead.', 'Something is wobbling over there.', 'That puddle has opinions.', 'Jelly, and it is coming this way.', 'A slime. Mind the boots.', 'It wobbles. I do not trust it.', 'Green, wet and heading for me.'],
     slimelet: ['Now there are two!', 'It split. Of course it split.', 'Little ones. Wonderful.', 'Two for the price of one.', 'It had children. In the middle of a fight.', 'Smaller, but twice as many.', 'Oh, come on.', 'Halves. Angry halves.'],
-    bat: ['Bats. Keep your head down.', 'Wings in the dark...', 'Eyes on the ceiling.', 'Something leathery up there.', 'A bat. And it has seen me.', 'Squeaking. Never a good sign.', 'That is not a leaf hanging there.', 'Bats. Hat on, head down.'],
+    bat: ['Bats. Keep your head down.', 'Wings in the dark...', 'There are eyes on the ceiling.', 'Something leathery up there.', 'A bat. And it has seen me.', 'Squeaking. Never a good sign.', 'That is not a leaf hanging there.', 'Bats. Hat on, head down.'],
     spider: ['Spider! Above me!', 'Urgh. Legs. So many legs.', 'Something on a thread. Dropping.', 'Do not look up. I looked up.', 'A spider, and not a small one.', 'It was waiting for me. Rude.', 'Eight eyes, all on me.', 'That thread is thicker than my belt.'],
     boss: ['That is a very large slime.', 'So you are the one in charge.', 'Those crystals look sharp.', 'It fills half the room.', 'I have seen smaller ponds.', 'That is not a hill. It is breathing.', 'Big, glassy and awake. Splendid.', 'The floor shakes when it moves.'],
     beetle: ['A beetle. Look at the shell on it.', 'Something armoured, coming this way.', 'A beetle the size of a dog.', 'Hard shell, bad temper.', 'It is lowering its head. That means trouble.', 'Clicking. Something is clicking.', 'Six legs and a helmet.', 'A beetle. Mind the horn.'],
     sporeling: ['A walking mushroom. Of course.', 'That toadstool has legs.', 'The mushroom is looking at me.', 'A toadstool out for a stroll.', 'Fungus on the march.', 'It puffs. Do not stand near it.', 'Supper is walking towards me.', 'Something dusty, shuffling closer.'],
-    bossBeetle: ['A beetle the size of a cart.', 'That shell could stop a ballista.', 'That is a wall. With legs.', 'The biggest shell I ever saw.', 'It could carry a barn on its back.', 'Its horn is longer than I am.', 'So that is what dug these halls.', 'Armour all the way round. Lovely.'],
-    bossBat: ['That is no ordinary bat.', 'The roof just unfolded its wings.', 'A bat with wings like a sail.', 'I thought that was part of the ceiling.', 'It blots out the whole roof.', 'Those ears heard me coming an hour ago.', 'The big one. The others wait on it.', 'Wings like barn doors.'],
+    bossBeetle: ['A beetle the size of a cart.', 'That shell could stop a cannonball.', 'That is a wall. With legs.', 'The biggest shell I ever saw.', 'It could carry a barn on its back.', 'Its horn is longer than I am.', 'So that is what dug these halls.', 'Armour all the way round. Lovely.'],
+    bossBat: ['That is no ordinary bat.', 'The roof just unfolded its wings.', 'A bat with wings like a sail.', 'I thought that was part of the ceiling.', 'It blots out the whole roof.', 'Those ears heard me coming an hour ago.', 'The big one. The others do as it says.', 'Wings like barn doors.'],
     bossSpider: ['So that is what spun all this.', 'The mother of every spider down here.', 'All this web leads to her.', 'She is bigger than the door.', 'Eight legs, each as long as me.', 'The thread she hangs on is a rope.', 'I have found the weaver.', 'That is too much spider.'],
     bossSpore: ['The whole cave is one mushroom...', 'It is breathing. The room is breathing.', 'A toadstool the size of a house.', 'The air is thick with it.', 'So this is what the little ones grow into.', 'It has roots in every wall.', 'That cap could shade a village.', 'Old, huge and dusty. And awake.'],
     any: ['Something moved.', 'Not alone down here.', 'I heard that.', 'Company.', 'Something is coming.', 'There. In the shadow.', 'Whatever that is, it has seen me.', 'Trouble, dead ahead.', 'I knew it was too quiet.', 'Eyes. Over there.'],
@@ -59,7 +59,7 @@ export const BARKS = {
     slime: ['Sticky.', 'I will be scraping that off for days.', 'Splat.', 'That is my good boot.', 'Jelly everywhere.', 'It popped. They do that.', 'Wipe the blade. Move on.', 'One puddle fewer.'],
     slimelet: ['Pop.', 'Squish.', 'Splish.', 'Tiny splat.', 'Like stepping on a grape.', 'And the other half.', 'Small, but it counts.', 'Plip.'],
     bat: ['Got you.', 'Back to roost. For good.', 'Out of the air.', 'No more squeaking from that one.', 'Down it flutters.', 'Wings folded.', 'That one will not be in my hair.', 'Grounded.'],
-    spider: ['Never liked spiders.', 'Eight legs, no luck.', 'Legs up. Good.', 'Curled up like they do.', 'That is one thread cut.', 'I am checking my collar anyway.', 'Squashed. Thoroughly.', 'No more web from you.'],
+    spider: ['Never liked spiders.', 'Eight legs, no luck.', 'Legs up. Good.', 'Curled up like they do.', 'One spider fewer.', 'I am checking my collar anyway.', 'Squashed. Thoroughly.', 'No more web from you.'],
     boss: ['It is done. It is really done!', 'Old Shardback, shattered.', 'Crystals everywhere. Mind your feet.', 'The big one is down!', 'That was the worst of it.', 'It will take a week to mop that up.', 'Biggest splat of my life.', 'I am still standing. It is not.'],
     beetle: ['Cracked it.', 'Like opening a walnut.', 'On its back. Legs waving.', 'Shell and all.', 'That helmet did not help.', 'Crunch.', 'One less to click at me.', 'Split down the middle.'],
     sporeling: ['Chopped.', 'Hold your breath...', 'Sliced, like for a stew.', 'Mind the dust.', 'Back to the compost.', 'One toadstool, felled.', 'Do not breathe yet.', 'It puffed its last.'],
@@ -67,15 +67,15 @@ export const BARKS = {
     bossBat: ['The roof is quiet now.', 'Grounded for good.', 'No more shadow overhead.', 'It folds up smaller than I thought.', 'The squeaking has stopped. All of it.', 'Out of the air at last.'],
     bossSpider: ['No more spinning.', 'She has spun her last.', 'The web has no owner now.', 'Legs curled. All eight.', 'I will dream about that one.', 'The weaver is done.'],
     bossSpore: ['It has stopped breathing. Good.', 'The big cap is down.', 'Felled, like an old tree.', 'The dust is settling at last.', 'No more puffing from that.', 'That was the root of it all.'],
-    any: ['That is that.', 'One less.', 'Down you go.', 'Next.', 'Done.', 'And stay there.', 'Sorted.', 'That will do.', 'Another one down.', 'Off my list.', 'Good riddance.', 'No trouble at all. Some trouble.',
+    any: ['That is that.', 'One less.', 'Down you go.', 'Next.', 'Done.', 'And stay down.', 'Sorted.', 'That will do.', 'Another one down.', 'Off my list.', 'Good riddance.', 'No trouble at all. Well, some trouble.',
       'Where was I?', 'Right. Onwards.', 'Not so fierce now.', 'That settles that.'],
   },
   weakHit: ['It felt that!', 'Right where it is soft.', 'That is the way.', 'It did not like that one bit.', 'There is the soft spot.', 'Now that works.', 'Found the gap.', 'That went in deep.', 'Oh, it noticed that.',
     'Same again, I think.', 'So that is how.', 'It flinched!', 'Right tool, right place.', 'That is what hurts it.'],
   crit: ['Ha!', 'Clean hit!', 'That is the stuff.', 'Right on the nose!', 'Perfect.', 'It never saw that coming.', 'That one counted.', 'Square on!', 'I meant that one.', 'There!', 'Lovely swing.',
-    'All of my weight behind that.', 'By the book.', 'Now that was a hit.'],
+    'All of my weight behind that.', 'Just like I practised.', 'Now that was a hit.'],
   hurt: ['Ow!', 'Ngh!', 'Careless...', 'That stung.', 'Oof!', 'Hey!', 'Gah!', 'That will bruise.', 'Not the arm!', 'Watch it!', 'Argh. Right.', 'I felt that.', 'Too slow, me.', 'Ow. Fair hit.', 'My own fault.',
-    'Hss. That bit.', 'Mind the elbow!', 'Rude.', 'That one got through.', 'Agh!'],
+    'Hss! It bit me!', 'Mind the elbow!', 'Rude.', 'That one got through.', 'Agh!'],
   lowHealth: ['I cannot take much more.', 'Getting dizzy...', 'I need a rest. Badly.', 'One more of those and I am done.', 'Everything hurts.', 'My legs are going.', 'I am running on stubbornness.',
     'Seeing spots...', 'This is going badly.', 'Not much left in me.'],
   cleanFight: ['Not a scratch.', 'Too easy.', 'Barely broke a sweat.', 'It never laid a claw on me.', 'Clean as you like.', 'Untouched. Write it down.', 'That is how it should go.', 'Tidy work.',
@@ -83,13 +83,13 @@ export const BARKS = {
   web: ['Urk! Sticky!', 'Get... off... me!', 'I can barely lift my arm.', 'It is all over me!', 'Like wading through glue.', 'Stuck fast!', 'Webbed. Wonderful.', 'My sword arm is tied!', 'Pull... come on...',
     'I will be picking this off for days.'],
   dodge: ['Too slow!', 'Missed me!', 'Whoa. Close.', 'Nearly!', 'Not today.', 'Felt the wind of that.', 'Over here now!', 'Nice try.', 'Ha, wide!', 'That would have hurt.'],
-  slammed: ['Oof. Heavy.', 'My ribs...', 'It hits like a cart.', 'Flattened. Briefly.', 'All the air went out of me.', 'I saw stars.', 'That rattled my teeth.', 'Like being sat on.', 'Up. Get up.', 'Ugh. Is that everything?'],
+  slammed: ['Oof. Heavy.', 'My ribs...', 'It hits like a cart.', 'Flattened. Briefly.', 'All the air went out of me.', 'I saw stars.', 'That rattled my teeth.', 'Like being sat on.', 'Up. Get up.', 'Ugh. Is that all you have?'],
   bossSplit: ['It is shedding little ones!', 'More of them? Really?', 'It called for help!', 'Now it has friends.', 'Here come the small ones!', 'That is cheating.', 'One was enough!', 'It is not alone any more.',
     'Reinforcements. Its, not mine.', 'Mind the little ones!'],
   bossHalf: ['It is weakening!', 'Keep at it!', 'It is slowing down!', 'Half way there!', 'It is hurting now.', 'Do not let up!', 'It felt that one!', 'It can bleed. Good.', 'Nearly had enough, have you?', 'Now it is worried.'],
   hole: ['A hole. Here goes.', 'Only way on is down.', 'No ladder. Just a hole.', 'Down the quick way.', 'I cannot see the bottom. Lovely.', 'Bend the knees.', 'One step and a prayer.', 'Somebody forgot the stairs.',
     'Jump first, think later.', 'In I drop.'],
-  drop: ['Looks dangerous.', 'Long way down.', 'Knees, do not fail me now.', 'No climbing back up that.', 'That was further than I thought.', 'Landed. Mostly.', 'Oof. Solid ground.', 'Both ankles still work.',
+  drop: ['That was as bad as it looked.', 'That was a long way down.', 'Knees, do not fail me now.', 'No climbing back up that.', 'That was further than I thought.', 'Landed. Mostly.', 'Oof. Solid ground.', 'Both ankles still work.',
     'I would not do that twice.', 'Down in one piece.'],
   stairs: ['Stairs. Somebody built these.', 'Who carves steps down here?', 'Careful. They are slick.', 'Proper steps. How civilised.', 'Worn smooth. Old feet.', 'Steps, at last. My knees approve.',
     'Somebody lived down here once.', 'Uneven. Mind the third one.', 'Stone steps. Fancy.', 'Whoever cut these never came back up.'],
@@ -97,11 +97,11 @@ export const BARKS = {
     'Fresh. Suspiciously fresh.', 'Ahh. On we go.'],
   springSkip: ['A spring. I am fine for now.', 'Water. Not thirsty yet.', 'No need. Save it for later.', 'A spring. Good to know.', 'I am in one piece. Moving on.', 'Pretty. Not needed.', 'Nothing to mend. Onwards.',
     'I will remember where that is.'],
-  secretNotice: ['Hm? That wall looks cracked.', 'There is a draught from that wall.', 'That wall does not sit right.', 'Hollow. I heard it.', 'Cracks. Fresh ones.', 'Why is there mortar down here?',
+  secretNotice: ['Hm? That wall looks cracked.', 'There is a draught from that wall.', 'That wall does not sit right.', 'Hollow. I heard it.', 'Cracks. Fresh ones.', 'That mortar looks newer than the rest.',
     'That stone is a different colour.', 'Something behind there, I reckon.', 'Wait. That wall is thin.', 'A wall with a secret, I think.'],
   secretNudge: ['You think so? I will have a look.', 'That wall? If you say so.', 'There? All right.', 'Worth a knock, I suppose.', 'Fine. I will give it a thump.', 'If you insist. It is your wall.', 'Good eye. Let me see.',
     'Hm. Now you mention it.'],
-  secretOpen: ['I knew it!', 'A hidden room!', 'Ha! Through it goes.', 'There is a room back here!', 'Well, well, well.', 'Somebody bricked this up.', 'That was hiding something.', 'Down it comes!',
+  secretOpen: ['I knew it!', 'A hidden room!', 'Ha! Straight through!', 'There is a room back here!', 'Well, well, well.', 'Somebody bricked this up.', 'That was hiding something.', 'Down it comes!',
     'A way through. Thought so.', 'Sealed up tight. Until now.'],
   secretLoot: ['Somebody stashed this. Mine now.', 'Finders keepers.', 'Hidden for a reason. A shiny one.', 'Whoever hid this is not coming back.', 'Worth the sore shoulder.', 'Tucked away nicely. Thank you.',
     'Now that is a proper find.', 'A little something extra.', 'I do like a hidden chest.', 'Nobody tell the innkeeper.'],
@@ -109,16 +109,16 @@ export const BARKS = {
     'Nobody should end up as supper.', 'Fly somewhere nicer.'],
   treasure: ['There it is!', 'Gold! Actual gold!', 'Worth every bruise.', 'Now that is a chest.', 'The innkeeper will not believe this.', 'Heavy. Good heavy.', 'That is the lot. Time to go home.',
     'All that way for this. Worth it.', 'Look at it shine.', 'Count it later. Carry it now.', 'This will buy a few suppers.', 'Finally. The good part.'],
-  levelUp: ['I feel stronger!', 'Now we are getting somewhere.', 'Something just clicked.', 'I am getting good at this.', 'Stronger. I can feel it.', 'That was worth learning.', 'New tricks. Old me.',
+  levelUp: ['I feel stronger!', 'Now we are getting somewhere.', 'Something just clicked.', 'I am getting good at this.', 'Stronger. I can feel it.', 'That was worth learning.', 'An old dog with a new trick.',
     'My arm knows what to do now.', 'Better than yesterday.', 'Ha. Look at me go.'],
   tooHard: ['This looks too hard for me.', 'I do not like my chances here.', 'That thing could flatten me.', 'I am out of my depth here.', 'This is more than I can handle.', 'I should not be here yet.',
     'That is too much for me. Call me back?', 'I will not last long against this.', 'This one is beyond me.', 'Too strong for me. Just saying.'],
-  retreat: ['Right. Back to the tavern.', 'Understood. Pulling out.', 'Discretion it is.', 'Coming back up.', 'No argument from me.', 'Good call. Going.', 'Home, then.', 'Another day.', 'Leaving. Gladly.',
+  retreat: ['Right. Back to the tavern.', 'Understood. Pulling out.', 'Better safe than sorry.', 'Coming back up.', 'No argument from me.', 'Good call. Going.', 'Home, then.', 'Another day.', 'Leaving. Gladly.',
     'Back up the ladder I go.'],
   noReach: ['I cannot get back there now.', 'No way back to that from here.', 'Too late for that. I am past it.', 'That is behind me now.', 'Cannot reach it from here.', 'I would have to climb. I cannot.'],
   deeper: ['Deeper we go.', 'Down again.', 'How far does this go?', 'Another ladder. Naturally.', 'The air is thicker down here.', 'Next floor.', 'Colder down here.', 'Still going down.', 'It just keeps going.',
     'One more level.', 'My ears popped.', 'Further from supper with every rung.'],
-  gather: ['These will sell.', 'Into the pack.', 'Somebody will want these.', 'Careful with the roots.', 'Worth a few coins.', 'That is a good one.', 'Gently does it.', 'The trader likes these.', 'A handful will do.',
+  gather: ['These will sell.', 'Into the pack.', 'Somebody will want these.', 'Careful. Do not break it.', 'Worth a few coins.', 'That is a good one.', 'Gently does it.', 'The trader likes these.', 'A handful will do.',
     'Picked. Packed.'],
   rest: ['A moment by the fire.', 'Just to catch my breath.', 'Sit. Breathe. Then on.', 'Five minutes. No more.', 'Somebody left a fire. Kind of them.', 'Warm hands, at last.', 'Boots off. Briefly.',
     'I have earned a sit down.'],
@@ -142,31 +142,31 @@ export const BARKS = {
     'That is one for the memory.', 'I see how it is done now.', 'These hold no more surprises.', 'Now I know where to hit.'],
   equip: {
     sword: ['Sword out.', 'Blade for this one.', 'This wants an edge.', 'Back to the sword.', 'Steel, I think.', 'Cutting work.'],
-    club: ['Club time.', 'Out comes the club.', 'This wants a thump.', 'Something heavy for this.', 'The club will sort it.', 'Oak for this one.'],
+    club: ['Club time.', 'Out comes the club.', 'This wants a thump.', 'Something heavy for this.', 'The club will sort it.', 'A heavy one for this.'],
     spear: ['Spear, I think.', 'Point first.', 'This wants a point.', 'Spear out. Keep it at a distance.', 'A jab should do it.', 'Long reach for this one.'],
-    any: ['Right tool for the job.', 'Change of weapon.', 'This one instead.', 'Swap.', 'Better suited, this.', 'Let me get the other one.', 'Wrong one in hand. There.', 'That is more like it.'],
+    any: ['Right tool for the job.', 'Change of weapon.', 'This one instead.', 'Swap.', 'This one will work better.', 'Let me get the other one.', 'Wrong one in hand. There.', 'That is more like it.'],
   },
   tryOther: ['That glanced off. Something else, then.', 'Not working. Let me try this.', 'It barely noticed. Change of plan.', 'Bounced right off. Hm.', 'Wrong tool. Next.', 'That did nothing. Other one.',
     'Like hitting a wall. Swap.', 'No good. Something different.', 'It shrugged that off. Right.', 'Not that, then.'],
   packFull: ['My pack is full. It will have to stay.', 'No room. What a waste.', 'I cannot carry another thing.', 'Full up. That stays behind.', 'Pack is full. I need a bigger one.', 'It will not fit. Not a chance.',
     'No space left. Leaving it.', 'Full pack. Painful to walk away.', 'I am leaving gold on the floor. Gold!', 'A bigger pack would have held that.'],
-  noRoom: ['No room for that. Walking on.', 'Nowhere to put it.', 'Pack is full. Not worth the bother.', 'No space. Leave it growing.', 'Cannot carry it. Moving on.', 'Full up. Pass.', 'It would not fit anyway.',
+  noRoom: ['No room for that. Walking on.', 'Nowhere to put it.', 'Pack is full. Not worth the bother.', 'No space. Leave it there.', 'Cannot carry it. Moving on.', 'Full up. Pass.', 'It would not fit anyway.',
     'Not this trip. No room.'],
-  tipped: ['Out go the leftovers. Gold weighs the same.', 'Sorry, mushrooms. Coins come first.', 'Out with the greens, in with the gold.', 'Making room. Something has to go.', 'Coins over cuttings.',
-    'Tip it out. Gold first.', 'That can stay. This cannot.', 'Shame to waste it. Still.'],
+  tipped: ['Out go the mushrooms. Gold is worth more.', 'Sorry, mushrooms. Coins come first.', 'Out with the greens, in with the gold.', 'Making room. Something has to go.', 'Coins before plants.',
+    'Tip it out. Gold first.', 'The gold comes with me. That stays here.', 'It is a shame to waste it, but gold is gold.'],
   webCut: ['Urgh, web everywhere.', 'Through we go.', 'Thick as rope, this stuff.', 'Cut. Pull. Cut.', 'It sticks to the blade.', 'Who has time to spin all this?', 'Like cutting curtains.', 'One more curtain down.',
     'I will be finding this in my hair.', 'Clear. For now.'],
-  idle: ['Quiet down here.', 'Should have packed more bread.', 'I wonder who lit these mushrooms.', 'Drip. Drip. Drip.', 'The tavern feels far away.', 'My lantern likes it here.', 'Left, I think. No. Right.',
+  idle: ['Quiet down here.', 'Should have packed more bread.', 'I wonder who lit these mushrooms.', 'Drip. Drip. Drip.', 'The tavern feels far away.', 'My lantern is burning nicely here.', 'Left, I think. No. Right.',
     'My boots are wet. Again.', 'Is it day or night up there?', 'I should have brought a hat.', 'Something smells of old cabbage.', 'How do these lanterns stay lit?', 'I am fairly sure I have been here before.',
     'One day I will get a cart. And a horse.', 'Step, step, step. Thrilling.', 'I wonder what the innkeeper is cooking.', 'This pack does not get lighter.', 'Humming helps. Hm hm hmm.', 'There is a stone in my boot.',
     'Nobody mentioned the damp.', 'Could be worse. Could be raining.', 'Mind the low bit. Ow. The low bit.', 'Do slimes sleep? I hope so.', 'My nose is cold.', 'I should write home more.',
-    'Who sweeps the cobwebs down here? Nobody.', 'Still got all my fingers. Good.', 'Walk, fight, walk. A living.', 'It echoes when I whistle.', 'A chair. I would pay gold for a chair.',
-    'If I get lost, I was never here.', 'Supper cannot come soon enough.', 'Something dripped on me. Do not look up.', 'There must be an easier trade.', 'I keep thinking I hear footsteps. Mine.',
+    'Who sweeps the cobwebs down here? Nobody.', 'Still got all my fingers. Good.', 'Walk, fight, walk. Well, it is a living.', 'It echoes when I whistle.', 'A chair. I would pay gold for a chair.',
+    'If I get lost, I am blaming the map.', 'Supper cannot come soon enough.', 'Something dripped on me. Do not look up.', 'There must be an easier trade.', 'I keep hearing footsteps. Oh. They are mine.',
     'Not bad, for a hole in the ground.'],
   mateOut: ['One of us is down! Go back up and wait.', 'That is one fewer. Close up!', 'Get clear, we will manage.', 'Back up the ladder with you. We go on.', 'Down! Somebody is down!',
-    'Wait at the mouth. We will fetch you.', 'They are out of it. Keep moving.', 'One short. Tighten up!', 'Go and sit down. That is an order.', 'We will finish this for you.'],
+    'Wait at the entrance. We will fetch you.', 'They are out of it. Keep moving.', 'One of us is out. Stay close!', 'Go and sit down. That is an order.', 'We will finish this for you.'],
   together: ['Stay close, all of you.', 'Company, for once. Good.', 'Mind where you swing that.', 'Stick together. No wandering.', 'I lead. You follow. Simple.', 'More of us this time. Good.', 'Keep up back there.',
-    'Watch each other. I will watch the front.', 'Nobody gets left behind. Much.', 'Right, you lot. Down we go.'],
+    'Watch each other. I will watch the front.', 'Nobody gets left behind. Not for long, anyway.', 'Right, you lot. Down we go.'],
   fall: ['Too... much...', 'Everything is going dark...', 'I... cannot...', 'Tell the innkeeper... I tried...', 'Ugh... not like this...', 'So close...', 'My legs... gone...', 'Somebody... carry me...'],
 };
 
@@ -208,7 +208,7 @@ export const VOICES = {
 };
 export const VOICE_LINES = {
   quiet: {
-    start: ['Hm.', 'Down.', 'Right.', 'Go.', 'Ladder.'], see: { boss: ['Big.', 'Hm. Large.'], any: ['...', 'There.', 'Hm.', 'One.', 'Trouble.'] }, kill: { any: ['Done.', 'Mm.', 'Next.', 'So.', 'Good.'] },
+    start: ['Hm.', 'Down.', 'Right.', 'Go.', 'Ladder.'], see: { boss: ['Big.', 'Hm. Large.'], any: ['...', 'There.', 'Hm.', 'One of them.', 'Trouble.'] }, kill: { any: ['Done.', 'Mm.', 'Next.', 'So there.', 'Good.'] },
     hurt: ['Tch.', 'Hn.', 'Mph.', 'Ow.'], lowHealth: ['Bad.'], drop: ['Deep.'], drink: ['Good.'], treasure: ['Gold.', 'Good.', 'There.', 'Worth it.'], levelUp: ['Stronger.'],
     idle: ['...', 'Hm.', 'Damp.', 'Quiet.', 'Mm.', 'Cold.', 'Dark.', 'Long way.'],
     web: ['Stuck.'], dodge: ['Close.'], secretOpen: ['Ah.'], cleanFight: ['Easy.'], tooHard: ['Too much.'], retreat: ['Going.'], arrive: ['Bright.'],
@@ -223,7 +223,7 @@ export const VOICE_LINES = {
     kill: { any: ['And that is how you do it. Did you see that?', 'Another one down. I should keep count. Five? Six?', 'There! Done! Did I mention I am rather good at this?', 'Sorry about that. Well. A bit sorry. Not very.',
       'Next! Is there a next? There is usually a next.'] },
     hurt: ['Ow! Rude. Very rude.', 'Ow, ow, ow. That is going in my letter home.', 'Excuse me! I was in the middle of a thought.', 'That hurt! I bruise like a peach, you know.'],
-    lowHealth: ['I would quite like to sit down now, if that is all right.'], drop: ['That was further than it looked. They always are.'],
+    lowHealth: ['I would quite like to sit down now, if that is all right.'], drop: ['That was further than it looked. It always is.'],
     drink: ['Oh, that is lovely. Is it meant to tingle?'],
     treasure: ['Treasure! Real treasure! Wait till they hear about this.', 'Gold! I shall buy a hat. Two hats. A hat for the hat.', 'Oh, I cannot wait to tell everyone. Twice.', 'Look at it! Look at it! Are you looking?'],
     levelUp: ['Did you feel that? I felt that. I feel amazing.'],
@@ -245,9 +245,9 @@ export const VOICE_LINES = {
     drink: ['Notes of moss. A cheeky little spring.'],
     treasure: ['I am rich! Well. Richer. Well. Less poor.', 'Gold! I shall spend it wisely. Ha. No.', 'Finally, something down here that likes me.', 'Heavy. The good kind of back pain.'],
     levelUp: ['I have grown. Inwardly.'],
-    idle: ['I spy with my little eye... rock.', 'Note to self: bring a snack. And a self.', 'Nice cave. Needs a window.', 'I came for the gold. I stay for the damp.', 'Twelve rocks so far. All of them rocks.',
+    idle: ['I spy with my little eye... rock.', 'Note to self: bring a snack. And a friend.', 'Nice cave. Needs a window.', 'I came for the gold. I stay for the damp.', 'Twelve rocks so far. All of them rocks.',
       'My lantern and I are not speaking.', 'Day one in the dungeon. Still handsome.'],
-    web: ['I look like a badly wrapped present.'], dodge: ['Missed! Want another go? No? Good.'], secretOpen: ['A hidden room. I do love an old trick.'],
+    web: ['I look like a badly wrapped present.'], dodge: ['Missed! Want another go? No? Good.'], secretOpen: ['A hidden room. And I did not even knock.'],
     cleanFight: ['Flawless. I should charge more.'], tooHard: ['That looks too hard for me, and I am an optimist.'], retreat: ['Tactical supper break. Understood.'],
     fall: ['I will just... rest my eyes...', 'Tell them it was... at least three of them...', 'Not... my best work...'],
     deeper: ['Down again. I am starting to see a pattern.', 'Another ladder. They must get them cheap.', 'Lower. Like my expectations.', 'Further down. The rent must be nothing.'],
@@ -262,7 +262,7 @@ export const VOICE_LINES = {
     treasure: ['Gold outlasts its owners. Always.', 'Paid for in bones. Not mine, yet.', 'The dead have no use for it.', 'It shines. Nothing else down here does.'],
     levelUp: ['Stronger. It only delays things.'],
     idle: ['The dark has a sound, if you listen.', 'Somebody died down here. Probably several.', 'Something is breathing. Not me.', 'These walls have heard screams.', 'No birds sing down here. Wise birds.',
-      'The lantern only makes the dark angrier.', 'Cold. Like a held breath.'],
+      'The lantern only makes the dark angrier.', 'Cold. Like a hand on my neck.'],
     web: ['Wrapped for later. How thoughtful.'], dodge: ['Not today.'], secretOpen: ['Sealed for a reason, no doubt.'], cleanFight: ['They never stood a chance.'],
     tooHard: ['This one ends with me in the ground.'], retreat: ['The grave can wait another day.'],
     fall: ['At last... the dark...', 'So it was... today...', 'I am not... surprised...'],
@@ -278,7 +278,7 @@ export const VOICE_LINES = {
     treasure: ['Finally. Mine. All of it.', 'About time! I earned this!', 'Touch it and lose a hand.', 'This had better be all of it.'],
     levelUp: ['Now I can hit HARDER.'],
     idle: ['Whoever built this place owes me boots.', 'It is damp. I hate damp.', 'Who leaves a cave this untidy?', 'My feet hurt. Somebody will pay.', 'I have had it with dripping.',
-      'If one more thing jumps out at me...', 'Whose idea was this? Mine. Still.'],
+      'If one more thing jumps out at me...'],
     web: ['GET IT OFF!'], dodge: ['Too slow, you lump!'],
     secretOpen: ['Hiding things from ME?'], cleanFight: ['That is what you get.'], tooHard: ['I hate to say it. This is too much.'], retreat: ['Fine! FINE. I am coming.'],
     fall: ['This is NOT... over...', 'I will be back... for ALL of you...', 'Cheats... the lot of you...'],
@@ -330,7 +330,7 @@ export const VOICE_LINES = {
       'I have a feeling about that corner.'],
     web: ['Free silk!'], dodge: ['Missed! Lucky me.'], secretOpen: ['A bonus room! Today is our day.'],
     cleanFight: ['Perfect! As planned.'], tooHard: ['I love a challenge, but this looks too hard.'], retreat: ['Next time for sure!'],
-    fall: ['Nearly... had it...', 'Next time... for sure...', 'Good try... everyone...'],
+    fall: ['Nearly... had it...', 'Next time... for sure...', 'Good try... me...'],
     deeper: ['Further down! The best bits are always at the bottom.', 'Another floor! What luck.', 'Deeper. More to see!', 'Down again. I am getting good at ladders.'],
   },
   rigid: {
@@ -359,7 +359,7 @@ export const VOICE_LINES = {
     levelUp: ['Stronger. Still me, though.'],
     idle: ['Nobody asked how I am.', 'The mushrooms glow. I do not.', 'The damp understands me.', 'I had a dream once. It left.', 'Even my shadow keeps its distance.', 'Dripping. At least something is trying.',
       'I would sigh, but what is the point.'],
-    web: ['Stuck. Story of my life.'], dodge: ['Missed. Pity.'],
+    web: ['Stuck. Story of my life.'], dodge: ['Missed. That makes a change.'],
     secretOpen: ['A hidden room. Even rooms hide from me.'], cleanFight: ['Nothing touched me. As usual.'], tooHard: ['This is too hard. Most things are.'], retreat: ['Back to bed, then.'],
     fall: ['Of course...', 'I expected... this...', 'Leave me... it is fine...'],
     deeper: ['Lower. Like everything else.', 'Deeper. Naturally.', 'Another floor of this.', 'Down again. No surprise.'],
@@ -410,7 +410,7 @@ export const KIN_LINES = {
     tryOther: ['Ineffective. Permit me another approach.', 'That made no impression. How awkward.'],
     packFull: ['My luggage is quite full. A pity.', 'One cannot carry another farthing.'], noRoom: ['No room, I fear. One must leave it.'], tipped: ['The botany must go. Coin takes precedence.'],
     webCut: ['Do excuse me. Coming through.', 'Such drapery. Out of the way, please.'],
-    think: ['Permit me a moment of reflection.', 'One moment. I am considering the etiquette.'], muse: ['That reminds me of my own funeral. Lovely day.', 'I was buried somewhere rather like this.', 'How time does not fly.'],
+    think: ['Permit me a moment of reflection.', 'One moment. I am considering the etiquette.'], muse: ['That reminds me of my own funeral. Lovely day.', 'I was buried somewhere rather like this.'],
     formLow: ['I am not at my best. Rigor, you understand.', 'A touch of the grave about me today.'], formHigh: ['I feel positively lively today.', 'One has not felt this spry in decades.'],
     idle: ['Such restful gloom.', 'I had a house like this once. Smaller.', 'One does miss having a pulse.', 'Dreadfully quiet. I approve.', 'One forgets how the living hurry.', 'My compliments to whoever dug this.',
       'The damp does wonders for the complexion.', 'I do miss tea. And tasting it.'],
@@ -419,7 +419,7 @@ export const KIN_LINES = {
   },
   orc: {
     start: ['Me go down.', 'Dark hole. Good.', 'Orc go. Things die.', 'Down. Now.', 'Me first. Always.', 'Hole deep. Orc not care.'], startAgain: ['Hole again.', 'Me know hole.', 'Same hole. More smash.', 'Orc back.'],
-    arrive: ['Shiny rocks.', 'Glow. Pretty. No tell.', 'Big cave. Good echo.', 'Dark. Wet. Fine.'],
+    arrive: ['Shiny rocks.', 'Glow. Pretty. No tell other orcs.', 'Big cave. Good echo.', 'Dark. Wet. Fine.'],
     see: { slime: ['Jelly. Me cut.', 'Wet thing. Smash wet thing.'], slimelet: ['Two now! Bah!', 'Small jelly. Stomp.'], bat: ['Flappers. Bah.', 'Wing rat. Come here!'], spider: ['Leg-thing! Smash!', 'Many legs. Pull off.'],
       beetle: ['Shell bug. Crack it.', 'Hard back. Hit harder.'], sporeling: ['Walking food.', 'Mushroom walk. Wrong.'], boss: ['Big jelly. Good fight.', 'Biggest jelly. Mine.'],
       bossBeetle: ['Big shell. Big crack.', 'Shell like wall. Break wall.'], bossBat: ['Big flapper. Come down!', 'Roof thing! Fight orc!'], bossSpider: ['Mother leg-thing. Smash big.', 'Web mother. Me not scared.'],
@@ -431,7 +431,7 @@ export const KIN_LINES = {
     hole: ['Hole. Jump.', 'No ladder. Jump.'], drop: ['Long fall. Knees hurt.', 'Land hard. Fine.'], stairs: ['Steps. Who make?', 'Stone steps. Old.'], drink: ['Water good.', 'Cold. Good.'], springSkip: ['Water. No need.', 'Not thirsty.'],
     secretNotice: ['Wall broke. Look.', 'Wall wrong. Thin.'], secretNudge: ['You say. Me hit wall.', 'Hit wall? Me hit wall.'], secretOpen: ['Hidden room. Ha!', 'Wall fall. Room!'], secretLoot: ['Mine now.', 'Hidden gold. Orc gold now.'],
     cocoon: ['Small wing free. Go.', 'Little thing go. Not food.'],
-    treasure: ['Gold! Much gold!', 'Shiny. Mine.', 'Heavy box. Good box.', 'Gold. Buy meat.'], levelUp: ['Orc stronger!', 'Me bigger now!'], tooHard: ['Too big. Even for orc.', 'Bad fight. Me say it.', 'Too strong. Me say true.'],
+    treasure: ['Gold! Much gold!', 'Shiny. Mine.', 'Heavy box. Good box.', 'Gold. Buy meat.'], levelUp: ['Orc stronger!', 'Me bigger now!'], tooHard: ['Too big. Even for orc.', 'Bad fight. Me say it.', 'Too strong. Me no lie.'],
     retreat: ['Go back. Fine.', 'Me go. Not happy.'], noReach: ['No can go back.'],
     deeper: ['More down.', 'Deep. Good.', 'Down again. Good.', 'Deeper. More fight.'], gather: ['Take plant.', 'In bag.', 'Pick. Sell.'], rest: ['Sit. Fire.', 'Rest. Short.'], spores: ['Cough! Bad dust!', 'Bad air. Ack!'],
     potion: ['Drink. Better.', 'Bitter. Strong now.'],
@@ -441,7 +441,7 @@ export const KIN_LINES = {
     muse: ['Rock look like goat.', 'Me remember old fight.'],
     formLow: ['Bad sleep. Arm slow.', 'Head hurt today.'], formHigh: ['Good day. Smash day.', 'Me strong today!'],
     idle: ['Quiet. No like.', 'Hungry.', 'Where fight?', 'Boots wet. Bah.', 'Walk. Walk. Bah.', 'Me want meat.', 'Too quiet. Bad quiet.', 'Cave smell like home.'],
-    mateOut: ['One down. Go up. Wait.', 'Friend fall. We fight on.'], together: ['Stay near. Me lead.', 'Many go. Good.'],
+    mateOut: ['Friend hurt. Friend go home.', 'Friend fall. We fight on.'], together: ['Stay near. Me lead.', 'Many go. Good.'],
     fall: ['Orc... fall...', 'Good... fight...', 'Me... sleep now...'],
   },
   goblin: {
@@ -454,7 +454,7 @@ export const KIN_LINES = {
       any: ['Thing! Stab thing!', 'Eek! Thing!', 'Something! {me} poke it.', 'Who there? Who-who?'] },
     seeAgain: { any: ['More things!', 'Again-again!', 'More? More-more!', 'Another! {me} busy!', 'Too many things!'] },
     kill: { any: ['Hee! Dead!', '{me} win!', 'Stabby-stab. Done.', '{me} best stabber!', 'Dead-dead. Hee!', 'Poke, poke, done.', 'It fall down!'] },
-    weakHit: ['Ooh, it squeak!', 'Ooh! Soft bit!', 'It no like that! Again!'], crit: ['Hee hee!', 'Big stab! Hee!', '{me} so good!'], hurt: ['Eek! Ow-ow!', 'No hit {me}!', 'Ow! Mean!', 'That hurt-hurt!', '{me} telling!'],
+    weakHit: ['Ooh, it squeak!', 'Ooh! Soft bit!', 'It no like that! Again!'], crit: ['Hee hee!', 'Big stab! Hee!', '{me} so good!'], hurt: ['Eek! Ow-ow!', 'No hit {me}!', 'Ow! Mean!', 'That hurt-hurt!', '{me} tell on you!'],
     lowHealth: ['{me} leak. Bad-bad.', '{me} want go home.', '{me} wobbly. Bad wobbly.'], cleanFight: ['No touch {me}! Hee!', '{me} too quick! Hee hee!'],
     web: ['Sticky! Get off-off!', 'Stuck-stuck! Help {me}!'], dodge: ['Miss! Too slow!', 'Hee! No catch {me}!'], slammed: ['Squish! Ow!', 'Flat {me}! Ow-ow.'], bossSplit: ['It make babies!', 'More small ones! No fair-fair!'],
     bossHalf: ['It tired! Stab more!', 'It ouchy now! More stab!'],
@@ -542,12 +542,22 @@ export const talkNow = () => talkLevel;
 const quietSpell = () => 60 * ((10 - talkLevel) / 10) ** 2;
 const MUST_SAY = new Set(['tooHard', 'levelUp', 'retreat', 'fall']);
 
+// Lines that would be out of place in a dungeon, going by what they mention: the hollow is Glowcap
+// Hollow, the Painted Hills are built of brick and are no caves, and not every dungeon has slimes.
+export function misplaced(level) {
+  const no = [];
+  if (level.theme !== 'glowcap') no.push(/\bthe hollow\b/i);
+  if (level.area) no.push(/\bcaves?\b/i);
+  if (level.floors && !level.floors.some((f) => (f.mobs || []).some((m) => m.kind === 'slime'))) no.push(/\bslimes\b/i);
+  return no;
+}
+
 export class Narrator {
   // kin: what the speaker is, if not human (it changes how they talk). name: their name, which a goblin uses for itself.
   // said: what they remember having said on earlier runs, as this.said gave it back then (or null).
   // It is copied, never changed. this.said is the memory as it now stands: plain data, { kind of moment: [numbers] }.
   constructor(seed, voice, kin = null, name = 'Me', said = null) {
-    this.rand = rng(seed * 7919 + 13); this.voice = VOICES[voice] ? voice : 'optimistic'; this.kin = kin; this.name = name; this.quietUntil = 0; this.last = {}; this.seen = {};
+    this.rand = rng(seed * 7919 + 13); this.voice = VOICES[voice] ? voice : 'optimistic'; this.kin = kin; this.name = name; this.quietUntil = 0; this.last = {}; this.seen = {}; this.misplaced = [];
     this.said = {};
     if (said && typeof said === 'object') for (const [k, v] of Object.entries(said)) if (Array.isArray(v)) this.said[k] = v.filter((n) => Number.isInteger(n)).slice(-REMEMBER);
   }
@@ -562,7 +572,8 @@ export class Narrator {
     };
     const kin = from(KIN_LINES[this.kin], NATIVE, true), own = from(VOICE_LINES[this.voice], OWN, false);
     const plain = VOICES[this.voice].only && own.length ? [] : from(BARKS, 1, false);
-    return [...kin, ...own, ...plain];
+    const all = [...kin, ...own, ...plain], fit = all.filter((c) => !this.misplaced.some((re) => re.test(c.text)));
+    return fit.length ? fit : all;
   }
   // One of the choices that has not been said yet. Once every one of them has been, they are
   // all open again (but the last one said is not the first one back).

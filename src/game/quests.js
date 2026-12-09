@@ -15,7 +15,7 @@ export const GIVERS = {
   orla:    { name: 'Orla, the orchard keeper', area: 1, place: 'orchard', sprite: 'folk_orchard', none: 'Come back when the apples are ripe.' },
   moss:    { name: 'Brother Moss', area: 1, place: 'shrine', sprite: 'folk_hermit', none: 'It is quiet here. I like it.' },
   nan:     { name: 'Nan Pike', area: 1, place: 'cove', sprite: 'folk_nan', none: 'Nothing to move today.' },
-  ivo:     { name: 'Ivo, who minds the stones', area: 1, place: 'circle', sprite: 'folk_stones', none: 'The stones are all here tonight.' },
+  ivo:     { name: 'Ivo, who minds the stones', area: 1, place: 'circle', sprite: 'folk_stones', none: 'The stones are quiet tonight.' },
   celeste: { name: 'Celeste, the painter', area: 2, sprite: 'folk_painter', none: 'The paint has to dry.' },
   rusk:    { name: 'Captain Rusk', area: 2, sprite: 'folk_captain', none: 'All quiet on the bridge.' },
 };
@@ -24,9 +24,9 @@ export const QUESTS = {
   // Jory, by the tavern
   letters: { by: 'jory', title: 'The lost letters', level: 1, type: 'find', n: 3, thing: 'letter', icon: 'q:letter', ask: 'A bat knocked my bag and three letters fell down Glowcap Hollow. Could somebody pick them up?', thanks: 'All three, and only one is damp.', gold: 70 },
   parcel:  { by: 'jory', title: 'A parcel for the burrow', level: 2, type: 'find', n: 1, thing: 'parcel', icon: 'q:parcel', ask: 'I left a parcel in Mossback Burrow. I thought it was a cellar. Please bring it back.', thanks: 'Still tied up. Thank you.', gold: 100, finds: { glowcap: 4 } },
-  mailbag: { by: 'jory', title: 'The old mailbag', level: 7, type: 'find', n: 1, thing: 'mailbag', icon: 'q:mailbag', ask: 'The postman before me lost a whole mailbag in the Peachstone Steps. He left very good boots behind. They are yours if you find the bag.', thanks: 'Thirty years late. I will start tonight.', gold: 300, gift: 'pathBoots' },
+  mailbag: { by: 'jory', title: 'The old mailbag', level: 7, type: 'find', n: 1, thing: 'mailbag', icon: 'q:mailbag', ask: 'The postman before me lost a whole mailbag in the Peachstone Steps. He left very good boots behind. They are yours if you find the bag.', thanks: 'Thirty years late.', gold: 300, gift: 'pathBoots' },
   // Farmer Dill, in the fields
-  hen:     { by: 'dill', title: 'The missing hen', level: 2, type: 'rescue', n: 1, thing: 'hen', icon: 'q:hen', ask: 'My best hen walked into Mossback Burrow and has not come out. Bring her home.', thanks: 'There she is! She has laid an egg on the way.', gold: 110, gems: 1 },
+  hen:     { by: 'dill', title: 'The missing hen', level: 2, type: 'rescue', n: 1, thing: 'hen', icon: 'q:hen', ask: 'My best hen walked into Mossback Burrow and has not come out. Bring her home.', thanks: 'There she is! And she laid an egg on the way.', gold: 110, gems: 1 },
   cabbage: { by: 'dill', title: 'The cabbage eater', level: 2, type: 'hunt', n: 1, mob: 'beetle', name: 'The Cabbage Eater', icon: 'find:beetle shell', ask: 'A big beetle eats my cabbages every night and sleeps in Mossback Burrow. Please get rid of it.', thanks: 'I can plant the far field again.', gold: 130, finds: { 'beetle shell': 3 } },
   barn:    { by: 'dill', title: 'The slime from the barn', level: 5, type: 'hunt', n: 1, mob: 'slime', name: 'The Barn Slime', icon: 'find:glowcap', ask: 'A slime got into my barn, ate the hay, grew enormous and went down Sporefall. It will be back when it is hungry.', thanks: 'No more slime in the hay. Good work.', gold: 380, gems: 3 },
   // Hettie, by the hives
@@ -44,7 +44,7 @@ export const QUESTS = {
   // Brother Moss, at the hidden shrine
   blue:    { by: 'moss', title: 'Blue mushrooms', level: 5, type: 'find', n: 4, thing: 'blue mushroom', icon: 'q:blue', ask: 'Four blue mushrooms grow in Sporefall, and nowhere else. They are for soup.', thanks: 'Soup tonight. Thank you.', gold: 400, finds: { 'spore cap': 3 } },
   snail:   { by: 'moss', title: 'A slow friend', level: 7, type: 'rescue', n: 1, thing: 'snail', icon: 'q:snail', ask: 'My snail Harold set out for the Peachstone Steps last spring. He will have arrived by now. Please carry him back.', thanks: 'Harold! Tell me everything.', gold: 420, gems: 3 },
-  book:    { by: 'moss', title: 'The borrowed book', level: 10, type: 'find', n: 1, thing: 'old book', icon: 'q:book', ask: 'I lent a book to a man in the Lilac Vaults. He has not finished it. He has had sixty years.', thanks: 'He has folded the corners down.', gold: 780, gems: 5 },
+  book:    { by: 'moss', title: 'The borrowed book', level: 10, type: 'find', n: 1, thing: 'old book', icon: 'q:book', ask: 'I lent a book to a man in the Lilac Vaults. He has not finished it. He has had sixty years.', thanks: 'He has folded down the corners of the pages. Monster.', gold: 780, gems: 5 },
   // Nan Pike, in the cove
   crates:  { by: 'nan', title: 'Three crates', level: 8, type: 'find', n: 3, thing: 'crate', icon: 'q:crate', ask: 'I keep three crates in the Turquoise Cistern. Do not open them. Just bring them.', thanks: 'You did not look inside? Good.', gold: 560, finds: { 'crab claw': 2 } },
   purse:   { by: 'nan', title: 'The chest that ate my purse', level: 9, type: 'hunt', n: 1, mob: 'mimic', name: "Nan's Purse", icon: 'purse', ask: 'I put my purse in a chest in the Orange Kilns and the chest ate it. It has teeth. Beat it and we share.', thanks: 'Chewed, but all there. Your half.', gold: 800 },

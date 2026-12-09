@@ -7,7 +7,7 @@
 // The last floor ends with a boss and the treasure.
 import { Nav } from './grid.js';
 import { rng } from './rng.js';
-import { Narrator } from './barks.js';
+import { Narrator, misplaced } from './barks.js';
 import { WEAPONS, PACKS, STACK, POTION, HARM_KIND, KNOW_AT, STYLES, KIN, DRUNK, slotsUsed, gearOf, kitOf, plainOf, armourFor, armourOf } from './gear.js';
 import { slur, talkNow } from './barks.js';
 import { BUTT } from '../game/goats.js';
@@ -109,6 +109,7 @@ export class DungeonRun {
   constructor(level, heroSave, seed = 1, opts = {}) {
     this.level = level;
     this.rand = rng(seed); this.voice = new Narrator(seed, heroSave.voice, heroSave.kin || null, heroSave.name || 'Me', heroSave.said || null);      // said: which lines they have used on earlier runs, so they are not heard again too soon
+    this.voice.misplaced = misplaced(level);
     this.t = 0; this.events = []; this.finished = false; this.result = null; this.ending = null;
     this.allowNudges = opts.nudges !== false; this.nudgesUsed = 0; this.repeat = !!opts.repeat;
     this.timers = []; this.nextId = 1; this.clouds = [];

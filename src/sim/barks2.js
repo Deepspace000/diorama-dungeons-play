@@ -65,7 +65,7 @@ export const HILL_BARKS = {
   },
   kill: {
     wasp: ['No more buzzing.', 'Swatted.', 'Down, and it never stung me. I think.', 'It is still twitching. Leave it.', 'One wasp fewer.'],
-    frog: ['No more croaking.', 'Its tongue is still out.', 'That is one hop too many.', 'Slippery, but done.', 'One frog down.'],
+    frog: ['No more croaking.', 'Its tongue is still out.', 'That was one hop too many.', 'Slippery, but done.', 'One frog down.'],
     crab: ['Cracked it.', 'The shell gave way.', 'Claws down.', 'I would cook it if I had a pot.', 'No more clicking.'],
     mimic: ['Is there anything in it? No. Teeth.', 'From now on I knock on chests first.', 'It is just a broken box now.', 'Lid shut for good.', 'The next chest gets a poke first.'],
     salamander: ['Fire is out.', 'It is going cold already.', 'That one is cooling down.', 'I have burned my sleeve.', 'Out like a candle.'],
@@ -78,9 +78,9 @@ export const HILL_VOICES = {
   quiet: {
     place: { rose: ['Pink.', 'Roses.'], peach: ['Steps.', 'High.'], cistern: ['Wet.', 'Water.'], kiln: ['Hot.', 'Ovens.'], lilac: ['Purple.', 'Big.'], citrine: ['Yellow.', 'Castle.'] },
     idleHills: ['Bricks.', 'Hm. Nice wall.', 'Long way up.', 'Echo.', 'Lamps.', 'Watching the floor.', '...'],
-    trapSee: { spikes: ['Spikes.'], flame: ['Fire.'], blade: ['Blade.'], rock: ['Loose rock.'], dart: ['Plate.'], embers: ['Coals.'], any: ['Trap.', 'Wait.'] },
-    trapHit: { spikes: ['Foot.'], flame: ['Hot.'], blade: ['Cut.'], rock: ['Head.'], dart: ['Dart.'], embers: ['Burned.'], any: ['Missed that.', 'Tch. Trap.'] },
-    trapDodge: ['Past.', 'Now.', 'Good.'], jump: ['Hup.', 'Over.', 'Up.'], jumpMiss: ['Short.', 'No.'], splash: ['Wet.', 'Cold.'], duck: ['Missed.', 'Low.'], blocked: ['Shell.', 'Shut.', 'Wait.'],
+    trapSee: { spikes: ['Spikes.'], flame: ['Fire.'], blade: ['Blade.'], rock: ['Loose rock.'], dart: ['Trick floor.'], embers: ['Coals.'], any: ['Trap.', 'Wait.'] },
+    trapHit: { spikes: ['Ow. Foot.'], flame: ['Hot.'], blade: ['Cut.'], rock: ['Ow. Head.'], dart: ['Dart.'], embers: ['Burned.'], any: ['Missed that.', 'Tch. Trap.'] },
+    trapDodge: ['Past.', 'Made it.', 'Good.'], jump: ['Hup.', 'Over.', 'Jump.'], jumpMiss: ['Too short.', 'No.'], splash: ['Wet.', 'Cold.'], duck: ['Missed.', 'Duck.'], blocked: ['Shell.', 'Shut.', 'Wait.'],
     see: { wasp: ['Wasp.'], frog: ['Frog. Big.'], crab: ['Crab.'], mimic: ['Teeth.', 'Not a chest.'], salamander: ['Fire lizard.'], wisp: ['Light.'], golem: ['Bricks. Moving.'],
       bossWasp: ['The queen.'], bossFrog: ['Very big frog.'], bossCrab: ['Big crab.'], bossSalamander: ['Hot. Big.'], bossWisp: ['Bright.'], bossGolem: ['The wall.'] },
   },
@@ -176,7 +176,7 @@ export const HILL_VOICES = {
       lilac: ['There are lights moving. Nobody is holding them.', 'H-hello? Oh. That was only my echo.'],
       citrine: ['A keep. Keeps have guards. Big guards.', 'Nine floors. That is eight too many.'],
     },
-    idleHills: ['Did that statue just turn its head?', 'I do not want to find a hidden room. Things hide in them.', 'Please, no more jumping.', 'I can see the bridge from up here. I miss the bridge.', 'Every time I put my foot down, I shut my eyes.',
+    idleHills: ['Did that statue just turn its head?', 'I do not want to find a hidden room. Things hide in them.', 'Please, no more jumping.', 'Every time I put my foot down, I shut my eyes.',
       'What if the lamps all go out at once?', 'I should have stayed in the tavern.'],
     trapSee: { spikes: ['S-spikes! I nearly stood on them!'], flame: ['Fire! Fire comes out of there!'], blade: ['That blade is bigger than me!'], rock: ['It is going to fall! I know it is!'], dart: ['Do not step on it. Do not step on it.'], embers: ['It is raining fire! Why is it raining fire?'],
       any: ['A trap! I want to go back!'] },
@@ -202,7 +202,7 @@ export const HILL_VOICES = {
     trapHit: { spikes: ['That went in deep. Was it clean? It was not clean.'], dart: ['What was on the dart? Was something ON the dart?'], any: ['I checked! I checked three times!', 'I counted wrong. How did I count wrong?'] },
     trapDodge: ['Safe. Let me just check. Arms, legs, yes. Safe.', 'My counting was right. This time.'], jump: ['Left foot first. Always left foot first.', 'I measured it. It is fine. It is fine!', 'What if I sneeze halfway?'], jumpMiss: ['Wrong foot! I used the wrong foot!', 'I KNEW I should have measured it again!'],
     splash: ['Some of it went in my mouth. How dirty is it?', 'Wet socks. This is how people get ill.'], duck: ['That was close. How close? Did it touch me?', 'I had a feeling I should duck. I always have that feeling.'], blocked: ['It is shut. How long will it be shut? Should I count?', 'Did I hit it wrong? I hit it wrong.'],
-    see: { wasp: ['Am I allergic to wasps? I have never found out. Not today!'], frog: ['Frogs are covered in slime. I will need to wash.'], crab: ['Two claws. Watch the left. No, watch the right.'], mimic: ['I have touched FOUR chests today. Four!'], salamander: ['It spits. Hot spit. That is two bad things at once.'], wisp: ['Is it a light, or is it my eyes? Is something wrong with my eyes?'], golem: ['If that wall can walk, can all the walls walk?'],
+    see: { wasp: ['Am I allergic to wasps? I do not want to find out today!'], frog: ['Frogs are covered in slime. I will need to wash.'], crab: ['Two claws. Watch the left. No, watch the right.'], mimic: ['I have touched FOUR chests today. Four!'], salamander: ['It spits. Hot spit. That is two bad things at once.'], wisp: ['Is it a light, or is it my eyes? Is something wrong with my eyes?'], golem: ['If that wall can walk, can all the walls walk?'],
       bossWasp: ['She has a sting. Where is the vinegar? Is it vinegar for wasps?'], bossFrog: ['I am exactly the size of its mouth. I have just worked it out.'], bossCrab: ['I only planned for small crabs.'], bossSalamander: ['Where is the nearest water? I need to know where the water is.'], bossWisp: ['Do not look straight at it. I looked straight at it.'], bossGolem: ['Is it holding up the roof? What happens to the roof if I win?'] },
   },
   optimistic: {
@@ -222,7 +222,7 @@ export const HILL_VOICES = {
     trapDodge: ['Perfect timing!', 'See? Nothing to it!'], jump: ['I can do this!', 'Wheee!', 'Up and over!'], jumpMiss: ['Nearly! I nearly had it!', 'So close! Next time!'],
     splash: ['Oh, that is refreshing!', 'A soft landing! Lucky me!'], duck: ['Missed me! What luck!', 'I felt the breeze off that one!'], blocked: ['It has to come out some time!', 'A little rest while it hides. Lovely.'],
     see: { wasp: ['A wasp! Where there are wasps there are flowers.'], frog: ['A frog! Frogs bring rain, and the gardens need it.'], crab: ['What a splendid shell!'], mimic: ['Oh! A chest that opens itself!'], salamander: ['Look at that colour! What a handsome lizard!'], wisp: ['A light! Now I can see better!'], golem: ['What a clever statue! It walks!'],
-      bossWasp: ['A real queen! I have never met a queen!'], bossFrog: ['The bigger the frog, the easier it is to hit!'], bossCrab: ['He must be guarding something very good!'], bossSalamander: ['I will never be cold again after this!'], bossWisp: ['It is as bright as day! How useful!'], bossGolem: ['Top floor! Last one! I can do this!'] },
+      bossWasp: ['A real queen! I have never met a queen!'], bossFrog: ['The bigger the frog, the easier it is to hit!'], bossCrab: ['He must be guarding something very good!'], bossSalamander: ['I will never be cold again after this!'], bossWisp: ['It is as bright as day! How useful!'], bossGolem: ['Bottom floor! Last one! I can do this!'] },
   },
   rigid: {
     place: {
@@ -233,7 +233,7 @@ export const HILL_VOICES = {
       lilac: ['Lilac Vaults. Seven floors. Lights, moving, unidentified.', 'Blocks are square and level. I approve.'],
       citrine: ['Citrine Keep. Nine floors. Pace yourself.', 'A proper fortification. Good walls.'],
     },
-    idleHills: ['Checking floor. Checking ceiling. Moving.', 'Jumps completed: several. Falls: do not ask.', 'All walls to be checked for hidden rooms.', 'Brickwork: good. Safety: poor.', 'Three points of contact when climbing.', 'On schedule. Slightly.', 'The bridge needs a handrail. I have made a note.'],
+    idleHills: ['Checking floor. Checking ceiling. Moving.', 'Jumps completed: several. Falls: do not ask.', 'All walls to be checked for hidden rooms.', 'Brickwork: good. Safety: poor.', 'Three points of contact when climbing.', 'Slightly behind schedule.', 'The bridge needs a handrail. I have made a note.'],
     trapSee: { spikes: ['Floor spikes. Wait, then cross.'], flame: ['Flame jet. Cross when it stops.'], blade: ['Swinging blade. Cross behind it.'], rock: ['Loose stone above. Trigger it, then pass.'], dart: ['Pressure plate. Step over.'], embers: ['Falling embers. Wait for the gap.'],
       any: ['Trap identified. Halt.'] },
     trapHit: { spikes: ['Foot injury. Continuing.'], flame: ['Minor burns. Continuing.'], dart: ['One dart. Removing it.'], any: ['Trap missed. My error.', 'I failed to follow procedure.'] },
@@ -252,13 +252,13 @@ export const HILL_VOICES = {
       citrine: ['So much yellow. It is trying too hard.', 'Nine floors. I was tired at one.'],
     },
     idleHills: ['The hills are painted. I still feel grey.', 'They hid a room. I would hide too.', 'I jumped. Nobody clapped.', 'It took a long time to build this. Now look at it.', 'Nobody waved when I crossed the bridge.', 'Another wall. We have both seen better days.', 'I suppose I keep going. I suppose.'],
-    trapSee: { spikes: ['Spikes. Even the floor does not want me.'], flame: ['Fire. I will wait. I am used to waiting.'], blade: ['Back and forth, all day. I know the feeling.'], rock: ['It is going to fall. Things do.'], dart: ['I would normally step on that. Not today.'], embers: ['Hot coals. Well, why not?'],
+    trapSee: { spikes: ['Spikes. Even the floor does not want me.'], flame: ['Fire. I will wait. I am used to waiting.'], blade: ['Back and forth, all day. I know the feeling.'], rock: ['It is going to fall. Things do.'], dart: ['I always step on those. Not today.'], embers: ['Hot coals. Well, why not?'],
       any: ['A trap. Somebody thought of me, at least.'] },
     trapHit: { spikes: ['Yes. That is about right.'], rock: ['Of all the heads, it picked mine.'], any: ['Of course I hit it.', 'I saw it, and it still got me.'] },
     trapDodge: ['Oh. It missed. How odd.', 'I got past. It will not last.'], jump: ['Here goes. Again.', 'Up. If I must.', 'Sigh. Jump.'], jumpMiss: ['I thought so.', 'Typical.'],
     splash: ['Now I am sad and wet.', 'I may as well stay in here.'], duck: ['It missed me. Most things do.', 'Oh. I ducked. Good, I suppose.'], blocked: ['It has shut me out. People do.', 'I wish I had a shell.'],
     see: { wasp: ['A wasp. It came all this way to be unkind.'], frog: ['Even the frog looks disappointed in me.'], crab: ['He can shut the door on everything. Lucky crab.'], mimic: ['I thought it was treasure. I should know better.'], salamander: ['It is on fire, and it is still happier than me.'], wisp: ['It keeps fading. So do I.'], golem: ['It was just standing there. I woke it. Sorry.'],
-      bossWasp: ['She has hundreds of children, and I have a cat that left.'], bossFrog: ['At least somebody is pleased to see me.'], bossCrab: ['A king. And here is me.'], bossSalamander: ['She keeps the ovens lit all alone. I understand her.'], bossWisp: ['Too bright. I was all right in the dark.'], bossGolem: ['Nine floors up, and this is what is waiting. Yes.'] },
+      bossWasp: ['She has hundreds of children, and I have a cat that left.'], bossFrog: ['At least somebody is pleased to see me.'], bossCrab: ['A king. And here is me.'], bossSalamander: ['She keeps the ovens lit all alone. I understand her.'], bossWisp: ['Too bright. I was all right in the dark.'] },
   },
 };
 
@@ -275,7 +275,7 @@ export const HILL_KIN = {
   },
   orc: {
     place: { rose: ['Pink. Bah.', 'Flowers. Not food.'], peach: ['Many steps. Legs hurt.'], cistern: ['Wet. Me no like wet.'], kiln: ['Hot! Good! Like home!'], lilac: ['Big room. Good for fight.'], citrine: ['Castle! Me break castle!'] },
-    idleHills: ['Too many bricks.', 'Me jump good.', 'Where hide treasure?', 'Wall thin. Me hear.'],
+    idleHills: ['Too many bricks.', 'Me jump good.', 'Where treasure hide?', 'Wall thin. Me hear.'],
     trapSee: { any: ['Trap. Me wait. Me smart.', 'Floor bad. Stop.'] }, trapHit: { any: ['RAAH! Trap!', 'Trap bite me!', 'Me smash trap!'] },
     trapDodge: ['Ha! Dumb trap.', 'Me faster.'], jump: ['HUP!', 'Me fly!'], jumpMiss: ['Ledge bad!', 'AAARGH!'], splash: ['Bath! NO!', 'Water up nose!'], duck: ['Miss! Ha!', 'Throw more!'], blocked: ['Come out! Fight!', 'Shell hard. Bah.'],
     see: { wasp: ['Big fly. Smash.'], frog: ['Jump meat!'], crab: ['Claw food! Crack!'], mimic: ['Box bite! Me bite box!'], salamander: ['Fire lizard. Good cook.'], wisp: ['Light no hold still!'], golem: ['Rock man! Good fight!'],

@@ -1,6 +1,6 @@
 // Changes to the dialogue that everybody gets. Written by tools/use-script.mjs from a saved copy of the dialogue editor.
 export default {
- "stamp": 1796773222764,
+ "stamp": 1796773222765,
  "edits": [
   {
    "at": "voice/quiet/start",
@@ -315,7 +315,7 @@ export default {
   },
   {
    "at": "voice/quiet/hurt",
-   "text": "That's gotta hurt"
+   "text": "That hurt more than I expected."
   },
   {
    "at": "voice/quiet/hurt",
@@ -659,11 +659,11 @@ export default {
   },
   {
    "at": "went/top",
-   "text": "that was impressive"
+   "text": "was really impressive"
   },
   {
    "at": "went/good",
-   "text": "followed instructions mostly"
+   "text": "mostly followed instructions"
   },
   {
    "at": "went/fair",
@@ -671,19 +671,19 @@ export default {
   },
   {
    "at": "went/fair",
-   "text": "well, kind of ok"
+   "text": "did kind of ok"
   },
   {
    "at": "went/failed",
-   "text": "yeah, not so great"
+   "text": "did not do so great"
   },
   {
    "at": "went/failed",
-   "text": "tried, but um, failed"
+   "text": "tried and, um, failed"
   },
   {
    "at": "went/failed",
-   "text": "ba-bow!"
+   "text": "went ba-bow"
   }
  ]
 };

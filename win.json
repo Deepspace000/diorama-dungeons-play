@@ -1,5 +1,5 @@
 {
- "version": "0.0.20",
+ "version": "0.0.21",
  "shell": 1,
  "files": {
   "boot.js": [
@@ -63,16 +63,16 @@
    1702
   ],
   "src/game/ownscript.js": [
-   "a94bea14fa54d5a6e26a366f5dda224473235b0c62dc7d87ba4956b007ad9341",
-   12310
+   "0928e068086e6b33e02dd7910a561ff5407a41bc4ca5dfdcbf5250474a724399",
+   12329
   ],
   "src/game/posters.js": [
-   "7b3334d5882dd36454c14938474037784fdce9bd4589616ebcd5815077b9fb00",
-   3996
+   "2913fac6a4ae7aed49ad3ff8862273fa79c06fc39def197b1e6c59d16e836c72",
+   3995
   ],
   "src/game/quests.js": [
-   "088e2f75baea0e3e3ae3e43d86b1977368819836e44d4f356c7e02296d730013",
-   15481
+   "68609475901f5c72a171349a930aa8a154de12bf65e2f03cc525d61f535aa255",
+   15478
   ],
   "src/game/script.js": [
    "32aa4b780584bc0ec9412d0f520cdc783f170a11b4e848e7a5b482cf277c72a8",
@@ -83,8 +83,8 @@
    48379
   ],
   "src/game/talk.js": [
-   "4a5bb40d38f42a4ce87588682494be1c1eb2e13b0561950113ef63d664ea1038",
-   4642
+   "99fb2e1049aea3f53487a561a02f1491abefcc29ed466c486de663113b7f58f4",
+   4634
   ],
   "src/hillprops.js": [
    "e432d732de7048770a485a9be365818e3fd73f450d33e36fb00916fac2411b45",
@@ -123,8 +123,8 @@
    3044
   ],
   "src/news.js": [
-   "d3f1bef32b79dd0d312a256e621af58bb253733a87ef6da358c44c678c8b6f90",
-   3953
+   "e8cc1a1c4576f8c35ee8782c7b46f2e1514f09fcb8d3dbb95c0ad0210eb940e9",
+   4137
   ],
   "src/pace.js": [
    "2e4309a8722cb878c8eb5332c2485377be660851686e4d7fd164f66e7f9b8d88",
@@ -143,16 +143,16 @@
    6948
   ],
   "src/sim/barks.js": [
-   "6f8e26305ce10427b8fe2efeb3813ca14bdec8dde662bbf4ae338ee40b1bc1e8",
-   74031
+   "ea9c07023b1c14c0d486aa401f83c3ee19d79455bc0c7d15198c512007415381",
+   74811
   ],
   "src/sim/barks2.js": [
-   "29c8a65af66f7a62b158f565df0cd962b04481ca4048920271f836dd3c3014a0",
-   42372
+   "2dd43bb27aebbd07adaec0c0e7509dea37b143320c573a9db744524859a7462d",
+   42272
   ],
   "src/sim/barks3.js": [
-   "82e9ca5c9c09553f3c005946a306e744dd9093fe9c4fd3be7f5db57f4f430b63",
-   7416
+   "542fce7701e0bf8421b42e207af014aeb82433b188cffead6b14a93404bf538a",
+   7369
   ],
   "src/sim/gear.js": [
    "59b3759f8aab87a7de65efcf57468c529343d9918615d6058daeec0cf88e0424",
@@ -175,8 +175,8 @@
    19954
   ],
   "src/sim/run.js": [
-   "74ab860af35d89f0f93f9105bbee5d27b210cc95fb421ac77eb6dc4706bcbeea",
-   106063
+   "83714eef7e2a64868fc660ec603b438bc807fc41990add828856711c9ff0d210",
+   106119
   ],
   "src/sprite.js": [
    "4842cb3ad60e056b285dae4ee466d62d33c1af61fed835cad16276d07a4506fc",
@@ -211,8 +211,8 @@
    59991
   ],
   "src/townwin.js": [
-   "189989cf10913d11c9ef5efa6ef198905cb833bfae2d9e555d8345d73a921ffa",
-   144865
+   "9896be78dfa0523cc4a2780b2d6f1a12eafb7e0bd75ed6bf5df33e244c468a0c",
+   145043
   ],
   "src/trapview.js": [
    "c123618fe0bbedee4967bbc7a44abc0a312d686d6add6caf6c3e14edc3f6d945",
@@ -2263,7 +2263,7 @@
    1081
   ],
   "package.json": [
-   "c13c90f8c088889b12d5b4030126ad17a416abd7088ee8daf9cc1218b78b923b",
+   "24f856cad9daed7399f8eb95f697ee0b7f38342adaa47b1a2394281568e3988f",
    190
   ]
  }

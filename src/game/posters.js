@@ -18,7 +18,7 @@ export const PITCHES = {
     { head: 'FOR HIRE (SEE NOTES)', body: 'Sword sharpened daily, twice on damp days. 3 references. Allergic: dust, bats(?). Left boot newer than right.' },
     { head: 'RELIABLE. VERY. (1)', body: '(1) 41 jobs, 41 returns. Boots: 2 pairs. Counted the steps here: 212. Will recount.' },
   ],
-  optimistic: [{ head: 'EVERY DAY IS A QUEST!', body: 'Let us make wonderful memories together! Rain or slime, I bring the sunshine!' }, { head: 'BEST FRIENDS FOR HIRE!', body: 'I just know we will get along! A smile free with every delve!' }],
+  optimistic: [{ head: 'EVERY DAY IS A QUEST!', body: 'Let us make wonderful memories together! Rain or slime, I bring the sunshine!' }, { head: 'BEST FRIEND FOR HIRE!', body: 'I just know we will get along! A smile free with every delve!' }],
   rigid: [{ head: 'SERVICES OFFERED', body: '1. Combat. 2. Portage. Terms fixed. Punctual. No haggling.' }, { head: 'NOTICE OF AVAILABILITY', body: 'One adventurer, fit for duty. Apply in person. Form a line.' }],
   depressed: [{ head: 'adventurer. i suppose.', body: 'Hire me or do not. It will not change anything. The sword works.' }, { head: 'still here', body: 'Nobody has hired me yet. I understand. I would not either.' }],
 };
