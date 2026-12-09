@@ -1,5 +1,5 @@
 {
- "version": "0.0.12",
+ "version": "0.0.13",
  "shell": 1,
  "files": {
   "boot.js": [
@@ -59,8 +59,8 @@
    3280
   ],
   "src/game/goats.js": [
-   "db750a41ceeb9ffa9a9d7b89696d3fb6c4962ca4d3be2045144cc9871f27f075",
-   895
+   "45c60e6cf6b4d08c23d7c0241185e280cfd977fb62e64d9d3efa49ffd58f7ce7",
+   1207
   ],
   "src/game/ownscript.js": [
    "a94bea14fa54d5a6e26a366f5dda224473235b0c62dc7d87ba4956b007ad9341",
@@ -119,8 +119,8 @@
    3044
   ],
   "src/news.js": [
-   "5a2a5434c5ec415582ce45740ae9c4e07974752cc170bd0b58c62c7a28640d78",
-   2428
+   "4837fe45de74d7e2a18bbf9211fd65b91fda90e99f4bcf9b6da839cb9de5e5ee",
+   2569
   ],
   "src/pace.js": [
    "2e4309a8722cb878c8eb5332c2485377be660851686e4d7fd164f66e7f9b8d88",
@@ -171,8 +171,8 @@
    19954
   ],
   "src/sim/run.js": [
-   "3ff01c59d0a3dc144b4120d775cd4b85d698d14b329e4c6c668bb425e3271309",
-   105754
+   "8187fba334f10f995e903f130dfbe65280d32d49cb4aa4c01ac90e2158772fa1",
+   105823
   ],
   "src/sprite.js": [
    "4842cb3ad60e056b285dae4ee466d62d33c1af61fed835cad16276d07a4506fc",
@@ -2223,7 +2223,7 @@
    1081
   ],
   "package.json": [
-   "954289c8e548ca59b4576230471d2d3359834f23d7fa7750e8ee7dd977d6b4a8",
+   "54fa10df6432529cf59eeba9ab87b88af92e6a90296899c00ebde190e85e3fd7",
    190
   ]
  }

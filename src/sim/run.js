@@ -10,6 +10,7 @@ import { rng } from './rng.js';
 import { Narrator } from './barks.js';
 import { WEAPONS, PACKS, STACK, POTION, HARM_KIND, KNOW_AT, STYLES, KIN, DRUNK, slotsUsed, gearOf, kitOf, plainOf, armourFor, armourOf } from './gear.js';
 import { slur, talkNow } from './barks.js';
+import { BUTT } from '../game/goats.js';
 
 export const TICK = 1 / 30;
 const WALK = 1.9, CLIMB = 1.9, GRAVITY = 22, ATTACK_CD = 0.72;
@@ -139,7 +140,7 @@ export class DungeonRun {
     this.mates = (opts.mates || []).map((m, i) => this.makeMate(m, i));
     this.trail = []; this.trailN = 0;
     // Goats that came with them. They are not counted as members of the party: the dungeon is no harder for them.
-    this.goats = (opts.goats || []).map((g, i) => { const hp = Math.round(this.hero.hpMax * 0.6); return { ...g, hp, hpMax: hp, x: 0, y: 0, px: 0, py: 0, face: 1, state: 'climb', still: false, cd: 0.8 + 0.5 * i, hurt: 0, butt: null, out: false, hits: 0 }; });
+    this.goats = (opts.goats || []).map((g, i) => { const hp = Math.round(this.hero.hpMax * BUTT.health); return { ...g, hp, hpMax: hp, x: 0, y: 0, px: 0, py: 0, face: 1, state: 'climb', still: false, cd: 0.8 + 0.5 * i, hurt: 0, butt: null, out: false, hits: 0 }; });
     this.steps = [];                        // where the leader has been, for the goats to follow
     this.share = this.many > 1 ? CROWD.learn / CROWD.count[this.many - 1] : 1;      // the share of a kill's experience each one gets: there are that many more to kill
     for (const c of this.mates) { this.hero.slots += Math.max(0, c.slots - c.weapons.length - c.potions); this.startHp += c.hpMax; }
@@ -561,7 +562,7 @@ export class DungeonRun {
     if (this.ending) return true;
     if (aimed && from.prey.mate) return from.prey.out || from.prey.dodge ? false : this.hurtMate(from.prey, atk, from, how, raw);
     if (h.dodge || h.downed) return false;
-    if (from && this.goats.length) { const g = this.goats.find((q) => !q.out && Math.abs(q.x - h.x) < 3 && Math.abs(q.y - h.y) < 1); if (g && this.rand() < 0.2) return this.hurtGoat(g, atk, from, how); }      // the goat got in the way
+    if (from && this.goats.length) { const g = this.goats.find((q) => !q.out && Math.abs(q.x - h.x) < 3 && Math.abs(q.y - h.y) < 1); if (g && this.rand() < BUTT.cover) return this.hurtGoat(g, atk, from, how); }      // the goat got in the way
     const up = this.mates.filter((c) => !c.out);
     if (!aimed && up.length && this.rand() < up.length / (up.length + 1)) return this.hurtMate(up[Math.floor(this.rand() * up.length)], atk, from, how, raw);      // a companion takes this one
     if (!raw && h.traits.includes('Nimble') && this.rand() < 1 / 6) { this.stats.dodges++; this.emit('slip', { x: h.x, y: h.y + 1.2 }); return true; }      // light on the toes: it goes past
@@ -739,14 +740,14 @@ export class DungeonRun {
       const node = this.nav.nearestFloor(g.x, g.y); if (!node || Math.abs(node.h - g.y) > 0.4) continue;
       const span = this.nav.span(node), foe = this.mobs.find((m) => this.fair(g, m) && !(m.safe > 0) && Math.abs(m.x - g.x) - m.r < 3.2 && (m.span ? Math.abs(m.ground - g.y) < 0.7 : m.y - g.y < 1.7) && m.x > span[0] - 1 - m.r && m.x < span[1] + 1 + m.r);
       if (!foe) continue;
-      g.face = Math.sign(foe.x - g.x) || g.face; g.cd = 1.5; g.butt = { t: 0, foe, from: g.x, to: clamp(foe.x - g.face * (foe.r + 0.5), span[0], span[1]), hit: false };
+      g.face = Math.sign(foe.x - g.x) || g.face; g.cd = BUTT.wait; g.butt = { t: 0, foe, from: g.x, to: clamp(foe.x - g.face * (foe.r + 0.5), span[0], span[1]), hit: false };
       this.emit('goatSwing', { id: g.id });
     }
   }
   buttBy(g, m) {
     if (m.dead || m.safe > 0 || Math.abs(m.x - g.x) - m.r > 1.3) return;
     if (m.mind === 'crab' && m.state === 'shut') { this.emit('block', { id: m.id, x: m.x, y: m.y + m.r }); return; }
-    const d = MOBS[m.kind], weak = d.weak === 'bash', resist = d.resist === 'bash', dmg = Math.max(1, Math.round(this.might(this.hero) * 0.6 * (weak ? 1.5 : resist ? 0.5 : 1) * (0.8 + this.rand() * 0.4)));
+    const d = MOBS[m.kind], weak = d.weak === 'bash', resist = d.resist === 'bash', dmg = Math.max(1, Math.round(this.might(this.hero) * BUTT.might * (weak ? 1.5 : resist ? 0.5 : 1) * (0.8 + this.rand() * 0.4)));
     m.hp -= dmg; m.flash = 0.12; m.vx = g.face * (m.rank === 'boss' ? 0.4 : m.span ? 4 : 1.6); g.hits++;
     this.emit('hit', { id: m.id, kind: m.kind, x: m.x, y: m.span ? m.y + m.r : m.y, dmg, weak, resist, crit: false, goat: g.id });
     if (m.rank === 'boss' && !this.flags.bossHalf && m.hp > 0 && m.hp <= m.hpMax / 2) { this.flags.bossHalf = true; this.say('bossHalf'); }
