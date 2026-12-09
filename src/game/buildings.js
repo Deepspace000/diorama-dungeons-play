@@ -5,14 +5,14 @@ import { DRUNK } from '../sim/gear.js';
 
 export const BUILDINGS = {
   tavern:   { name: 'The tavern', cost: 0, blurb: 'Socialise, booze, sleep.' },
-  park:     { name: 'Park', cost: 400, blurb: 'Somewhere to walk and to exercise, and a cat to make friends with.' },
-  trader:   { name: 'Trader', cost: 500, blurb: 'Sells bigger packs and charms, and buys what your adventurers find. Shopping cheers people up, too.' },
-  smith:    { name: 'Blacksmith', cost: 650, blurb: 'Sells swords, clubs and spears, sharpens them, and buys old ones back.' },
-  armourer: { name: 'Armourer', cost: 650, blurb: 'Sells helmets, gloves and boots, and better jerkins and bucklers than the innkeeper keeps.' },
-  green:    { name: 'Outdoor area', cost: 300, blurb: 'A quiet corner for drawing and other restful skills, which get better with practice.' },
-  library:  { name: 'Library', cost: 900, blurb: 'Reading up on creatures: knowledge without the bruises.' },
-  herbs:    { name: 'Herbatorium', cost: 800, blurb: 'Sells healing draughts for less than the bar asks, tonics for the next run, and teas. Brews draughts from glowcaps.' },
-  loft:     { name: 'Tavern loft', cost: 750, blurb: 'Two more beds under the roof, so room for two more adventurers.' },
+  park:     { name: 'Park', cost: 1200, blurb: 'Somewhere to walk and to exercise, and a cat to make friends with.' },
+  trader:   { name: 'Trader', cost: 1400, blurb: 'Sells bigger packs and charms, and buys what your adventurers find. Shopping cheers people up, too.' },
+  smith:    { name: 'Blacksmith', cost: 1000, blurb: 'Sells swords, clubs and spears, sharpens them, and buys old ones back.' },
+  armourer: { name: 'Armourer', cost: 1200, blurb: 'Sells helmets, gloves and boots, and better jerkins and bucklers than the innkeeper keeps.' },
+  green:    { name: 'Outdoor area', cost: 1000, blurb: 'A quiet corner for drawing and other restful skills, which get better with practice.' },
+  library:  { name: 'Library', cost: 2200, blurb: 'Reading up on creatures: knowledge without the bruises.' },
+  herbs:    { name: 'Herbatorium', cost: 1800, blurb: 'Sells healing draughts for less than the bar asks, tonics for the next run, and teas. Brews draughts from glowcaps.' },
+  loft:     { name: 'Tavern loft', cost: 2000, blurb: 'Two more beds under the roof, so room for two more adventurers.' },
 };
 export const PLOTS = ['park', 'trader', 'smith', 'armourer', 'green', 'library', 'herbs'];      // one staked plot for each, in this order
 
@@ -28,20 +28,20 @@ export const SHOPS = {
 // entry is the second level. A shop's level is kept in "built": true or 1 is a plain one, 2 and 3 the better ones.
 export const UPGRADES = {
   smith: [
-    { name: 'Bigger forge', cost: 1800, needs: { 'beetle shell': 4, 'crystal shard': 6 }, gives: 'sells fire-steel weapons' },
-    { name: 'Great forge', cost: 6000, needs: { 'golem brick': 4, 'fire scale': 4 }, gives: 'sells citrine weapons' },
+    { name: 'Bigger forge', cost: 4500, needs: { 'beetle shell': 4, 'crystal shard': 6 }, gives: 'sells fire-steel weapons' },
+    { name: 'Great forge', cost: 15000, needs: { 'golem brick': 4, 'fire scale': 4 }, gives: 'sells citrine weapons' },
   ],
   armourer: [
-    { name: 'Fitting room', cost: 1800, needs: { 'spider silk': 4, 'beetle shell': 4 }, gives: 'sells fire-steel armour' },
-    { name: 'Armour hall', cost: 6000, needs: { 'golem brick': 4, 'crab claw': 4 }, gives: 'sells citrine armour' },
+    { name: 'Fitting room', cost: 4500, needs: { 'spider silk': 4, 'beetle shell': 4 }, gives: 'sells fire-steel armour' },
+    { name: 'Armour hall', cost: 15000, needs: { 'golem brick': 4, 'crab claw': 4 }, gives: 'sells citrine armour' },
   ],
   trader: [
-    { name: 'Back room', cost: 1600, needs: { 'bat wing': 4, 'wasp wing': 3 }, gives: 'sells a 16-slot pack, better charms' },
-    { name: 'Warehouse', cost: 5000, needs: { 'lamp glass': 3, 'frog skin': 4 }, gives: 'sells a 20-slot pack, best charm' },
+    { name: 'Back room', cost: 4000, needs: { 'bat wing': 4, 'wasp wing': 3 }, gives: 'sells a 16-slot pack, better charms' },
+    { name: 'Warehouse', cost: 12500, needs: { 'lamp glass': 3, 'frog skin': 4 }, gives: 'sells a 20-slot pack, best charm' },
   ],
   herbs: [
-    { name: 'Copper still', cost: 1600, needs: { 'spore cap': 4, glowcap: 8 }, gives: 'draughts heal 22, strong tonics' },
-    { name: 'Distillery', cost: 5000, needs: { 'lamp glass': 3, 'wasp wing': 4 }, gives: "draughts heal 32, hero's tonic" },
+    { name: 'Copper still', cost: 4000, needs: { 'spore cap': 4, glowcap: 8 }, gives: 'draughts heal 22, strong tonics' },
+    { name: 'Distillery', cost: 12500, needs: { 'lamp glass': 3, 'wasp wing': 4 }, gives: "draughts heal 32, hero's tonic" },
   ],
 };
 export const levelOf = (built, id) => Number((built || {})[id]) || 0;

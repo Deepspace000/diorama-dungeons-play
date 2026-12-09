@@ -1,5 +1,5 @@
 {
- "version": "0.0.21",
+ "version": "0.0.22",
  "shell": 1,
  "files": {
   "boot.js": [
@@ -51,8 +51,8 @@
    3644
   ],
   "src/game/buildings.js": [
-   "7bb47f6b254f091688fb0969b54db7f595cd4ab7381d55ac4e4d5a9e6747d410",
-   8844
+   "ec783285b697f621756d63ee50aece51470115c892b43c93f49de069575dbf8e",
+   8856
   ],
   "src/game/conduct.js": [
    "a3cf2076e082e339a7cc11e76af1eafac5538061008aab6b90e597222b4a71ae",
@@ -123,8 +123,8 @@
    3044
   ],
   "src/news.js": [
-   "e8cc1a1c4576f8c35ee8782c7b46f2e1514f09fcb8d3dbb95c0ad0210eb940e9",
-   4137
+   "9c213085302d0576691519f94ec17ef7bfbecfb068fb90a42fa651eb8c8baa6e",
+   4314
   ],
   "src/pace.js": [
    "2e4309a8722cb878c8eb5332c2485377be660851686e4d7fd164f66e7f9b8d88",
@@ -155,8 +155,8 @@
    7369
   ],
   "src/sim/gear.js": [
-   "59b3759f8aab87a7de65efcf57468c529343d9918615d6058daeec0cf88e0424",
-   21280
+   "3a3e42fbc81d398fb5d74f5eb9e68436402c0dbce1cc80c07a40a4656b57085e",
+   21303
   ],
   "src/sim/gen.js": [
    "48a99e6169838208eeafd3f48220669d79f4b38b9dc7e07db16e0db24784225c",
@@ -2263,7 +2263,7 @@
    1081
   ],
   "package.json": [
-   "24f856cad9daed7399f8eb95f697ee0b7f38342adaa47b1a2394281568e3988f",
+   "0f3c350cf6a3a5bdc5d118eda7753a46526268ad0f89515bf280947fb5cb24a6",
    190
   ]
  }
