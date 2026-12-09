@@ -112,6 +112,7 @@ export function wrapText(text, maxPx) {
   return lines;
 }
 
+export const PARTY_H = 80;            // how much of the foot of the window a party's boxes take up
 export class Hud {
   constructor(canvas, { least = 300, bigger = 0 } = {}) {      // least: how many font pixels wide the page must be; bigger: how readily the lettering goes up a size on a tablet
     this.least = least; this.bigger = bigger;
@@ -134,25 +135,59 @@ export class Hud {
   // A box of advice that waits for any key. Hints are turned off in Settings, on the title screen.
   // floating: it sits near the top while the game carries on under it, types itself out, and closes itself after a while.
   showHint(text, prompt = touch.on ? 'Tap to start' : 'Press any key to start', floating = false) { this.hint = { text, prompt, floating, age: 0 }; }
-  startRun() { this.hint = null; if (this.shrink) { this.shrink = 0; this.resize(...this.css); } this.report = null; this.naming = null; this.titleT = 0; this.floats = []; this.bubble = null; this.warnT = 0; }
+  startRun() { this.hint = null; if (this.shrink) { this.shrink = 0; this.resize(...this.css); } this.report = null; this.naming = null; this.titleT = 0; this.floats = []; this.bubble = null; this.gauges = {}; this.warnT = 0; }
   warn() { this.warnT = 6; }
   beaten() { this.streak = (this.streakT > 0 ? this.streak : 0) + 1; this.streakT = 2.6; }      // one more down, and how many that makes without a pause
   banner(text) { this.bannerText = text; this.bannerT = 3.2; }
 
   // Level and a bar that fills towards the next one. The newest gain glows for a moment.
-  levelGauge(x, y, h, dt, ink = null) {
-    const c = this.ctx, label = `Lv ${h.level}`, bx = x + textWidth(label) + 5, bw = 62;
+  // o: { bw: how long the bar is, who: whose it is, where several are shown, plain: no numbers }
+  levelGauge(x, y, h, dt, ink = null, o = {}) {
+    const c = this.ctx, label = `Lv ${h.level}`, bx = x + textWidth(label) + 5, bw = o.bw ?? 62, g = ((this.gauges ||= {})[o.who || 0] ||= { flash: 0, from: 0 });
     const span = Math.max(1, h.xpNext - h.xpFrom), have = Math.max(0, h.xp - h.xpFrom), fill = Math.min(bw, Math.round(bw * have / span));
-    if (this.gaugeXp !== undefined && h.xp > this.gaugeXp + 1e-6) { this.gaugeFlash = 0.7; this.gaugeFrom = Math.min(bw, Math.round(bw * Math.max(0, this.gaugeXp - h.xpFrom) / span)); }
-    this.gaugeXp = h.xp; this.gaugeFlash = Math.max(0, (this.gaugeFlash || 0) - dt);
+    if (g.xp !== undefined && h.xp > g.xp + 1e-6) { g.flash = 0.7; g.from = Math.min(bw, Math.round(bw * Math.max(0, g.xp - h.xpFrom) / span)); }
+    g.xp = h.xp; g.flash = Math.max(0, g.flash - dt);
     drawText(c, label, x, y, ink || '#fff2a8', 1, !ink);
     c.fillStyle = ink ? '#3d2c22' : 'rgba(8,4,16,0.85)'; c.fillRect(bx - 1, y - 1, bw + 2, 9);
     c.fillStyle = ink ? '#cbbd98' : '#2c3a2a'; c.fillRect(bx, y, bw, 7);
     c.fillStyle = '#7fd857'; c.fillRect(bx, y, fill, 7);
     c.fillStyle = '#b6f08a'; c.fillRect(bx, y, fill, 2);
-    if (this.gaugeFlash > 0 && fill > this.gaugeFrom) { c.fillStyle = `rgba(255,255,255,${Math.min(1, this.gaugeFlash * 2)})`; c.fillRect(bx + this.gaugeFrom, y, fill - this.gaugeFrom, 7); }
-    const n = `${Math.floor(have)}/${span}`;
-    drawText(c, n, bx + bw + 5, y, ink ? '#8a744e' : '#92e56c', 1, !ink);
+    if (g.flash > 0 && fill > g.from) { c.fillStyle = `rgba(255,255,255,${Math.min(1, g.flash * 2)})`; c.fillRect(bx + g.from, y, fill - g.from, 7); }
+    if (!o.plain) drawText(c, `${Math.floor(have)}/${span}`, bx + bw + 5, y, ink ? '#8a744e' : '#92e56c', 1, !ink);
+  }
+  // A whole party along the foot of the window: for each of them everything one adventurer's block shows.
+  partyBoxes(view, dt, W, H) {
+    const c = this.ctx, all = [view.hero, ...view.mates], n = all.length, bw = Math.min(146, Math.floor((W - 6) / n) - 3), tight = bw < 124, top = H - PARTY_H + 4, fit = (t, room) => { while (t && textWidth(t) > room) t = t.slice(0, -1); return t; };
+    all.forEach((p, i) => {
+      const x = 4 + i * (bw + 3), tx = x + 4, room = bw - 8, out = !!p.out, hp = Math.max(0, p.hp), low = hp / p.hpMax < 0.35, blink = low && !out && Math.floor(this.time * 4) % 2; let y = top + 4;
+      const bh = PARTY_H - 8; c.fillStyle = i ? 'rgba(138,120,196,0.6)' : 'rgba(255,203,82,0.85)'; c.fillRect(x - 1, top - 1, bw + 2, 1); c.fillRect(x - 1, top + bh, bw + 2, 1); c.fillRect(x - 1, top, 1, bh); c.fillRect(x + bw, top, 1, bh);
+      c.fillStyle = 'rgba(14,9,28,0.3)'; c.fillRect(x, top, bw, bh);      // see-through: the dungeon shows behind them. The leader's is edged in gold
+      const name = fit(p.name, room); drawText(c, name, tx, y, out ? '#7d7896' : '#ffffff');
+      if (!i && p.voice && p.voiceKnown && textWidth(p.name) + 7 + textWidth(p.voice) <= room) drawText(c, p.voice, tx + textWidth(p.name) + 7, y, '#8f88aa');
+      y += 11; const lead = textWidth(`Lv ${p.level}`) + 5, nums = textWidth(`${Math.floor(Math.max(0, p.xp - p.xpFrom))}/${p.xpNext - p.xpFrom}`) + 5;
+      this.levelGauge(tx, y, p, dt, null, { who: i + 1, bw: Math.max(10, tight ? room - lead - 1 : Math.min(62, room - lead - nums)), plain: tight });
+      y += 11; const text = `${hp}/${p.hpMax}`, hx = tx + (tight ? 10 : lead), hw = Math.max(8, Math.min(62, x + bw - 4 - hx - textWidth(text) - 4)), fill = Math.round(hw * hp / p.hpMax);
+      drawText(c, '♥', tx, y, blink ? '#ffffff' : '#ff5a6e'); c.fillStyle = 'rgba(8,4,16,0.85)'; c.fillRect(hx - 1, y - 1, hw + 2, 9); c.fillStyle = '#4a2130'; c.fillRect(hx, y, hw, 7);
+      c.fillStyle = blink ? '#ffffff' : low ? '#ff8a3a' : '#ff5a6e'; c.fillRect(hx, y, fill, 7); c.fillStyle = 'rgba(255,255,255,0.28)'; c.fillRect(hx, y, fill, 2); drawText(c, text, hx + hw + 4, y, blink ? '#ffffff' : '#ff9aa8');
+      y += 11; const w = WEAPONS[p.wield]; drawText(c, fit(`† ${Math.round((p.atk + ((w || {}).atk || 0)) * 10) / 10}  ${w ? w.short.toLowerCase() : p.weapon}`, room), tx, y, '#62b0ff');
+      y += 11; drawText(c, fit(`◊ ${p.def}  ${tight ? 'P' : 'Power'} ${p.power}`, room), tx, y, '#c98bff');
+      y += 11; const state = out ? 'out of it' : p.downed ? 'down!' : p.web > 0 ? 'webbed' : !i && view.drunk ? 'drunk' : '';
+      const carries = i ? (p.potions ? `${p.potions} draught${p.potions > 1 ? 's' : ''}` : '') : `● ${p.gold}` + (p.gems ? `  ◆ ${p.gems}` : '');
+      drawText(c, fit(state && i ? state : carries, room), tx, y, state && i ? '#ff8a6a' : i ? '#ff9ab0' : '#ffcb52'); if (state && !i && textWidth(carries) + 8 + textWidth(state) <= room) drawText(c, state, tx + textWidth(carries) + 8, y, '#ff8a6a');
+    });
+    drawText(c, `Party power ${view.power}`, 5, top - 12, '#c98bff'); this.goatLines(view, top - 13);
+  }
+  // any goats, as a name and a small bar each, going up from y
+  goatLines(view, y) {
+    const c = this.ctx;
+    (view.goats || []).forEach((m, i, all) => {
+      const my = y - 1 - (all.length - i) * 10, hp = Math.max(0, m.hp), bx = 8 + 58, bw = 40;
+      drawText(c, m.name.slice(0, 10), 8, my, m.out ? '#7d7896' : '#cfc8e8');
+      if (m.out) { drawText(c, 'gone home', bx, my, '#ff8a6a'); return; }
+      c.fillStyle = 'rgba(8,4,16,0.85)'; c.fillRect(bx - 1, my, bw + 2, 7); c.fillStyle = '#4a2130'; c.fillRect(bx, my + 1, bw, 5);
+      c.fillStyle = hp / m.hpMax < 0.35 ? '#ff8a3a' : '#ff5a6e'; c.fillRect(bx, my + 1, Math.round(bw * hp / m.hpMax), 5);
+      drawText(c, `${hp}/${m.hpMax}`, bx + bw + 5, my, '#ff9aa8');
+    });
   }
 
   // The name as typed in a real text box: the same letters and length as by key.
@@ -214,7 +249,7 @@ export class Hud {
       for (const m of view.mobs) {
         if (m.rank === 'boss') {
           if (!m.awake) continue;
-          const bw = Math.min(220, W - 160), bx = Math.round((W - bw) / 2), by = H - 22;
+          const bw = Math.min(220, W - 160), bx = Math.round((W - bw) / 2), by = H - 22 - ((view.mates || []).length ? PARTY_H : 0);
           drawText(c, m.name, Math.round((W - textWidth(m.name)) / 2), by - 11, '#ffd9f4');
           c.fillStyle = 'rgba(8,4,16,0.85)'; c.fillRect(bx - 1, by - 1, bw + 2, 7);
           c.fillStyle = '#4a2140'; c.fillRect(bx, by, bw, 5);
@@ -256,22 +291,14 @@ export class Hud {
         ['gauge', ''],
         ['health', ''],
         [`† ${Math.round((h.atk + ((WEAPONS[h.wield] || {}).atk || 0)) * 10) / 10}  ${WEAPONS[h.wield] ? WEAPONS[h.wield].short.toLowerCase() : h.weapon}`, '#62b0ff'],
-        [`◊ ${h.def}   Power ${h.power}` + (view.power && view.power !== h.power ? `  party ${view.power}` : ''), '#c98bff'],
+        [`◊ ${h.def}   Power ${h.power}`, '#c98bff'],
         [`● ${h.gold}` + (h.gems ? `  ◆ ${h.gems}` : ''), '#ffcb52'],
       ];
       if (h.web > 0) lines.push(['webbed', '#d9d6e6']);
       if (view.drunk) lines.push(['drunk', '#ffcb52']);
       let y = H - 8 - lines.length * 11;
-      // whoever came along: a name and a small bar each, above the leader's own block
-      [...(view.mates || []), ...(view.goats || [])].forEach((m, i, all) => {
-        const my = y - 3 - (all.length - i) * 10, hp = Math.max(0, m.hp), bx = 8 + 58, bw = 40;
-        drawText(c, m.name.slice(0, 10), 8, my, m.out ? '#7d7896' : '#cfc8e8');
-        if (m.out) { drawText(c, 'out of it', bx, my, '#ff8a6a'); return; }
-        c.fillStyle = 'rgba(8,4,16,0.85)'; c.fillRect(bx - 1, my, bw + 2, 7); c.fillStyle = '#4a2130'; c.fillRect(bx, my + 1, bw, 5);
-        c.fillStyle = hp / m.hpMax < 0.35 ? '#ff8a3a' : '#ff5a6e'; c.fillRect(bx, my + 1, Math.round(bw * hp / m.hpMax), 5);
-        drawText(c, `${hp}/${m.hpMax}`, bx + bw + 5, my, '#ff9aa8');
-      });
-      for (const [text, color] of lines) {
+      const party = (view.mates || []).length > 0; if (party) this.partyBoxes(view, dt, W, H); else this.goatLines(view, y - 2);
+      for (const [text, color] of party ? [] : lines) {
         if (text === 'gauge') this.levelGauge(8, y, h, dt);
         else if (text === 'health') {                          // a bar, with the numbers beside it
           const hp = Math.max(0, h.hp), low = hp / h.hpMax < 0.35, blink = low && Math.floor(this.time * 4) % 2, bx = 8 + textWidth('Lv 1') + 5, bw = 62, fill = Math.round(bw * hp / h.hpMax);
@@ -283,7 +310,7 @@ export class Hud {
         if (text === h.name && h.voice && h.voiceKnown) drawText(c, h.voice, 8 + textWidth(h.name) + 7, y, '#8f88aa');      // what kind of talker they are, once you have heard them out
         y += 11;
       }
-      this.drawPack(h, view, W, H);
+      this.drawPack(h, view, W, party ? H - PARTY_H + 4 : H);
       if (this.streakT > 0) {                                 // a party in a crowd: how many have gone down in a row
         this.streakT -= dt;
         if (this.streak >= 5) { const s = this.streak >= 10 && this.streakT > 2.4 ? 3 : 2, text = `${this.streak} in a row!`; c.globalAlpha = Math.min(1, this.streakT * 2); drawText(c, text, W - 10 - textWidth(text, s), 26, this.streak >= 20 ? '#ff5ab4' : this.streak >= 10 ? '#ff9a3a' : '#ffe36a', s); c.globalAlpha = 1; }

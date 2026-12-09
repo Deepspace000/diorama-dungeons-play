@@ -13,6 +13,7 @@ import { CREATURE, CAST, KNOW_AT } from './sim/gear.js';
 import { moraleChange, LOOKS, runOptions, againWhy } from './game/state.js';
 import { conduct } from './game/conduct.js';
 import { useWords } from './game/script.js';
+import { GOATS } from './game/goats.js';
 import { buildWorld } from './world.js';
 import { loadSprites } from './sprite.js';
 import { RunView, loadGoods } from './view.js';
@@ -20,7 +21,7 @@ import { QUESTS, GIVERS } from './game/quests.js';
 import { Sparks } from './fx.js';
 import { Lens } from './post.js';
 import { Governor } from './pace.js';
-import { Hud } from './hud.js';
+import { Hud, PARTY_H } from './hud.js';
 import { sfx, setMuted, isMuted, playMusic } from './audio.js';
 import { touch, onPinch } from './touch.js';
 import { SAYINGS } from './game/talk.js';
@@ -57,7 +58,7 @@ useWords(game && game.settings);
 let record = desk && params.has('run') ? (await desk.run(Number(params.get('run'))) || {}).rec || null : null;
 const levelId = record ? record.levelId : Number(params.get('dungeon') || 1);
 const level = getLevel(levelId);
-await loadSprites([...Array.from({ length: LOOKS }, (_, i) => (i ? 'hero' + (i + 1) : 'hero')), 'goat1', 'goat2', 'goat3', 'slime', 'slimelet', 'bat', 'spider', 'boss', 'beetle', 'sporeling', 'bossBeetle', 'bossBat', 'bossSpider', 'bossSpore',
+await loadSprites([...Array.from({ length: LOOKS }, (_, i) => (i ? 'hero' + (i + 1) : 'hero')), ...GOATS.map((g) => g.coat), 'slime', 'slimelet', 'bat', 'spider', 'boss', 'beetle', 'sporeling', 'bossBeetle', 'bossBat', 'bossSpider', 'bossSpore',
   ...(level.area === 2 ? ['wasp', 'frog', 'crab', 'mimic', 'salamander', 'wisp', 'golem', 'bossWasp', 'bossFrog', 'bossCrab', 'bossSalamander', 'bossWisp', 'bossGolem', 'jet', 'blade', 'boulder', 'dart', 'ember', 'brickbat'] : []),
   'chest', 'cocoon', 'spring', 'slash', 'glowcap', 'vein', 'fire', 'folk_brother']);
 await loadGoods();
@@ -137,7 +138,7 @@ function startSolo() {
     kit: { atk: kit[0] || 0, hp: kit[1] || 0, def: kit[2] || 0 }, weapons: list('weapons'), potions: Number(params.get('potions') || 0), slots: Number(params.get('slots') || 0) || undefined,
     knows: params.get('knows') === 'all' ? Object.fromEntries(Object.keys(MOBS).map((k) => [k, 9])) : {}, auto: !params.has('byhand'), ...(params.has('traits') ? { traits: list('traits') } : {}) };
   const mates = list('mates').map((look, i) => ({ name: ['Morg', 'Hester', 'Pim', 'Rook'][i % 4], level: save.level, look: Number(look) || 2, kin: (CAST[Number(look)] || {}).kin || null, weapons: ['sword'], health: params.has('matehurt') ? 0.2 : 1 }));
-  const make = () => new DungeonRun(getLevel(levelId), structuredClone(hero), seed, { nudges, repeat: !!save.clears[levelId] || params.has('repeat'), weak: params.has('weak'), mates, goats: list('goats').map((g, i) => ({ id: i + 1, name: ['Bramble', 'Nettle', 'Duchess'][i], coat: 'goat' + g })), hard: Number(params.get('hard') || 0), quests: list('quests').map((id) => QUESTS[id]).filter(Boolean) });
+  const make = () => new DungeonRun(getLevel(levelId), structuredClone(hero), seed, { nudges, repeat: !!save.clears[levelId] || params.has('repeat'), weak: params.has('weak'), mates, goats: list('goats').map((g, i) => ({ id: i + 1, name: GOATS[g - 1].name, coat: 'goat' + g })), hard: Number(params.get('hard') || 0), quests: list('quests').map((id) => QUESTS[id]).filter(Boolean) });
   begin(make());
   run.drain();
   let skip = Number(params.get('ff') || 0);                     // jump ahead this many seconds
@@ -227,7 +228,7 @@ function placeCamera(t, dt) {
   const wideH = Math.max(world.size.h + 3, (world.size.w + 2) / camera.aspect), closeH = 5.2;
   const viewH = lerp(wideH, closeH, zoom), dist = viewH / (2 * Math.tan(rad(FOV / 2)));
   aside += ((mode === 'report' ? viewH * camera.aspect * 0.27 : 0) - aside) * Math.min(1, dt * 2);     // step aside so the report card does not cover the adventurer
-  const tx = lerp(world.centre.x, follow.x + (h ? h.face * 0.5 : 0), zoom) + aside * zoom, ty = lerp(world.centre.y, follow.y + 1.2, zoom);
+  const tx = lerp(world.centre.x, follow.x + (h ? h.face * 0.5 : 0), zoom) + aside * zoom, ty = lerp(world.centre.y, follow.y + 1.2, zoom) - (run && run.mates.length ? viewH * Math.min(0.5, (PARTY_H + 14) * hud.zoom / window.innerHeight) * 0.5 : 0);      // a party's boxes cover the foot of the window: everything is drawn higher, clear of them
   const swayX = Math.sin(t * 0.21) * 0.3 + mouse.x * 0.6 + (Math.random() - 0.5) * view.shake, swayY = Math.sin(t * 0.17 + 1) * 0.14 - mouse.y * 0.35 + (Math.random() - 0.5) * view.shake;
   camera.position.set(tx + swayX, ty + Math.sin(PITCH) * dist + swayY, Math.cos(PITCH) * dist);
   camera.lookAt(tx, ty, 0);

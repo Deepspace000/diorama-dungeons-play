@@ -1,5 +1,5 @@
 {
- "version": "0.0.13",
+ "version": "0.0.14",
  "shell": 1,
  "files": {
   "boot.js": [
@@ -43,8 +43,8 @@
    1193
   ],
   "src/dungeon.js": [
-   "1090ead8245da37eaf823c728122d9d5c7fa632ae70b967772347c6de9683058",
-   29307
+   "fe9f8d7947980af3194205b1b10b06c85078044da1a0150e63d692c1cd4b3c06",
+   29547
   ],
   "src/fx.js": [
    "84dface6006db8d065d83f2e43bd869395bbff0eda86e3be371c42c70a495e30",
@@ -59,8 +59,8 @@
    3280
   ],
   "src/game/goats.js": [
-   "45c60e6cf6b4d08c23d7c0241185e280cfd977fb62e64d9d3efa49ffd58f7ce7",
-   1207
+   "e3aa5fb698dab9354bb5e5a2994efd370096bc10d099a9255b4567f969555ca8",
+   1364
   ],
   "src/game/ownscript.js": [
    "a94bea14fa54d5a6e26a366f5dda224473235b0c62dc7d87ba4956b007ad9341",
@@ -79,8 +79,8 @@
    5593
   ],
   "src/game/state.js": [
-   "2644736b22ef4c06f4e28a1d84b78ebc7b4b2a74659ba66d634d0a15a9a13572",
-   47190
+   "a7ba1f147bc57da93f46976b6078085d931302b892d30b9852514717692fb0ac",
+   47235
   ],
   "src/game/talk.js": [
    "7d0aa9bdb206951af0ccf60755c32d46dca10f8825fa8c3e41f431bd039c2876",
@@ -95,8 +95,8 @@
    22420
   ],
   "src/hud.js": [
-   "a160333696730db38f676e46cf333b6bdf3127d517af353d7d4afc23a8e78420",
-   36576
+   "962f2ae234ff7d7d41985dabe271bb61a4eabad802dcd267bfa8b824e5846ab8",
+   39994
   ],
   "src/index.html": [
    "2d36619b249dfd7c5e82a9adb73147617998f45aad58b357478190c3eb0e8b91",
@@ -119,8 +119,8 @@
    3044
   ],
   "src/news.js": [
-   "4837fe45de74d7e2a18bbf9211fd65b91fda90e99f4bcf9b6da839cb9de5e5ee",
-   2569
+   "10636b471a6b92a57c4309532c3082ac4ac3219b30ef462c42817edce51e3cd6",
+   2780
   ],
   "src/pace.js": [
    "2e4309a8722cb878c8eb5332c2485377be660851686e4d7fd164f66e7f9b8d88",
@@ -171,8 +171,8 @@
    19954
   ],
   "src/sim/run.js": [
-   "8187fba334f10f995e903f130dfbe65280d32d49cb4aa4c01ac90e2158772fa1",
-   105823
+   "6ccd0b7397b3085abfa0a39619f088eb1e3c81f7eb1f7d811575aa102a76fd91",
+   105979
   ],
   "src/sprite.js": [
    "4842cb3ad60e056b285dae4ee466d62d33c1af61fed835cad16276d07a4506fc",
@@ -1378,6 +1378,42 @@
    "1c5fcf8813c9e4ed907456b4f0cd9fc3f6e5e56ba9b825e6929fd0ecdfd556e5",
    134
   ],
+  "assets/sprites/goat4.json": [
+   "e8815471884ee7950353193a38282405f9df304493f25e953764226e8b181365",
+   894
+  ],
+  "assets/sprites/goat4.png": [
+   "fb1e973e072ee20bbc32ada023b06815fbc30ca833fc15ca6d1d865e2cfc0842",
+   664
+  ],
+  "assets/sprites/goat4_glow.png": [
+   "1c5fcf8813c9e4ed907456b4f0cd9fc3f6e5e56ba9b825e6929fd0ecdfd556e5",
+   134
+  ],
+  "assets/sprites/goat5.json": [
+   "e8815471884ee7950353193a38282405f9df304493f25e953764226e8b181365",
+   894
+  ],
+  "assets/sprites/goat5.png": [
+   "85ee0412d1c98174b10294b15cb635128c7aa6ae3bfa3a532adaeb6705733b51",
+   663
+  ],
+  "assets/sprites/goat5_glow.png": [
+   "1c5fcf8813c9e4ed907456b4f0cd9fc3f6e5e56ba9b825e6929fd0ecdfd556e5",
+   134
+  ],
+  "assets/sprites/goat6.json": [
+   "e8815471884ee7950353193a38282405f9df304493f25e953764226e8b181365",
+   894
+  ],
+  "assets/sprites/goat6.png": [
+   "b7c64f90d68303c8e98ea856d9f363f4f0f5a6c4926988ee1494ccd013377c19",
+   661
+  ],
+  "assets/sprites/goat6_glow.png": [
+   "1c5fcf8813c9e4ed907456b4f0cd9fc3f6e5e56ba9b825e6929fd0ecdfd556e5",
+   134
+  ],
   "assets/sprites/golem.json": [
    "d991448f5c72f8d1ec1ba8d9be56e9737b8a7452f8b5ff0b991efe742e970002",
    500
@@ -2223,7 +2259,7 @@
    1081
   ],
   "package.json": [
-   "54fa10df6432529cf59eeba9ab87b88af92e6a90296899c00ebde190e85e3fd7",
+   "66edd5bd1a4e81575b7d70a041afb3208502d22ec04f7af406a1c217cc756809",
    190
   ]
  }

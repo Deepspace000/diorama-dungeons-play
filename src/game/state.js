@@ -10,7 +10,7 @@ import { DungeonRun, TICK, heroStats, heroPower, xpForLevel } from '../sim/run.j
 import { DUNGEONS, getLevel } from '../levels.js';
 import { VOICES } from '../sim/barks.js';
 import { useWords } from './script.js';
-import { GOAT, freshGoats, goatOf, goatGoes } from './goats.js';
+import { GOAT, freshGoats, allGoats, goatOf, goatGoes } from './goats.js';
 import { WEAPONS, PACKS, KIT, POTION, draughtOf, roman, STYLES, CAST, NAMES, KIN, DRUNK, KNOW_AT, SKILLS, WORN, TONICS, kitCap, kitOf, gearOf } from '../sim/gear.js';
 import { MOBS, HARD } from '../sim/run.js';
 import { QUESTS, QUESTS_AT_ONCE, ASK_AGAIN, PLACES_HIDDEN, askOf, payOf, questsFor } from './quests.js';
@@ -167,7 +167,7 @@ export function summarise(done) {
 export class Game {
   constructor(save, now) {
     const s = save && save.version === 2 ? save : Game.fromOldSave(save);
-    Object.assign(this, { gold: 0, gems: 0, fame: 0, materials: {}, heroes: [], runs: [], clears: {}, built: { tavern: true }, nextId: 1, away: [], settings: { nudges: true, notify: null, muted: false }, lastSeen: now, hard: {}, found: [], quests: { active: [], done: {}, wait: {} }, goats: freshGoats() }, s);
+    Object.assign(this, { gold: 0, gems: 0, fame: 0, materials: {}, heroes: [], runs: [], clears: {}, built: { tavern: true }, nextId: 1, away: [], settings: { nudges: true, notify: null, muted: false }, lastSeen: now, hard: {}, found: [], quests: { active: [], done: {}, wait: {} }, goats: freshGoats() }, s); this.goats = allGoats(this.goats);
     this.sims = new Map();                   // run id → the worked-out run so far (not saved)
     for (const h of this.heroes) Game.fit(h, now);
     if (!this.offers) this.offers = [];

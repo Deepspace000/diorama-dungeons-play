@@ -541,7 +541,7 @@ export class DungeonRun {
       while (c.xp >= c.xpNext) {
         c.level++; c.levels++;
         const s = heroStats(c.level, c.traits, c.kit, c.mood);
-        c.hpMax = s.hpMax; c.hp = s.hpMax; c.atk = s.atk; c.def = s.def; c.xpNext = s.xpNext; c.xpFrom = s.xpFrom;
+        c.hpMax = s.hpMax; c.hp = s.hpMax; c.atk = s.atk; c.def = s.def; c.power = heroPower({ level: c.level, traits: c.traits, kit: c.kit, mood: c.mood, weapons: c.weapons, potions: c.potions }); c.xpNext = s.xpNext; c.xpFrom = s.xpFrom;
         this.emit('levelUp', { level: c.level, x: c.x, y: c.y, who: c.mate, name: c.name });
       }
     }
@@ -625,6 +625,7 @@ export class DungeonRun {
     };
     if (save.health !== undefined && save.health < 1) c.hp = Math.max(1, Math.round(s.hpMax * save.health));      // they set out as hurt as they were
     if (save.limber) c.atk = Math.round(c.atk * 1.05 * 10) / 10;
+    c.power = heroPower(save);
     return c;
   }
   // Each one walks where the leader walked a moment ago. With creatures about they leave that line, go for
