@@ -2,17 +2,18 @@ import { touch } from './touch.js';
 import { LOOK } from './look.js';
 import { WEAPONS, STACK, plainOf } from './sim/gear.js';
 // The personalities a new adventurer can have, as offered when the very first one arrives (the keys are VOICES in sim/barks.js).
+// hint: what they are like and something they might do. Funny, and never a reason to think one is worse than another.
 export const PERSONALITIES = {
-  optimistic: { label: 'Optimistic', hint: 'Expects the best. Drinks a draught late.' },
-  angry:      { label: 'Angry', hint: 'Quick to anger. Drinks a draught very late.' },
-  funny:      { label: 'Funny', hint: 'Always making jokes.' },
-  chatty:     { label: 'Chatty', hint: 'Talks all the time.' },
-  quiet:      { label: 'Quiet', hint: 'Says very little.' },
-  rigid:      { label: 'Rigid', hint: 'Likes rules and things done properly.' },
-  dark:       { label: 'Dark', hint: 'Grim jokes about death.' },
-  depressed:  { label: 'Depressed', hint: 'Low and gloomy. A loss hits hard.' },
-  neurotic:   { label: 'Neurotic', hint: 'Worries about everything. Drinks a draught early.' },
-  scared:     { label: 'Scared', hint: 'Easily frightened. Drinks a draught early.' },
+  optimistic: { label: 'Optimistic', hint: 'Sure it will all work out. Thanks the slime for coming.' },
+  angry:      { label: 'Angry', hint: 'Cross with everything. Shouts at ladders for being tall.' },
+  funny:      { label: 'Funny', hint: 'Never serious. Has a pun ready for every spider.' },
+  chatty:     { label: 'Chatty', hint: 'Talks to everyone. Asks the boss how its day has been.' },
+  quiet:      { label: 'Quiet', hint: 'A person of few words. Nods at the boss and gets on.' },
+  rigid:      { label: 'Rigid', hint: 'Does it by the book. Queues politely for the treasure.' },
+  dark:       { label: 'Dark', hint: 'Finds doom delightful. Compliments a tomb on its decor.' },
+  depressed:  { label: 'Depressed', hint: 'Expects the worst. Pleasantly surprised twice a year.' },
+  neurotic:   { label: 'Neurotic', hint: 'Checks everything twice. Then checks the checking.' },
+  scared:     { label: 'Scared', hint: 'Jumps at shadows. Then bravely pokes them anyway.' },
 };
 
 // Everything drawn over the scene, in a hand-made pixel font on a small canvas that is scaled up
@@ -438,7 +439,7 @@ export class Hud {
     if (n.floating) this.buttons.push({ id: 'hintbox', x, y, w, h });       // a click anywhere on it closes it
   }
   drawPicking(W, H) {
-    const c = this.ctx, rows = Object.entries(PERSONALITIES), w = 350, h = 44 + rows.length * 15, x = Math.round((W - w) / 2), y = Math.max(4, Math.round((H - h) / 2) - 6);
+    const c = this.ctx, rows = Object.entries(PERSONALITIES), w = Math.min(W - 8, 104 + Math.max(...rows.map(([, p]) => textWidth(p.hint)))), h = 44 + rows.length * 15, x = Math.round((W - w) / 2), y = Math.max(4, Math.round((H - h) / 2) - 6);
     this.panel(x, y, w, h);
     const head = `What is ${this.picking.name} like?`; drawText(c, head, x + Math.round((w - textWidth(head)) / 2), y + 12, '#3d2c22', 1, false);
     rows.forEach(([id, p], i) => { const yy = y + 30 + i * 15; this.button(`voice:${id}`, p.label, x + 12, yy, { fill: '#3d2c22', edge: '#8a744e', color: '#f6f0df' }); drawText(c, p.hint, x + 92, yy + 3, '#7a5a3a', 1, false); });

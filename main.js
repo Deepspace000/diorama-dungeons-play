@@ -39,12 +39,15 @@ app.setAppUserModelId('com.dioramadungeons.pocketquests');                      
 // Saved progress lives in the user's home folder, well away from anything Windows may redirect.
 // Test runs use a throwaway folder so they can never touch a real save.
 const saveDir = testing ? path.join(os.tmpdir(), 'diorama-dungeons-test') : path.join(os.homedir(), '.diorama-dungeons');
-const saveFile = path.join(saveDir, 'save.json');
-function readSave() {
+// Four saved games. The first is the file there has always been, so nobody loses theirs; slot.json says which is being played.
+const SLOTS = 4, fileOf = (n) => path.join(saveDir, n > 1 ? `save${n}.json` : 'save.json'), slotNote = path.join(saveDir, 'slot.json');
+let slot = 1; try { if (!testing) slot = Math.min(SLOTS, Math.max(1, Number(JSON.parse(fs.readFileSync(slotNote, 'utf8')).slot) || 1)); } catch { /* the first slot */ }
+const raw = (n) => { try { return JSON.parse(fs.readFileSync(fileOf(n), 'utf8')); } catch { return null; } };
+function readSave(boot = true) {
   try {
-    const fixture = testing && arg('save');
-    if (testing && !fixture) return null;
-    const data = JSON.parse(fs.readFileSync(fixture ? path.resolve(fixture) : saveFile, 'utf8'));
+    const fixture = boot && testing && arg('save');
+    if (boot && testing && !fixture) return null;
+    const data = JSON.parse(fs.readFileSync(fixture ? path.resolve(fixture) : fileOf(slot), 'utf8'));
     if (fixture) {                             // fixtures give ages and seconds left instead of dates
       data.lastSeen = Date.now(); for (const r of data.runs || []) r.startedAt = Date.now() - (r.age || 0) * 1000;
       for (const h of data.heroes || []) { h.moraleAt = Date.now(); if (h.doing && h.doing.left) h.doing.until = Date.now() + h.doing.left * 1000; if (h.drunkLeft) h.drunkUntil = Date.now() + h.drunkLeft * 1000; if (h.haul && h.haul.left) { h.haul.since = Date.now() - (h.haul.gone || 0) * 1000; h.haul.until = Date.now() + h.haul.left * 1000; } }
@@ -55,8 +58,21 @@ function readSave() {
 function writeSave() {
   if (!game) return;
   fs.mkdirSync(saveDir, { recursive: true });
-  fs.writeFileSync(saveFile + '.tmp', JSON.stringify(game, null, 2));
-  fs.renameSync(saveFile + '.tmp', saveFile);
+  fs.writeFileSync(fileOf(slot) + '.tmp', JSON.stringify(game, null, 2));
+  fs.renameSync(fileOf(slot) + '.tmp', fileOf(slot));
+}
+// What the title page shows of each slot
+function slotList() {
+  return Array.from({ length: SLOTS }, (_, i) => { const n = i + 1, d = n === slot ? game : raw(n), heroes = (d && d.heroes) || [];
+    return { n, current: n === slot, empty: !heroes.length, names: heroes.map((h) => h.name), level: Math.max(0, ...heroes.map((h) => h.level || 1)), gold: (d && d.gold) || 0, fame: (d && d.fame) || 0 }; });
+}
+// Put the game being played away and take up another slot: a new game there (fresh), or the one saved in it
+function useSlot(n, fresh) {
+  n = Math.min(SLOTS, Math.max(1, Number(n) || slot)); const old = game; writeSave();
+  slot = n; fs.mkdirSync(saveDir, { recursive: true }); fs.writeFileSync(slotNote, JSON.stringify({ slot }));
+  game = fresh ? stateModule.startOver(old, Date.now()) : new stateModule.Game(readSave(false), Date.now());
+  if (!fresh) { const missed = game.advance(Date.now()); if (missed.length) game.away = stateModule.summarise(missed); }
+  writeSave();
 }
 
 // The game's own files are served under game://app/ so pages can load modules and images.
@@ -159,9 +175,18 @@ function wire() {
   ipcMain.handle('game:awaySeen', () => { game.away = []; changed(); return true; });
   ipcMain.handle('game:town', (e, closeMe) => { openTown(); if (closeMe) { const w = BrowserWindow.fromWebContents(e.sender); if (w && w !== townWin) setTimeout(() => w.close(), 300); } return true; });
   ipcMain.handle('game:title', (e) => { const me = BrowserWindow.fromWebContents(e.sender); openTitle(); if (me && me !== runWins.get('title')) setTimeout(() => !me.isDestroyed() && me.close(), 300); return true; });
-  ipcMain.handle('game:new', (e) => {                             // a fresh game: every other window goes, and the first adventurer is named again
+  ipcMain.handle('game:slots', () => slotList());
+  ipcMain.handle('game:load', (e, n) => {                         // another saved game: every other window goes, and its town opens
+    if (Number(n) !== slot && !raw(Number(n))) return false;
     const me = BrowserWindow.fromWebContents(e.sender), old = allWindows().filter((w) => w !== me);
-    game = stateModule.startOver(game, Date.now()); writeSave();
+    if (Number(n) !== slot) { useSlot(n, false); for (const w of old) w.close(); }
+    if (!game.heroes.length) openRun('intro'); else openTown();
+    setTimeout(() => me && !me.isDestroyed() && me.close(), 300);
+    return true;
+  });
+  ipcMain.handle('game:new', (e, n) => {                           // a fresh game: every other window goes, and the first adventurer is named again
+    const me = BrowserWindow.fromWebContents(e.sender), old = allWindows().filter((w) => w !== me);
+    useSlot(n, true);
     openRun('intro');
     for (const w of old) w.close();
     setTimeout(() => me && !me.isDestroyed() && me.close(), 300);

@@ -1,5 +1,5 @@
 {
- "version": "0.0.30",
+ "version": "0.0.31",
  "shell": 1,
  "files": {
   "boot.js": [
@@ -7,12 +7,12 @@
    2511
   ],
   "main.js": [
-   "042c75bcf3e5114493586b707caa9e5ce87a86697e5455b382bcc95f4834df6b",
-   17236
+   "2552f8a53a07c3711bd4491e9ffa2800b4569610930043bfd544b4d85f5526d3",
+   19297
   ],
   "preload.js": [
-   "0d2741dc0d6a5570e47b3ac81cacef64c6fa9c5b3b576342b370a05d05a5bdf8",
-   1849
+   "ed04c8da7046e7389618b781908f92babc5e330449b5296710eec844a2258d69",
+   2060
   ],
   "updater.js": [
    "bbfc8065564093fa0f6d4f2e5094e2264fc09e30e9e4bef049f2ec4da2437c7d",
@@ -219,8 +219,8 @@
    22716
   ],
   "src/hud.js": [
-   "41fd1ffe46eb270c13852da5a31226c79a79c75a7e1823e4df44eae8b2711980",
-   43609
+   "ebdd9e1036a6734f63ea8b670fed35240153b6757ae0422d858d5b6ddeeb4c8d",
+   44002
   ],
   "src/index.html": [
    "3ac94be2a4c1ef77e74b776d571581a648c27c5ddc718615ff98eb4377994d6f",
@@ -251,8 +251,8 @@
    3044
   ],
   "src/news.js": [
-   "b65bbd8e12c22ffed71b99233ab917df42c27169394c2a26cd3afddb68120690",
-   9130
+   "40e06c6f936dcedd5b5afceb5bc5985163a471592b526a746e4add95e0e76baf",
+   9455
   ],
   "src/pace.js": [
    "2e4309a8722cb878c8eb5332c2485377be660851686e4d7fd164f66e7f9b8d88",
@@ -323,8 +323,8 @@
    1098
   ],
   "src/title.js": [
-   "6b800845832d481809745f8324c0e9b0f6c83e237a63e9499aa0d1c051c625f8",
-   20443
+   "01af17642cbf67a7886719ec7e1c5ae889312313d8bfa19dcb04af64bb6094a4",
+   21693
   ],
   "src/touch.js": [
    "94bfeccc17dfb51de1975c345130fa86fac994440274373cec4796ab960c7e89",
@@ -343,8 +343,8 @@
    9850
   ],
   "src/townwin.js": [
-   "c0cdf247e984b14440d9a2859e4f351a39fbaad01236fb081fee93ae8f336be8",
-   162743
+   "1fe85f10a9632c6e58b9e2d6aa8dd3c8e2d31047b8292d0b33cde420d1c57034",
+   164686
   ],
   "src/trapview.js": [
    "c123618fe0bbedee4967bbc7a44abc0a312d686d6add6caf6c3e14edc3f6d945",
@@ -367,8 +367,8 @@
    28728
   ],
   "src/webdesk.js": [
-   "b3357fdb3166f710407af7b857e74af617193778bb4a77cdc63672b9d7c4a655",
-   4921
+   "65858f72aa7a828c6c965ab57e3392fdac0b68410baba6315403ce0d8ce4beab",
+   6234
   ],
   "src/world.js": [
    "5e37b4d3efaef295806d865510f0f3d5a9c9bcf430d8129e9fd5de3af4dd4c16",
@@ -2963,7 +2963,7 @@
    1081
   ],
   "package.json": [
-   "33eb8ca979deb29f541e3ad64daffe9634650191b54dbbedb753a05c873863c9",
+   "92487bfd056f7bc26c9055fb67e3d177f45962bcb42e48a2afcf2b7a9906ec2f",
    190
   ]
  }

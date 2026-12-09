@@ -17,7 +17,9 @@ contextBridge.exposeInMainWorld('desk', {
   awaySeen: ask('game:awaySeen'),
   town: ask('game:town'),              // open the town window; pass true to close this one
   title: ask('game:title'),            // back to the title page, closing this window
-  newGame: ask('game:new'),            // throw the game away and begin again
+  newGame: ask('game:new'),            // (slot) begin again in that slot, or in the one being played
+  slots: ask('game:slots'),            // the saved games: [{ n, current, empty, names, level, gold, fame }]
+  loadSlot: ask('game:load'),          // (slot) take up the game saved there
   quit: ask('app:quit'),               // save and leave
   music: ask('music:list'),
   update: {                            // the Windows version updating itself: see updater.js

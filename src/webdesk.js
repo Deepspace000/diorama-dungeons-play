@@ -6,7 +6,9 @@
 import { Game, startOver, HIRE_COST, BEDS, summarise } from './game/state.js';
 
 // ?slot=name keeps a separate game under that name, so tests never touch the real one
-const SLOT = new URLSearchParams(location.search).get('slot'), KEY = 'diorama-game' + (SLOT ? '-' + SLOT : '');
+// Four saved games. The first is the key there has always been, so nobody loses theirs; BASE.slot says which is being played.
+const SLOT = new URLSearchParams(location.search).get('slot'), BASE = 'diorama-game' + (SLOT ? '-' + SLOT : ''), SLOTS = 4;
+const keyOf = (n) => BASE + (n > 1 ? '.s' + n : ''), NOW = Math.min(SLOTS, Math.max(1, Number(localStorage.getItem(BASE + '.slot')) || 1)), KEY = keyOf(NOW);
 let made = null;
 
 export function webDesk() {
@@ -61,7 +63,19 @@ export function webDesk() {
     awaySeen: async () => { game.away = []; changed(); return true; },
     town: async () => { go('town.html'); return true; },
     title: async () => { go('title.html'); return true; },
-    newGame: async () => { wiped = true; localStorage.setItem(KEY, JSON.stringify(startOver(game, Date.now()))); go('dungeon.html?intro=1'); return true; },
+    newGame: async (n) => {
+      n = Math.min(SLOTS, Math.max(1, Number(n) || NOW)); if (n === NOW) wiped = true; else save();      // the game being played is kept, unless it is its own slot that starts again
+      localStorage.setItem(keyOf(n), JSON.stringify(startOver(game, Date.now()))); localStorage.setItem(BASE + '.slot', String(n)); wiped = true; go('dungeon.html?intro=1'); return true;
+    },
+    slots: async () => Array.from({ length: SLOTS }, (_, i) => {
+      const n = i + 1; let d = null; try { d = n === NOW ? game : JSON.parse(localStorage.getItem(keyOf(n)) || 'null'); } catch { /* nothing there */ }
+      const heroes = (d && d.heroes) || [];
+      return { n, current: n === NOW, empty: !heroes.length, names: heroes.map((h) => h.name), level: Math.max(0, ...heroes.map((h) => h.level || 1)), gold: (d && d.gold) || 0, fame: (d && d.fame) || 0 };
+    }),
+    loadSlot: async (n) => {
+      n = Number(n); if (n !== NOW) { if (!localStorage.getItem(keyOf(n))) return false; save(); wiped = true; localStorage.setItem(BASE + '.slot', String(n)); }
+      go(n === NOW && !game.heroes.length ? 'dungeon.html?intro=1' : 'town.html'); return true;
+    },
     quit: async () => false,            // a browser tab has no desktop to go back to
     music: async () => [],
     onChange: (fn) => listeners.push(fn),

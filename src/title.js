@@ -57,6 +57,10 @@ let update = null, barAt = 0;                       // the Windows version updat
 if (desktop) { desk.update.onChange((u) => { update = u; }); update = await desk.update.state(); }
 let panel = params.get('panel');                    // null, or which small page is open: 'confirm', 'load', 'settings', 'bye'
 const hasGame = () => state.heroes.length > 0;
+let slots = [], picked = 0;                         // the saved games, as desk.slots() gave them, and the slot chosen for a new one
+const shorten = (t, room) => { while (t.length > 4 && textWidth(t) > room) t = t.slice(0, -4) + '...'; return t; };
+if (panel === 'slots' || panel === 'load') slots = await desk.slots();
+window.__open = async (p) => { slots = await desk.slots(); panel = p; };      // testing aid: open one of the small pages
 // what's new: opens by itself the first time the Windows version starts after an update, but not for somebody who has never played
 const news = { at: 0, max: 0, pull: null, bar: null };
 if (desktop && state.settings.newsSeen !== update.version) { if (hasGame() && !panel) panel = 'news'; desk.setting('newsSeen', update.version); }
@@ -89,10 +93,12 @@ for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type,
 async function press(id) {
   if (id === 'nothing') return;
   sfx('click');
-  if (id === 'start') { if (hasGame()) panel = 'confirm'; else await desk.newGame(); }
-  else if (id === 'startover') await desk.newGame();
-  else if (id === 'continue' || id === 'loadit') { if (hasGame()) await desk.town(true); }
-  else if (id === 'load') panel = 'load';
+  if (id === 'start') { slots = await desk.slots(); panel = 'slots'; }
+  else if (id.startsWith('newin:')) { picked = Number(id.slice(6)); const s = slots.find((q) => q.n === picked); if (s && !s.empty) panel = 'confirm'; else await desk.newGame(picked); }
+  else if (id === 'startover') await desk.newGame(picked);
+  else if (id === 'continue') { if (hasGame()) await desk.town(true); }
+  else if (id.startsWith('loadit:')) { const n = Number(id.slice(7)), s = slots.find((q) => q.n === n); if (s && s.current) { if (hasGame()) await desk.town(true); } else await desk.loadSlot(n); }
+  else if (id === 'load') { slots = await desk.slots(); panel = 'load'; }
   else if (id === 'settings') panel = 'settings';
   else if (id === 'news') { panel = 'news'; news.at = 0; }
   else if (id === 'exit') { if (!(await desk.quit())) panel = 'bye'; }
@@ -193,12 +199,15 @@ function draw(dt) {
     if (panel !== 'settings') { c.fillStyle = 'rgba(6,4,14,0.55)'; c.fillRect(0, 0, W, H); }      // the picture stays in plain sight behind the light settings
     const w = Math.min(250, W - 12), rows = [];
     let heading = '', buttons = [['back', 'Back']];
-    if (panel === 'confirm') { heading = 'Start a new game?'; rows.push(...wrapText('The game you have now will be lost: your adventurers, their kit and everything they have found.', w - 24).map((t) => [t])); buttons = [['startover', 'Start over'], ['back', 'Keep my game']]; }
+    const about = (s) => (s.empty ? 'Empty' : `Level ${s.level}   ● ${s.gold}   ★ ${s.fame}`), who = (s) => `${s.n}  ` + (s.empty ? 'No game here' : shorten(s.names.join(', '), w - 40 - (s.current ? textWidth('  (playing)') : 0))) + (s.current ? '  (playing)' : '');
+    if (panel === 'confirm') { const s = slots.find((q) => q.n === picked) || { names: [] }; heading = `Start again in slot ${picked}?`; rows.push(...wrapText(`The game in this slot will be lost: ${s.names.join(', ')}, their kit and everything they have found. Your other slots are not touched.`, w - 24).map((t) => [t])); buttons = [['startover', 'Start over'], ['back', 'Keep that game']]; }
+    else if (panel === 'slots') {
+      heading = 'New game: choose a slot';
+      for (const s of slots) rows.push([who(s), ink], [about(s), faint, [`newin:${s.n}`, s.empty ? 'Start here' : 'Start over']]);
+    }
     else if (panel === 'load') {
       heading = 'Saved games';
-      if (hasGame()) { const top = Math.max(...state.heroes.map((h) => h.level)); rows.push([state.heroes.map((h) => h.name).join(', '), ink], [`Level ${top}   ● ${state.gold}   ★ ${state.fame}`, faint, ['loadit', 'Load']]); }
-      else rows.push(['Nothing saved yet.']);
-      rows.push([''], ['One slot for now. More later.']);
+      for (const s of slots) rows.push([who(s), ink], s.empty ? [about(s), faint] : [about(s), faint, [`loadit:${s.n}`, s.current ? 'Continue' : 'Load']]);
     } else if (panel === 'settings') {
       heading = 'Settings';
       rows.push(['Sound', ink, ['sound', isMuted() ? 'Off' : 'On']], ['Nudges during a run', ink, ['nudges', state.settings.nudges !== false ? 'On' : 'Off']], ['Hints', ink, ['hints', state.settings.hints !== false ? 'On' : 'Off']], [`Talking: ${talkWord(talkOf())}`, ink, 'talk'], ...LOOK.map(([k, label]) => [`Dungeon ${label.toLowerCase()}`, ink, 'look:' + k]));

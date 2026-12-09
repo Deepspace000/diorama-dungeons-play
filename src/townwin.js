@@ -588,6 +588,11 @@ class TownHud extends Hud {
     if (place !== 'inside') { const goes = area === 2 ? [[1, 'Go to the town'], [3, 'Go to the High Crags']] : [[2, 'Go to the Painted Hills']]; let at = left, row = 5; for (const [n, label] of goes) { const lw = textWidth(label) + 8; if (at - lw <= 190) { at = W - 6; row = 21; } at -= lw; this.button(`look:${n}`, label, at, row, { edge: '#ffb86a' }); at -= 3; } }
     if (place === 'inside') this.button('outside', 'Step outside', Math.round((W - textWidth('Step outside') - 8) / 2), 5);
     this.buttons.push(...boxes);
+    if (this.moraleTip) {                                   // what the part of a morale bar under the pointer does, over everything else
+      const { lines, x: mx0, y: my0 } = this.moraleTip, tw = Math.max(...lines.map(([t]) => textWidth(t))) + 10, th = lines.length * 10 + 5, tx = Math.max(3, Math.min(W - tw - 3, mx0)), ty = my0 + 12 + th < H ? my0 + 12 : my0 - th - 4;
+      c.fillStyle = 'rgba(12,8,26,0.95)'; c.fillRect(tx, ty, tw, th); c.fillStyle = '#8a744e'; c.fillRect(tx, ty, tw, 1);
+      lines.forEach(([t, col], i) => drawText(c, t, tx + 5, ty + 4 + i * 10, col)); this.moraleTip = null;
+    }
     if (fade > 0) { c.fillStyle = `rgba(4,2,10,${Math.min(1, fade)})`; c.fillRect(0, 0, W, H); }
   }
   // Morale as a bar, with marks where "shaken" and "worn out" begin, and a word for how they are.
@@ -600,6 +605,17 @@ class TownHud extends Hud {
     c.fillStyle = 'rgba(255,255,255,0.25)'; c.fillRect(x, y, Math.round(bw * m / 100), 2);
     c.fillStyle = ink ? '#3d2c22' : 'rgba(8,4,16,0.9)'; for (const mark of [MORALE.spent, MORALE.low]) c.fillRect(x + Math.round(bw * mark / 100), y + 4, 1, 3);
     drawText(c, moodWord(h), x + bw + 5, y, ink ? (mood < 0 ? '#a8322a' : mood > 0 ? '#3d7a3a' : '#8a744e') : col, 1, !ink);
+    // pointing along the bar says what morale in that part of it does, and what it is doing to them now
+    if (this.mouse.x >= x - 1 && this.mouse.x <= x + bw + 1 && this.mouse.y >= y - 2 && this.mouse.y <= y + 9) {
+      const at = Math.max(0, Math.min(100, Math.round((this.mouse.x - x) / bw * 100))), pc = (v) => `${Math.round(Math.abs(v) * 100)}%`;
+      const there = at < MORALE.spent ? [`Under ${MORALE.spent}, worn out: ${pc(0.25)} weaker, and will not go out`, '#ff8a7a']
+        : at < MORALE.low ? [`${MORALE.spent} to ${MORALE.low - 1}, shaken: ${pc(0.12)} weaker, until back up to ${MORALE.steady}`, '#ffb46a']
+        : at < MORALE.steady ? [`${MORALE.low} to ${MORALE.steady - 1}, uneasy: nothing lost, unless still shaken`, '#f2e6a8']
+        : at < MORALE.well ? [`${MORALE.steady} to ${MORALE.well - 1}, steady: nothing lost`, '#f2e6a8']
+        : [`${MORALE.well} and over, high spirits: hits ${pc(0.05)} harder`, '#9ff0b8'];
+      const now = `${h.name} is at ${Math.round(m)}, ${moodWord(h).toLowerCase()}: ` + (mood < 0 ? `${pc(mood)} weaker now` + (m >= MORALE.spent ? `, until ${MORALE.steady}` : '') : mood > 0 ? `hitting ${pc(mood)} harder now` : 'nothing lost now');
+      this.moraleTip = { lines: [there, [now, mood < 0 ? '#ff8a7a' : mood > 0 ? '#9ff0b8' : '#ffffff']], x: this.mouse.x - 20, y };
+    }
   }
   // "Where to?" for one adventurer: every dungeon they could set off for, and how its rating sits with their power
   chooser(site, s, now, W, H) {
