@@ -1,5 +1,5 @@
 'use strict';
-// Diorama Dungeons: Pocket Quests — the desktop shell.
+// Diorama Dungeons — the desktop shell.
 // It keeps the game (who you have hired, what you own, who is out where), saves it, and opens
 // the windows: one for the town, and one for each dungeon run you choose to watch.
 // Runs do not depend on their windows: they are worked out from the clock (src/game/state.js).
@@ -86,14 +86,14 @@ function openWindow(page, opts) {
 }
 function openTown() {
   if (townWin && !townWin.isDestroyed()) { townWin.focus(); return townWin; }
-  townWin = openWindow('src/town.html' + (query ? '?' + query : ''), { width: (testing && Number(arg('width'))) || 1280, height: (testing && Number(arg('height'))) || 760, title: 'Diorama Dungeons: Pocket Quests', tag: 'town' });
+  townWin = openWindow('src/town.html' + (query ? '?' + query : ''), { width: (testing && Number(arg('width'))) || 1280, height: (testing && Number(arg('height'))) || 760, title: 'Diorama Dungeons', tag: 'town' });
   townWin.on('closed', () => { townWin = null; });
   return townWin;
 }
 function openTitle() {
   const had = runWins.get('title');
   if (had && !had.isDestroyed()) { had.focus(); return had; }
-  const win = openWindow('src/title.html' + (query ? '?' + query : ''), { width: 1280, height: 760, title: 'Diorama Dungeons: Pocket Quests', tag: 'title' });
+  const win = openWindow('src/title.html' + (query ? '?' + query : ''), { width: 1280, height: 760, title: 'Diorama Dungeons', tag: 'title' });
   runWins.set('title', win);
   win.on('closed', () => { for (const [k, w] of runWins) if (w === win) runWins.delete(k); });
   return win;
@@ -104,7 +104,7 @@ function openRun(id) {
   const n = runWins.size, rec = game && game.run(id);
   const win = openWindow(`src/dungeon.html?${id === 'intro' ? 'intro=1' : 'run=' + id}${query ? '&' + query : ''}`, {
     width: 1100, height: 620, x: 80 + n * 48, y: 60 + n * 44, tag: 'run' + id,
-    title: rec ? `${rec.hero.name} in ${stateModule.levelName(rec.levelId)}` : 'Diorama Dungeons: Pocket Quests',
+    title: rec ? `${rec.hero.name} in ${stateModule.levelName(rec.levelId)}` : 'Diorama Dungeons',
   });
   runWins.set(id, win);
   win.on('closed', () => { for (const [k, w] of runWins) if (w === win) runWins.delete(k); });

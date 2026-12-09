@@ -32,15 +32,15 @@ function draw(now) {
   const cssW = window.innerWidth, cssH = window.innerHeight, zoom = clamp(Math.round(Math.min(cssH / 330, cssW / 300)), 1, 3), W = Math.ceil(cssW / zoom), H = Math.ceil(cssH / zoom);
   if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
   c.fillStyle = '#0a0818'; c.fillRect(0, 0, W, H);
-  const one = textWidth('DIORAMA DUNGEONS', 3) < W - 16, lines = one ? ['DIORAMA DUNGEONS'] : ['DIORAMA', 'DUNGEONS'], big = clamp(Math.floor((W - 16) / (one ? 97 : 49)), 2, 5), ss = Math.max(1, big - 2);
-  let y = framed ? Math.round(H / 2) - 12 : Math.round((H - lines.length * big * 9 - ss * 9 - 62) / 2);
+  const one = textWidth('DIORAMA DUNGEONS', 3) < W - 16, lines = one ? ['DIORAMA DUNGEONS'] : ['DIORAMA', 'DUNGEONS'], big = clamp(Math.floor((W - 16) / (one ? 97 : 49)), 2, 5);
+  let y = framed ? Math.round(H / 2) - 12 : Math.round((H - lines.length * big * 9 - 50) / 2);
   if (!framed) for (const line of lines) {
     const x = Math.round((W - textWidth(line, big)) / 2);
     drawText(c, line, x + big, y + big, '#1a0f2e', big, false); drawText(c, line, x, y, '#ffcb52', big, false);
     c.save(); c.beginPath(); c.rect(0, y, W, big * 3); c.clip(); drawText(c, line, x, y, '#fff2a8', big, false); c.restore();
     y += big * 9;
   }
-  if (!framed) { drawText(c, 'POCKET QUESTS', Math.round((W - textWidth('POCKET QUESTS', ss)) / 2), y + 2, '#9fe8d8', ss); y += ss * 9 + 34; }
+  if (!framed) y += 24;
   const w = Math.min(framed ? 150 : 220, W - 24), x = Math.round((W - w) / 2), n = `${Math.floor(shown + 0.001)}%`;
   if (failed) {
     const again = 'Check your connection, then open it again.';

@@ -168,9 +168,7 @@ function draw(dt) {
     c.save(); c.beginPath(); c.rect(0, y, W, big * 3); c.clip(); drawText(c, line, x, y, '#fff2a8', big, false); c.restore();      // a lighter top edge to the letters
     y += big * 9;
   }
-  const sub = 'POCKET QUESTS', ss = Math.max(1, big - 2);
-  drawText(c, sub, Math.round((W - textWidth(sub, ss)) / 2), y + 2, '#9fe8d8', ss);
-  y += ss * 9 + Math.round(H * 0.07);
+  y += Math.round(H * 0.08) + 6;
 
   // the menu
   const ms = W >= 380 && H >= 300 ? 2 : 1, step = 9 * ms + 7;

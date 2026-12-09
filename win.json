@@ -1,5 +1,5 @@
 {
- "version": "0.0.19",
+ "version": "0.0.20",
  "shell": 1,
  "files": {
   "boot.js": [
@@ -7,8 +7,8 @@
    2511
   ],
   "main.js": [
-   "c91fbc03db9763cec2b371739cb2a2f60683912a088544cb0b84fb6cfd70f36b",
-   17111
+   "ef6ba7cb3e2deeefe1a1c3328e42227a742477e8c41007be041fc7755a11233d",
+   17051
   ],
   "preload.js": [
    "f81d2b2b139c9bab88296df2857830af54b9e9d2a6e5817c155f8b9a48669613",
@@ -39,8 +39,8 @@
    21259
   ],
   "src/dungeon.html": [
-   "933bf3954f71c92da74b4fbf64ed9e0642862f0c6d721e931b1d9940e61d006a",
-   1235
+   "6e12422140860e39293cbefa9a000108cf932ec2d4f5d123199b56c1d1d4b2d0",
+   1220
   ],
   "src/dungeon.js": [
    "01f6f533b078f84fb51b588d2587705ef94bbd663e0b44e47b91b11eb3d4cbbd",
@@ -99,8 +99,8 @@
    41574
   ],
   "src/index.html": [
-   "2d36619b249dfd7c5e82a9adb73147617998f45aad58b357478190c3eb0e8b91",
-   1000
+   "3ac94be2a4c1ef77e74b776d571581a648c27c5ddc718615ff98eb4377994d6f",
+   985
   ],
   "src/level1.js": [
    "929c441b981af57500a54220eafeda3bfd6fbd6d9e0caa2355d8c5b63a784f1b",
@@ -111,8 +111,8 @@
    14325
   ],
   "src/loading.js": [
-   "3d8682f2d7eb63746deb85078dc1b2ede1db421c19125de380f23bbe4d6d6778",
-   4959
+   "bd419b9e308ceaff1d8a21a4310737b1d363dfcb33824ff72f2ae0f52b9142f7",
+   4804
   ],
   "src/look.js": [
    "8068d3791e88a556f80dea5d413b79782714d01d979c67b0c2489a34fe522877",
@@ -123,8 +123,8 @@
    3044
   ],
   "src/news.js": [
-   "91833d350cbb926441de4c91785d73ffd075a82e3de068d2f6f1da971da0b09b",
-   3868
+   "d3f1bef32b79dd0d312a256e621af58bb253733a87ef6da358c44c678c8b6f90",
+   3953
   ],
   "src/pace.js": [
    "2e4309a8722cb878c8eb5332c2485377be660851686e4d7fd164f66e7f9b8d88",
@@ -191,20 +191,20 @@
    7297
   ],
   "src/title.html": [
-   "776dabfbee6e399ef83a3285acbff82db32fa02cfaff3d24bc516a0fcf34360e",
-   1051
+   "819a6c9924448f54115c00d20464aab42907f3f1a1201c8f2c739cab7ad54b9c",
+   1036
   ],
   "src/title.js": [
-   "49d03608fe3652a18199b32184743f4e17c3a482e3e09c6963bf7eb1bf3966f0",
-   19286
+   "ba22a0e0d4537f90be7207fb7067aa4835ce2607f615e6f18d36ed7fc933a817",
+   19139
   ],
   "src/touch.js": [
    "94bfeccc17dfb51de1975c345130fa86fac994440274373cec4796ab960c7e89",
    1876
   ],
   "src/town.html": [
-   "d964addc279ee9394aeaa66fde62b12dd2361a9ec4e4afd019139a8050bc8737",
-   5376
+   "4f10c5a2f428f703f1028ccbce7a05fff48ab326f4592d38aed80076f6736f1a",
+   5361
   ],
   "src/town.js": [
    "5269e57a1f720daeb87157e4099ff15c29d3159e763c198c62c0308f49917281",
@@ -903,8 +903,8 @@
    47759
   ],
   "assets/icon/manifest.webmanifest": [
-   "1c833e568f2245e2e6db37b9c961dc917c7dd5073aedb6bcd647cc00cd7a651d",
-   740
+   "c9407d4aa993648eb4ce3baf3c1ac67ee91446bd0496e09c98512bf66058889b",
+   725
   ],
   "assets/music/README.txt": [
    "3bc49db585c934b18b9531ca1a60dd03e656fca8c72ebee44c9291f5024b2ff4",
@@ -2263,7 +2263,7 @@
    1081
   ],
   "package.json": [
-   "e5cdb214316a2f9242dd5d3eadf22fdb253d7d1d3057d0e8d1b547255100d045",
+   "c13c90f8c088889b12d5b4030126ad17a416abd7088ee8daf9cc1218b78b923b",
    190
   ]
  }

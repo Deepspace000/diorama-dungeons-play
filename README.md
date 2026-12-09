@@ -1,4 +1,4 @@
-# Diorama Dungeons: Pocket Quests
+# Diorama Dungeons
 
 The playable web copy of the game. Play it at <https://deepspace000.github.io/diorama-dungeons-play/>.
 
