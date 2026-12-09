@@ -1,10 +1,13 @@
-// The loading screen: the name of the game, "Loading" and a bar with its number. It is the first
-// thing title.html runs and needs only the lettering, so it is up while everything else arrives.
-// The number is real: files that have come in, then pictures, then the town being put together.
+// The loading screen: the name of the game, "Loading" and a bar with its number. It is the first thing each page
+// runs (title, town and dungeon) and needs only the lettering, so it is up while everything else arrives.
+// The page says in its <body> what to load next (data-page) and about how many files that fetches (data-files).
+// The number is real: files that have come in, then what the page itself reports. In a small dungeon window
+// inside the town only the bar is shown.
 import { drawText, textWidth } from './hud.js';
 
-const FILES = 60;             // about how many files the title page fetches before title.js starts; being a little out only makes the bar jump
-const SHARE = 60;             // how much of the bar those files are
+const PAGE = document.body.dataset.page, FILES = Number(document.body.dataset.files);      // being a little out only makes the bar jump
+const SHARE = PAGE === './title.js' ? 60 : 85;             // how much of the bar those files are
+const framed = (() => { try { return window.parent !== window && !!window.parent.__closeFrame; } catch { return false; } })();
 const canvas = document.createElement('canvas'), c = canvas.getContext('2d');
 canvas.id = 'loading'; canvas.style.cssText = 'z-index: 10; image-rendering: pixelated; transition: opacity 0.35s;';
 document.body.append(canvas);
@@ -25,21 +28,20 @@ for (const type of ['pointerdown', 'keydown']) window.addEventListener(type, (e)
 
 function draw(now) {
   const dt = Math.max(0, now - last) / 1000; last = now;      // true time, however few frames there are: a slow computer must not wait longer for the bar than for the game
-  shown = Math.min(target, shown + Math.max(done ? 100 : 12, (target - shown) * 7) * Math.min(dt, done ? 1 : 0.1));
+  shown = Math.min(target, shown + Math.max(done ? 200 : 12, (target - shown) * 7) * Math.min(dt, done ? 1 : 0.1));
   const cssW = window.innerWidth, cssH = window.innerHeight, zoom = clamp(Math.round(Math.min(cssH / 330, cssW / 300)), 1, 3), W = Math.ceil(cssW / zoom), H = Math.ceil(cssH / zoom);
   if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
   c.fillStyle = '#0a0818'; c.fillRect(0, 0, W, H);
   const one = textWidth('DIORAMA DUNGEONS', 3) < W - 16, lines = one ? ['DIORAMA DUNGEONS'] : ['DIORAMA', 'DUNGEONS'], big = clamp(Math.floor((W - 16) / (one ? 97 : 49)), 2, 5), ss = Math.max(1, big - 2);
-  let y = Math.round((H - lines.length * big * 9 - ss * 9 - 62) / 2);
-  for (const line of lines) {
+  let y = framed ? Math.round(H / 2) - 12 : Math.round((H - lines.length * big * 9 - ss * 9 - 62) / 2);
+  if (!framed) for (const line of lines) {
     const x = Math.round((W - textWidth(line, big)) / 2);
     drawText(c, line, x + big, y + big, '#1a0f2e', big, false); drawText(c, line, x, y, '#ffcb52', big, false);
     c.save(); c.beginPath(); c.rect(0, y, W, big * 3); c.clip(); drawText(c, line, x, y, '#fff2a8', big, false); c.restore();
     y += big * 9;
   }
-  drawText(c, 'POCKET QUESTS', Math.round((W - textWidth('POCKET QUESTS', ss)) / 2), y + 2, '#9fe8d8', ss);
-  y += ss * 9 + 34;
-  const w = Math.min(220, W - 24), x = Math.round((W - w) / 2), n = `${Math.floor(shown + 0.001)}%`;
+  if (!framed) { drawText(c, 'POCKET QUESTS', Math.round((W - textWidth('POCKET QUESTS', ss)) / 2), y + 2, '#9fe8d8', ss); y += ss * 9 + 34; }
+  const w = Math.min(framed ? 150 : 220, W - 24), x = Math.round((W - w) / 2), n = `${Math.floor(shown + 0.001)}%`;
   if (failed) {
     const again = 'Check your connection, then open it again.';
     drawText(c, failed, Math.round((W - textWidth(failed)) / 2), y, '#ff9a8a'); drawText(c, again, Math.round((W - textWidth(again)) / 2), y + 12, '#d6ccf2');
@@ -58,4 +60,4 @@ function draw(now) {
 }
 draw(performance.now());
 // only now fetch the rest, so that the big files do not hold this screen up
-painted().then(() => import('./title.js')).catch((e) => { console.error('page error:', e.stack || e); failed = 'The game could not be loaded.'; });
+painted().then(() => import(PAGE)).catch((e) => { console.error('page error:', e.stack || e); failed = 'The game could not be loaded.'; });

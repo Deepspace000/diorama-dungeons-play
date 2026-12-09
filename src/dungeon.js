@@ -13,6 +13,7 @@ import { CREATURE, CAST, KNOW_AT } from './sim/gear.js';
 import { moraleChange, LOOKS, runOptions, againWhy } from './game/state.js';
 import { conduct } from './game/conduct.js';
 import { useWords } from './game/script.js';
+import { progress, ready, painted } from './loading.js';
 import { GOATS } from './game/goats.js';
 import { lookOf, applyLook } from './look.js';
 import { buildWorld } from './world.js';
@@ -69,6 +70,7 @@ const sparks = new Sparks(scene);
 const view = new RunView(scene, sparks, hud);
 
 // The scenery is built one floor at a time, and rebuilt when the adventurer goes down a ladder.
+progress(90); await painted();
 let world = buildWorld(level.floors[0], { seed: level.id * 100, daylight: true, theme: level.theme }), shownFloor = -1, needFloor = false, veil = 0;
 scene.add(world.group);
 function showFloor() {
@@ -97,7 +99,7 @@ let run = null, mode = 'idle', acc = 0, step = 0, speed = Number(params.get('spe
 let nudges = desk ? game.settings.nudges !== false : save.nudges !== false;
 if (params.has('mute') || (desk && game.settings.muted)) setMuted(true);
 // light, colour and glow, as the player likes them. Every open dungeon follows along.
-const EXPOSURE = renderer.toneMappingExposure; let look = lookOf(desk ? game.settings : save), lookOpen = params.has('look'), sliding = null;
+const EXPOSURE = renderer.toneMappingExposure; let look = lookOf(desk ? game.settings : save), lookOpen = params.has('lightcard'), sliding = null;
 applyLook(renderer, lens, EXPOSURE, look);
 function setLook(next) { look = next; applyLook(renderer, lens, EXPOSURE, look); if (desk) desk.setting('look', look); else { save.look = look; storeSave(); } }
 function slide(cssX) { const k = sliding.slice(5), n = hud.slideAt(sliding, cssX); if (n !== look[k]) setLook({ ...look, [k]: n }); }
@@ -109,7 +111,7 @@ let zoom = clamp(Number(params.get('zoom') ?? 0.05), 0, 1), zoomTo = zoom;
 // ── starting a run ──
 function begin(theRun) {
   run = theRun; acc = 0; step = 0; mode = 'run'; shownFloor = -1;
-  view.begin(run); hud.startRun(); showFloor();
+  view.begin(run); hud.startRun(); showFloor();  window.__run = run;       // testing aid
   if (!params.has('zoom')) { zoom = 0.05; zoomTo = 0.72; }
 }
 // In the game: follow the run the desktop app holds, catching up on whatever has already happened.
@@ -395,7 +397,7 @@ function frame(now) {
   if (hud.bubble && hud.bubble.typed > talked + 2) { talked = hud.bubble.typed; sfx('talk'); } else if (!hud.bubble || hud.bubble.typed < talked) talked = 0;
   placeNameBox();
   if (hud.reportSound) { sfx(hud.reportSound); hud.reportSound = null; }
-  window.__frames = (window.__frames || 0) + 1;
+  window.__frames = (window.__frames || 0) + 1; if (window.__frames === 2) ready();
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

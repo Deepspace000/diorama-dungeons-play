@@ -16,6 +16,7 @@ import { ASSETS } from './assets.js';
 import { webDesk } from './webdesk.js';
 import { VOICE_LINES, tongue, talkNow } from './sim/barks.js';
 import { useWords } from './game/script.js';
+import { progress, ready, painted } from './loading.js';
 import { GOATS, GOAT, goatGoes } from './game/goats.js';
 import { TAVERN_TALK, HOME_AGAIN, AT_PLACE, THANKS, SAYINGS, TALES } from './game/talk.js';
 import { sfx, setMuted, isMuted } from './audio.js';
@@ -67,7 +68,9 @@ function drawGoods(c, id, x, y, pale = false) {
 }
 // The same at just over half size, for lists of what something takes.
 function drawSmall(c, id, x, y) { const n = goodsMeta.ids.indexOf(id), w = goodsMeta.size; if (n < 0 || !goodsImg.complete) return; c.imageSmoothingEnabled = false; c.drawImage(goodsImg, n * w, 0, w, w, x, y, 10, 10); }
+progress(88); await painted();
 const town = buildTown();
+progress(94); await painted();
 const inside = buildTavernInside();
 scene.add(town.group, inside.group);
 let place = params.get('place') === 'inside' ? 'inside' : 'outside', fade = 0;      // which of the two you are looking at
@@ -1265,6 +1268,6 @@ function frame(now) {
   lens.render(scene, camera, (place === 'inside' ? 0.5 : 0.52) - (upright() ? LOWER : 0), place === 'inside' ? 0.24 : 0.15 + Math.max(0, 1 - zoom) * 0.75);
   town.setGold(state.gold);
   hud.drawTown(dt, { state, now: Date.now(), chosen, hover, muted: isMuted(), pot: state.gold });
-  window.__frames = (window.__frames || 0) + 1;
+  window.__frames = (window.__frames || 0) + 1; if (window.__frames === 2) ready();
 }
 requestAnimationFrame(frame);

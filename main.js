@@ -32,6 +32,7 @@ const shotDelay = Number(arg('shot-delay') || 1500);
 const query = arg('query');
 // Electron would name its own folder after the game, but Windows allows no colon in a folder name and the game crashes on starting.
 app.setPath('userData', testing ? path.join(app.getPath('temp'), 'diorama-dungeons-test') : path.join(os.homedir(), '.diorama-dungeons', 'electron'));
+if (testing) app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');      // and still draw at full speed there
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');     // sound without a first click
 app.setAppUserModelId('com.dioramadungeons.pocketquests');                       // lets Windows show our notices
 
@@ -77,6 +78,7 @@ function openWindow(page, opts) {
   win.webContents.on('console-message', (m) => {
     console.log(`[${opts.tag}:${m.level}] ${m.message} (${path.basename(String(m.sourceId || ''))}:${m.lineNumber})`);
   });
+  if (testing) win.setPosition(-6000, 100);               // out of sight: tests never get in the way of whoever is using the computer
   if (testing) win.webContents.setAudioMuted(true);       // a test run never makes a sound, whatever the page is told
   win.once('ready-to-show', () => (testing ? win.showInactive() : win.show()));
   win.loadURL('game://app/' + page);
@@ -84,7 +86,7 @@ function openWindow(page, opts) {
 }
 function openTown() {
   if (townWin && !townWin.isDestroyed()) { townWin.focus(); return townWin; }
-  townWin = openWindow('src/town.html' + (query ? '?' + query : ''), { width: 1280, height: 760, title: 'Diorama Dungeons: Pocket Quests', tag: 'town' });
+  townWin = openWindow('src/town.html' + (query ? '?' + query : ''), { width: (testing && Number(arg('width'))) || 1280, height: (testing && Number(arg('height'))) || 760, title: 'Diorama Dungeons: Pocket Quests', tag: 'town' });
   townWin.on('closed', () => { townWin = null; });
   return townWin;
 }
@@ -237,6 +239,8 @@ async function test() {
   }
   if (arg('scroll')) for (const w of allWindows()) await w.webContents.executeJavaScript(`window.scrollTo(0, ${Number(arg('scroll'))})`);
   await sleep(shotDelay);
+  // --series=<n>: first a run of pictures of the first window, two seconds apart, to choose from
+  for (let i = 0; i < Number(arg('series') || 0); i++) { fs.writeFileSync(path.resolve(`${shotsPrefix}-s${i}.png`), (await allWindows()[0].webContents.capturePage()).toPNG()); await sleep(2000); }
   for (const w of allWindows()) {
     const tag = w === townWin ? 'town' : 'run' + [...runWins].find(([, v]) => v === w)[0];
     const file = path.resolve(shotPath || `${shotsPrefix}-${tag}.png`);

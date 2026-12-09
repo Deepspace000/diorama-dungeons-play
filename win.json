@@ -1,5 +1,5 @@
 {
- "version": "0.0.16",
+ "version": "0.0.17",
  "shell": 1,
  "files": {
   "boot.js": [
@@ -7,8 +7,8 @@
    2511
   ],
   "main.js": [
-   "f572f5e8a54daf9d541a082c733f109750ea6f53c9ef06d4ebead57f9263c902",
-   16469
+   "c91fbc03db9763cec2b371739cb2a2f60683912a088544cb0b84fb6cfd70f36b",
+   17111
   ],
   "preload.js": [
    "f81d2b2b139c9bab88296df2857830af54b9e9d2a6e5817c155f8b9a48669613",
@@ -39,12 +39,12 @@
    21259
   ],
   "src/dungeon.html": [
-   "be8adf1df411aadb14866b769686301f751dd8148af7432b7f9a52d73b9e6027",
-   1193
+   "933bf3954f71c92da74b4fbf64ed9e0642862f0c6d721e931b1d9940e61d006a",
+   1235
   ],
   "src/dungeon.js": [
-   "6843d50a9fbbed59af529561dd5432230843906fff07d4c2079d7a7053de5721",
-   30702
+   "fe02eef23543241aed91b0c1a2ecf5ba7202b7683863c17107f7f2c24a8904e7",
+   30873
   ],
   "src/fx.js": [
    "84dface6006db8d065d83f2e43bd869395bbff0eda86e3be371c42c70a495e30",
@@ -111,8 +111,8 @@
    14325
   ],
   "src/loading.js": [
-   "3ac94af13d4c38f75c3d98a4db2c02c65260254424535173db5a425f6c07dcc6",
-   4549
+   "3d8682f2d7eb63746deb85078dc1b2ede1db421c19125de380f23bbe4d6d6778",
+   4959
   ],
   "src/look.js": [
    "8068d3791e88a556f80dea5d413b79782714d01d979c67b0c2489a34fe522877",
@@ -123,8 +123,8 @@
    3044
   ],
   "src/news.js": [
-   "f9adce480f4f9fc8e6656a179a3d0733a803c56bc03d18965b715ab9a028109f",
-   3194
+   "042f259ae4f232e4b0c41ff48357e4a379b12a13850bc309b334ca091b6be1d9",
+   3358
   ],
   "src/pace.js": [
    "2e4309a8722cb878c8eb5332c2485377be660851686e4d7fd164f66e7f9b8d88",
@@ -191,8 +191,8 @@
    7297
   ],
   "src/title.html": [
-   "c83324f77305bf94cf6327911f3624799666274257c2e9e55fc60826f764ca15",
-   1012
+   "776dabfbee6e399ef83a3285acbff82db32fa02cfaff3d24bc516a0fcf34360e",
+   1051
   ],
   "src/title.js": [
    "49d03608fe3652a18199b32184743f4e17c3a482e3e09c6963bf7eb1bf3966f0",
@@ -203,16 +203,16 @@
    1876
   ],
   "src/town.html": [
-   "1f21ec2f8b8696bb00e4f48c3201ccf7ba2b3e114b419ad9efabba76afeaccab",
-   5334
+   "d964addc279ee9394aeaa66fde62b12dd2361a9ec4e4afd019139a8050bc8737",
+   5376
   ],
   "src/town.js": [
    "5269e57a1f720daeb87157e4099ff15c29d3159e763c198c62c0308f49917281",
    59991
   ],
   "src/townwin.js": [
-   "9a8d249bd7b0bfb9128ad1590befb9191ce5c20b5c792a9ea07afac3bf98a09b",
-   138321
+   "4bf5b54901835bce74c3ee3a826139cc093efbad2150163ad465055b148fd57b",
+   138476
   ],
   "src/trapview.js": [
    "c123618fe0bbedee4967bbc7a44abc0a312d686d6add6caf6c3e14edc3f6d945",
@@ -2263,7 +2263,7 @@
    1081
   ],
   "package.json": [
-   "b7243eff515febc4384ee63cab4e45e9a12fc091bcc88995d57ef2e270d119e7",
+   "7983a1e51fb3793b6c6709c8e34e675750570eb59ec7001a61d2d042c11f9431",
    190
   ]
  }
