@@ -1,4 +1,5 @@
 import { touch } from './touch.js';
+import { LOOK } from './look.js';
 import { WEAPONS, STACK, plainOf } from './sim/gear.js';
 
 // Everything drawn over the scene, in a hand-made pixel font on a small canvas that is scaled up
@@ -235,6 +236,22 @@ export class Hud {
     return w;
   }
 
+  // A slider from 0 to 10, on parchment. Press anywhere along it or drag; slideAt says what a place on it stands for.
+  slider(id, value, x, y, w) {
+    const c = this.ctx, k = x + Math.round(w * value / 10); (this.sliders ||= {})[id] = { x, w };
+    c.fillStyle = '#3d2c22'; c.fillRect(x - 2, y + 2, w + 4, 4); c.fillStyle = '#e8a82a'; c.fillRect(x - 1, y + 3, Math.max(0, k - x), 2);
+    for (let n = 0; n <= 10; n += 5) { c.fillStyle = '#8a744e'; c.fillRect(x + Math.round(w * n / 10), y + 7, 1, 2); }
+    c.fillStyle = '#3d2c22'; c.fillRect(k - 4, y - 2, 8, 12); c.fillStyle = '#ffcb52'; c.fillRect(k - 3, y - 1, 6, 10);
+    this.buttons.push({ id, x: x - 6, y: y - 4, w: w + 12, h: 15 });
+  }
+  slideAt(id, cssX) { const s = this.sliders[id]; return Math.round(Math.max(0, Math.min(1, (cssX / this.zoom - s.x) / s.w)) * 10); }
+  // The light of the dungeon, set while looking at it: a small card under the buttons.
+  drawLook(look, W) {
+    const w = 150, x = W - w - 8, y = 26, dark = { fill: '#3d2c22', edge: '#8a744e', color: '#f6f0df' }; this.panel(x, y, w, 76, 'lookshut');
+    LOOK.forEach(([k, label], i) => { drawText(this.ctx, label, x + 10, y + 11 + i * 16, '#3d2c22', 1, false); this.slider('look:' + k, look[k], x + 54, y + 11 + i * 16, 82); });
+    this.button('lookreset', 'As it was', x + Math.round((w - textWidth('As it was') - 8) / 2), y + 58, dark); this.buttons.push({ id: 'nothing', x, y, w, h: 76 });
+  }
+
   // ── drawing, once per frame ──
   // view: { project(x,y,z) → [screenX, screenY] in screen pixels, hero, mobs, level, speed, nudges, muted, running }
   draw(dt, view) {
@@ -334,6 +351,7 @@ export class Hud {
       let bx = W - 6;
       const place = (id, label, opts) => { bx -= textWidth(label) + 8; this.button(id, label, bx, 5, opts); bx -= 3; };
       place('mute', view.muted ? '♪ off' : '♪ on');
+      if (!this.report) place('look', 'Light');
       if (view.speed) place('speed', `▸ ${view.speed}x`);
       if (!this.report) place('nudges', view.nudges ? 'Nudges on' : 'Nudges off');
       if (view.nudges && !this.report) place('retreat', 'Call back', this.warnT > 0 && Math.floor(this.time * 3) % 2 ? { fill: 'rgba(150,40,50,0.95)', edge: '#ffb0a8', color: '#ffffff' } : undefined);
@@ -343,6 +361,7 @@ export class Hud {
       // what they have been asked to see to down here
       (view.quests || []).forEach((q, i) => { const done = q.got >= q.n; drawText(c, `★ ${q.title}${q.n > 1 ? ` ${q.got}/${q.n}` : ''}${done ? ': done' : ''}`, 8, (textWidth(long) < bx - 12 || bx > 40 ? 20 : 34) + i * 11, done ? '#92e56c' : '#ffe36a'); });
     }
+    if (view.look && !this.report) this.drawLook(view.look, W);
     if (view.veil > 0) { c.fillStyle = `rgba(4,2,10,${Math.min(1, view.veil)})`; c.fillRect(0, 0, W, H); if (view.floors > 1 && view.veil > 0.25) { const text = `Floor ${view.floor}`; drawText(c, text, Math.round((W - textWidth(text, 2)) / 2), Math.round(H / 2) - 8, '#cfc8e8', 2); } }
     if (this.naming) this.drawNaming(dt, W, H);
     if (this.hint) this.drawHint(dt, W, H);

@@ -14,6 +14,7 @@ import { moraleChange, LOOKS, runOptions, againWhy } from './game/state.js';
 import { conduct } from './game/conduct.js';
 import { useWords } from './game/script.js';
 import { GOATS } from './game/goats.js';
+import { lookOf, applyLook } from './look.js';
 import { buildWorld } from './world.js';
 import { loadSprites } from './sprite.js';
 import { RunView, loadGoods } from './view.js';
@@ -95,7 +96,12 @@ if (params.has('name')) save.name = params.get('name');
 let run = null, mode = 'idle', acc = 0, step = 0, speed = Number(params.get('speed') || 1);
 let nudges = desk ? game.settings.nudges !== false : save.nudges !== false;
 if (params.has('mute') || (desk && game.settings.muted)) setMuted(true);
-if (desk) desk.onChange((s) => { game = s; useWords(s.settings); });
+// light, colour and glow, as the player likes them. Every open dungeon follows along.
+const EXPOSURE = renderer.toneMappingExposure; let look = lookOf(desk ? game.settings : save), lookOpen = params.has('look'), sliding = null;
+applyLook(renderer, lens, EXPOSURE, look);
+function setLook(next) { look = next; applyLook(renderer, lens, EXPOSURE, look); if (desk) desk.setting('look', look); else { save.look = look; storeSave(); } }
+function slide(cssX) { const k = sliding.slice(5), n = hud.slideAt(sliding, cssX); if (n !== look[k]) setLook({ ...look, [k]: n }); }
+if (desk) desk.onChange((s) => { game = s; useWords(s.settings); if (!sliding) { const l = lookOf(s.settings); if (JSON.stringify(l) !== JSON.stringify(look)) { look = l; applyLook(renderer, lens, EXPOSURE, look); } } });
 
 // camera state: mouse wheel zooms between the whole cross-section and a close view of the adventurer
 let zoom = clamp(Number(params.get('zoom') ?? 0.05), 0, 1), zoomTo = zoom;
@@ -267,6 +273,7 @@ let pull = null;                                             // the report card 
 window.addEventListener('wheel', (e) => { if (mode === 'report' && hud.scrollReport(e.deltaY * 0.3)) return; zoomTo = clamp(zoomTo - e.deltaY * 0.0012, 0, 1); }, { passive: true });
 onPinch(() => { pull = null; }, (ratio) => { zoomTo = clamp(zoomTo + Math.log(ratio) * 0.9, 0, 1); });       // two fingers zoom, as the wheel does
 window.addEventListener('pointermove', (e) => {
+  if (sliding) { slide(e.clientX); return; }
   if (e.pointerType !== 'touch') { mouse.x = e.clientX / window.innerWidth * 2 - 1; mouse.y = e.clientY / window.innerHeight * 2 - 1; }
   if (pull && hud.report) { const R = hud.report, d = (e.clientY - pull.y) / hud.zoom; pull.y = e.clientY; hud.scrollReport(pull.bar && R.bar ? d * R.max / R.bar.travel : -d); }
   if (e.pointerType === 'touch') return;
@@ -284,8 +291,12 @@ window.addEventListener('pointerdown', (e) => {
   hud.armed = null;
   if (finger && hit && /^pack:(equip|potion)/.test(hit) && before !== hit) { hud.armed = hit; return; }       // no pointer to hold over it: the first tap says what it is, the second uses it
   if (mode === 'hint') { if (hud.hint.age > 0.3) setOff(); return; }       // any click starts
+  if (hit && hit.startsWith('look:')) { sliding = hit; slide(e.clientX); return; }
+  if (hit === 'look') { lookOpen = !lookOpen; return; }
+  if (hit === 'lookreset') { setLook(lookOf(null)); return; }
   const off = hit ? null : hud.outside(e.clientX, e.clientY);              // a click outside a box closes it
   if (hit === 'hintbox' || off === 'hintbox') { hud.hint = null; return; }
+  if (hit === 'lookshut' || off === 'lookshut') { lookOpen = false; return; }
   if (off && mode === 'report' && hud.report.age > 1.5) { sfx('click'); leave(off); return; }
   if (!hit && mode === 'report' && hud.report && hud.report.max) { const b = hud.report.bar, x = e.clientX / hud.zoom; pull = { y: e.clientY, bar: !!b && x >= b.x && x < b.x + b.w }; document.body.setPointerCapture(e.pointerId); return; }
   if (hit === 'again') again();
@@ -300,7 +311,7 @@ window.addEventListener('pointerdown', (e) => {
     if (i >= 0 && nudge(i ? 'secret:' + i : 'secret')) { const [wx, wy] = secretsOf(run.floor)[i].wall[0]; sfx('click'); sparks.burst(wx + 0.5, wy + 1, 1.6, [2.2, 2.0, 1.2], { count: 12, speed: 1.6, life: 0.6 }); }
   }
 });
-for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, () => { pull = null; });
+for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, () => { pull = null; sliding = null; });
 // a name can be typed straight in, or in the text box a tablet needs before it will show its keyboard
 const nameBox = document.getElementById('name');
 function nameDone() { const name = hud.key({ key: 'Enter' }); nameBox.blur(); nameBox.style.display = 'none'; window.scrollTo(0, 0); if (name) { sfx('click'); named(name); } }
@@ -379,7 +390,7 @@ function frame(now) {
 
   veil = Math.max(0, veil - dt * 2.2);
   hud.draw(dt, { project, running: !!run && mode !== 'naming', hero: run && run.hero, mobs: run ? run.mobs : [], level, time: run ? run.t : 0, speed: desk ? null : speed, nudges, muted: isMuted(),
-    floor: run ? run.floorIndex + 1 : 1, floors: level.floors.length, rated: run && level.power ? ratedOf(level, run.hardness, run.many) : level.power, hard: run ? HARD[run.hardness].name : '', quests: run ? run.quests : [], veil, drunk: !!run && mode === 'run' && run.drunk(), mates: run ? run.mates : [], goats: run ? run.goats : [], power: run ? run.power : 0 });
+    floor: run ? run.floorIndex + 1 : 1, floors: level.floors.length, rated: run && level.power ? ratedOf(level, run.hardness, run.many) : level.power, hard: run ? HARD[run.hardness].name : '', quests: run ? run.quests : [], veil, drunk: !!run && mode === 'run' && run.drunk(), mates: run ? run.mates : [], goats: run ? run.goats : [], look: lookOpen && mode === 'run' ? look : null, power: run ? run.power : 0 });
   if (hud.hint && hud.hint.floating && hud.hint.typed > (hud.hint.ticked || 0) + 2) { hud.hint.ticked = hud.hint.typed; sfx('talk'); }
   if (hud.bubble && hud.bubble.typed > talked + 2) { talked = hud.bubble.typed; sfx('talk'); } else if (!hud.bubble || hud.bubble.typed < talked) talked = 0;
   placeNameBox();

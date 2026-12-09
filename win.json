@@ -1,5 +1,5 @@
 {
- "version": "0.0.14",
+ "version": "0.0.15",
  "shell": 1,
  "files": {
   "boot.js": [
@@ -43,8 +43,8 @@
    1193
   ],
   "src/dungeon.js": [
-   "fe9f8d7947980af3194205b1b10b06c85078044da1a0150e63d692c1cd4b3c06",
-   29547
+   "6843d50a9fbbed59af529561dd5432230843906fff07d4c2079d7a7053de5721",
+   30702
   ],
   "src/fx.js": [
    "84dface6006db8d065d83f2e43bd869395bbff0eda86e3be371c42c70a495e30",
@@ -95,8 +95,8 @@
    22420
   ],
   "src/hud.js": [
-   "962f2ae234ff7d7d41985dabe271bb61a4eabad802dcd267bfa8b824e5846ab8",
-   39994
+   "3dfe52ec5dbfeb11ad2174f40e750fd8975114a5a733756f28028aae677ec37a",
+   41574
   ],
   "src/index.html": [
    "2d36619b249dfd7c5e82a9adb73147617998f45aad58b357478190c3eb0e8b91",
@@ -114,13 +114,17 @@
    "3ac94af13d4c38f75c3d98a4db2c02c65260254424535173db5a425f6c07dcc6",
    4549
   ],
+  "src/look.js": [
+   "8068d3791e88a556f80dea5d413b79782714d01d979c67b0c2489a34fe522877",
+   950
+  ],
   "src/masonry.js": [
    "51ece05f032695b4016a4668a7d9085c58ccbf64d3216511bfb7e917a5b2cddf",
    3044
   ],
   "src/news.js": [
-   "10636b471a6b92a57c4309532c3082ac4ac3219b30ef462c42817edce51e3cd6",
-   2780
+   "42c6b60a658d65c5d8d9dc5e5f02bd6110ce9bcf048ca0fc2c7713bc6242c10f",
+   2951
   ],
   "src/pace.js": [
    "2e4309a8722cb878c8eb5332c2485377be660851686e4d7fd164f66e7f9b8d88",
@@ -191,8 +195,8 @@
    1012
   ],
   "src/title.js": [
-   "6115b8c1df63752de7356a649ab9adf306fb7ccdfc4534a61b4720a4682b4849",
-   19147
+   "49d03608fe3652a18199b32184743f4e17c3a482e3e09c6963bf7eb1bf3966f0",
+   19286
   ],
   "src/touch.js": [
    "94bfeccc17dfb51de1975c345130fa86fac994440274373cec4796ab960c7e89",
@@ -2259,7 +2263,7 @@
    1081
   ],
   "package.json": [
-   "66edd5bd1a4e81575b7d70a041afb3208502d22ec04f7af406a1c217cc756809",
+   "85621659ce856604c201893c391e8211934a450ef941d45097f8ef2689d6b226",
    190
   ]
  }
