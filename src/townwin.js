@@ -17,14 +17,14 @@ import { webDesk } from './webdesk.js';
 import { VOICE_LINES, tongue, talkNow } from './sim/barks.js';
 import { useWords } from './game/script.js';
 import { GOATS, GOAT, goatGoes } from './game/goats.js';
-import { TAVERN_TALK, HOME_AGAIN, AT_PLACE, THANKS, SAYINGS } from './game/talk.js';
+import { TAVERN_TALK, HOME_AGAIN, AT_PLACE, THANKS, SAYINGS, TALES } from './game/talk.js';
 import { sfx, setMuted, isMuted } from './audio.js';
 import { touch, onPinch } from './touch.js';
 import { Game, questNeeds, moodOf, moodWord, shelfOf, shopsOpen, giveTo, plansFor, planIndex, slotsOf, MORALE, LOOKS, HEALTH, isDrunk, REWARD, rewardWait, hardestOpen } from './game/state.js';
 import { BUILDINGS, ACTIVITIES, BREW, SHOPS, MATERIAL_PRICE, describe, UPGRADES, FOUND_AT, levelOf, upgradeOf, lacking, some, needsList } from './game/buildings.js';
 import { heroStats, heroPower, partyPower, MOBS, HARD, CROWD, ratedOf } from './sim/run.js';
 import { GIVERS, QUESTS, PLACES_HIDDEN, QUESTS_AT_ONCE, askOf, payOf, taskOf } from './game/quests.js';
-import { WEAPONS, PACKS, KNOW_AT, CREATURE, STYLES, KIN, SKILLS, WORN, PLACES, TONICS, KIT, TIERS, armourFor, HARM_NAMES, kitOf, roman } from './sim/gear.js';
+import { DRUNK, WEAPONS, PACKS, KNOW_AT, CREATURE, STYLES, KIN, SKILLS, WORN, PLACES, TONICS, KIT, TIERS, armourFor, HARM_NAMES, kitOf, roman } from './sim/gear.js';
 
 window.addEventListener('error', (e) => console.error('page error:', e.message));
 window.addEventListener('unhandledrejection', (e) => console.error('page error:', e.reason && (e.reason.stack || e.reason)));
@@ -80,10 +80,10 @@ const hardOf = (L) => (state.hard && state.hard[L]) || 0, ratingOf = (d, many = 
 const TIMES = ['', '', 'twice', 'three times', 'four times', 'five times', 'six times'];
 const wantedAt = (L) => state.quests.active.filter((e) => QUESTS[e.id] && QUESTS[e.id].level === L && e.got < QUESTS[e.id].n);
 // The town and the Painted Hills are one picture: going from one to the other slides the view along the road.
-let area = 1, glide = null;
+let area = 1, glide = null, follow = null;                 // follow: the adventurer the view is staying with
 const areaCentre = (n) => (n === 2 ? town.hills.centre.z - town.centre.z : 0);
-function lookTo(n) { glide = { x: 0, z: areaCentre(n) }; chosen = null; hover = null; if (zoomTo > 1.6) zoomTo = 1; }
-function go(where) { glide = null; place = where; fade = 1; chosen = null; hover = null; pan.set(0, 0, 0); zoomTo = 1; sfx('thud'); }
+function lookTo(n) { follow = null; glide = { x: 0, z: areaCentre(n) }; chosen = null; hover = null; if (zoomTo > 1.6) zoomTo = 1; }
+function go(where) { glide = null; follow = null; place = where; fade = 1; chosen = null; hover = null; pan.set(0, 0, 0); zoomTo = 1; sfx('thud'); }
 const lens = new Lens(renderer, { flat: true }), governor = new Governor(renderer, lens);
 const sparks = new Sparks(scene);
 const blobTex = softTex('fx/blob.png');
@@ -104,7 +104,7 @@ for (const f of folk) {
   sprite.group.position.set(x, 0.02, z); sprite.group.rotation.set(-0.3, YAW, 0, 'YXZ'); sprite.clock = Math.random(); sprite.setLight(town.spriteLight(x, 0.9, z, [0, 0, 0])); shadow.rotation.x = -Math.PI / 2; shadow.position.set(x, 0.04, z); scene.add(sprite.group, shadow); Object.assign(f, { sprite, shadow });
 }
 // Walk the view over to something, and open its card.
-function showSite(site, card = true) { place = 'outside'; glide = { x: site.at.x - town.centre.x, z: site.at.z - town.centre.z }; zoomTo = Math.max(zoomTo, 1.5); chosen = card ? site : null; hover = null; }
+function showSite(site, card = true) { follow = null; place = 'outside'; glide = { x: site.at.x - town.centre.x, z: site.at.z - town.centre.z }; zoomTo = Math.max(zoomTo, 1.5); chosen = card ? site : null; hover = null; }
 
 // ── adventurers standing about, leaving and coming home ──
 const actors = new Map(), lightBuf = [0, 0, 0], noLight = [0, 0, 0];
@@ -170,6 +170,16 @@ function say(a, words, idle = false) {
   const hero = state.heroes.find((h) => h.id === a.id), text = hero ? tongue(hero.kin, words, hero.name) : words;
   a.line = { text, lines: wrapText(text, 120), age: 0, hold: Math.max(2.4, 1.2 + text.length * 0.06) };
 }
+// Straight to an adventurer, from their box in the list: into the tavern if that is where they are, out to them if
+// not, and the view stays with them until it is moved. Someone down a dungeon is shown in their window.
+function goTo(id) {
+  const hero = state.heroes.find((h) => h.id === id), a = actors.get(id); if (!hero || !a) return;
+  if (hero.runId) { openFrame(hero.runId, 'dock'); return; }
+  if (a.within) { if (place !== 'inside') go('inside'); } else { if (place === 'inside') go('outside'); follow = id; zoomTo = Math.max(zoomTo, 2); }
+  chosen = { ...person(id), top: false };
+}
+// A treat still going on, or over within the last little while: { morale, health } it has brought or will bring, and whether it is over.
+const treatNow = (h, now) => { const t = h.treat; if (!t || (t.done ? now > t.done + 15000 : now > t.until + 2000) || (!t.done && !doingNow(h, now))) return null; return { what: t.what, morale: Math.round(t.to.morale) - Math.round(t.from.morale), health: t.to.health - t.from.health, to: t.to, done: !!t.done }; };
 function thank(id, what) { const a = actors.get(id), pool = THANKS[what]; if (a) say(a, pool[Math.floor(Math.random() * pool.length)]); }
 // The way from a dungeon's mouth to the pot, with how far along it each point is. Those who
 // went down together come back a step apart.
@@ -311,6 +321,7 @@ const wholeTown = () => Math.max(VIEW, VIEW * (upright() ? 1.5 : 1.8) / camera.a
 const pan = new THREE.Vector3(), v3 = new THREE.Vector3(), mouse = { x: 0, y: 0, cx: -1, cy: -1 };
 function placeCamera(t) {
   zoom += (zoomTo - zoom) * 0.12;
+  if (follow) { const a = actors.get(follow); if (!a || a.hidden || a.within || place === 'inside') follow = null; else glide = { x: a.x - town.centre.x, z: a.z - town.centre.z }; }
   if (glide) { pan.x += (glide.x - pan.x) * 0.07; pan.z += (glide.z - pan.z) * 0.07; if (Math.hypot(glide.x - pan.x, glide.z - pan.z) < 0.05) glide = null; }
   if (place !== 'inside') area = town.lookAt(town.centre.z + pan.z);
   const indoors = place === 'inside', centre = indoors ? inside.centre : town.centre;
@@ -430,9 +441,11 @@ class TownHud extends Hud {
     const tight = 51 + s.heroes.length * 77 > H, o = tight ? { hp: 11, mor: 22, st: 33, btn: 43, h: 57, step: 61 } : { hp: 22, mor: 33, st: 44, btn: 54, h: 72, step: 77 };
     drawText(c, `Adventurers  ${s.heroes.length}/${s.hire.beds}`, 8, y, '#cfc8e8');
     const scoreText = `Town score ${s.score || 1}`; drawText(c, scoreText, 186 - textWidth(scoreText), y, '#ffcb52'); y += 13;
+    const boxes = [];                                      // a click on somebody's box goes to them, unless it is on one of its buttons or a card over it
     for (const h of s.heroes) {
       const runRec = s.runs.find((r) => r.id === h.runId), d = h.doing && h.doing.until > now ? h.doing : null, mateAt = runRec ? (runRec.party || []).indexOf(h.id) : -1, lead = mateAt >= 0 ? s.heroes.find((q) => q.id === runRec.heroId) : null;
-      c.fillStyle = 'rgba(12,8,26,0.62)'; c.fillRect(6, y - 3, 180, o.h);
+      const treat = treatNow(h, now), over = this.mouse.x >= 6 && this.mouse.x < 186 && this.mouse.y >= y - 3 && this.mouse.y < y - 3 + o.h, picked = view.chosen && view.chosen.heroId === h.id; boxes.push({ id: `goto:${h.id}`, x: 6, y: y - 3, w: 180, h: o.h });
+      c.fillStyle = over ? 'rgba(44,34,84,0.75)' : 'rgba(12,8,26,0.62)'; c.fillRect(6, y - 3, 180, o.h); if (picked) { c.fillStyle = '#ffcb52'; c.fillRect(6, y - 3, 2, o.h); }
       drawText(c, h.name, 10, y, '#ffffff'); if (h.last || h === s.heroes[0]) drawText(c, h.voice, 10 + textWidth(h.name) + 7, y, '#8f88aa');      // you learn what kind of talker they are by hearing them
       const pw = `Power ${powerOf(h)}`; drawText(c, pw, 182 - textWidth(pw), y, '#ffb86a');
       if (!tight) this.levelGauge(10, y + 11, { level: h.level, xp: h.xp, xpFrom: xpFrom(h.level), xpNext: xpFrom(h.level + 1) }, 0);
@@ -441,9 +454,15 @@ class TownHud extends Hud {
       const full = live ? live.hpMax : heroStats(h.level, h.traits, kitOf(h), moodOf(h)).hpMax, hp = live ? Math.max(0, live.hp) : Math.round(full * (h.health ?? 1)), mending = !runRec && !h.haul && (h.health ?? 1) < 0.995;
       drawText(c, '♥', 10, y + o.hp, '#ff5a6e'); c.fillStyle = 'rgba(8,4,16,0.85)'; c.fillRect(20, y + o.hp - 1, 52, 9); c.fillStyle = '#4a2130'; c.fillRect(21, y + o.hp, 50, 7);
       c.fillStyle = hp / full < 0.35 ? '#ff8a3a' : '#ff5a6e'; c.fillRect(21, y + o.hp, Math.round(50 * hp / full), 7); c.fillStyle = 'rgba(255,255,255,0.25)'; c.fillRect(21, y + o.hp, Math.round(50 * hp / full), 2);
-      drawText(c, `${hp}/${full}`, 76, y + o.hp, '#ff9aa8'); if (mending && Math.floor(this.time * 2) % 2) drawText(c, '+', 78 + textWidth(`${hp}/${full}`), y + o.hp, '#7dffb0');
+      drawText(c, `${hp}/${full}`, 76, y + o.hp, '#ff9aa8'); if (mending && !(treat && Math.round(full * treat.health) > 0) && Math.floor(this.time * 2) % 2) drawText(c, '+', 78 + textWidth(`${hp}/${full}`), y + o.hp, '#7dffb0');
       if (tight) { const lv = `Lv ${h.level}`; drawText(c, lv, 182 - textWidth(lv), y + o.hp, '#92e56c'); }
       this.moraleBar(10, y + o.mor, h);
+      // morale as a number; a treat lights it up, with how much it brings, and shows on the bars how far they will get
+      const mt = String(Math.round(h.morale ?? 70)), glow = treat && Math.floor(this.time * 3) % 2, lit = (text, x1, yy) => { const tw = textWidth(text); c.fillStyle = treat.done ? 'rgba(90,200,90,0.55)' : `rgba(255,203,82,${glow ? 0.5 : 0.25})`; c.fillRect(x1 - 2, yy - 2, tw + 4, 11); drawText(c, text, x1, yy, treat.done || glow ? '#ffffff' : '#fff2a8'); };
+      if (treat && treat.morale > 0) { const text = `${mt}  +${treat.morale}`; lit(text, 182 - textWidth(text), y + o.mor); const a = Math.round(50 * h.morale / 100), b = Math.round(50 * treat.to.morale / 100); if (b > a) { c.fillStyle = `rgba(255,242,168,${glow ? 0.75 : 0.4})`; c.fillRect(10 + a, y + o.mor, b - a, 7); } }
+      else drawText(c, mt, 182 - textWidth(mt), y + o.mor, '#9a92b8');
+      const more = treat ? Math.round(full * treat.health) : 0;
+      if (more > 0) { lit(`+${more}`, 84 + textWidth(`${hp}/${full}`), y + o.hp); const a = Math.round(50 * hp / full), b = Math.round(50 * treat.to.health); if (b > a) { c.fillStyle = `rgba(255,242,168,${glow ? 0.75 : 0.4})`; c.fillRect(21 + a, y + o.hp, b - a, 7); } }
       const [status, color] = statusOf(h, s, now);
       drawText(c, status, 10, y + o.st, color);
       let bx = 10;
@@ -459,6 +478,7 @@ class TownHud extends Hud {
     else if (view.chosen && view.chosen.id === 'sheet') this.sheet(view.chosen, s, now, W, H);
     else if (view.chosen && view.chosen.id === 'shop') this.shop(view.chosen, s, now, W, H);
     else if (view.chosen && view.chosen.id === 'where') this.chooser(view.chosen, s, now, W, H);
+    else if (view.chosen && view.chosen.id === 'event') this.event(view.chosen, s, now, W, H);
     else if (view.chosen && view.chosen.goat) this.goat(view.chosen, s, W, H);
     else if (view.chosen && view.chosen.id === 'person') this.person(view.chosen, s, now, W, H);
     else if (view.chosen && view.chosen.id === 'quests') this.questList(s, now, W, H);
@@ -509,6 +529,7 @@ class TownHud extends Hud {
     { const ready = s.quests.active.filter((e) => QUESTS[e.id] && e.got >= QUESTS[e.id].n).length, label = `Quests ${s.quests.active.length}/${QUESTS_AT_ONCE}`, lw = textWidth(label) + 8; left -= lw; this.button('quests', label, left, 5, ready ? { fill: 'rgba(40,90,60,0.9)', edge: '#92e56c', color: '#eaffdc' } : { edge: '#ffe36a' }); left -= 3; }
     if (place !== 'inside') { const label = area === 2 ? 'Go to the town' : 'Go to the Painted Hills', lw = textWidth(label) + 8; this.button(`look:${area === 2 ? 1 : 2}`, label, left - lw > 190 ? left - lw : W - 6 - lw, left - lw > 190 ? 5 : 21, { edge: '#ffb86a' }); }
     if (place === 'inside') this.button('outside', 'Step outside', Math.round((W - textWidth('Step outside') - 8) / 2), 5);
+    this.buttons.push(...boxes);
     if (fade > 0) { c.fillStyle = `rgba(4,2,10,${Math.min(1, fade)})`; c.fillRect(0, 0, W, H); }
   }
   // Morale as a bar, with marks where "shaken" and "worn out" begin, and a word for how they are.
@@ -728,6 +749,25 @@ class TownHud extends Hud {
     this.buttons.push({ id: 'nothing', x, y, w, h });
   }
   // Somebody you clicked on: how they are, what they are doing, and what you can do for them.
+  // A treat just given: what happened, and what it does for them.
+  event(site, s, now, W, H) {
+    const c = this.ctx, hero = s.heroes.find((h) => h.id === site.heroId), t = hero && hero.treat; if (!t) return;
+    const A = ACTIVITIES[t.what], ink = '#3d2c22', faint = '#8a744e', good = '#3d7a3a', bad = '#a8322a', dark = { fill: ink, edge: '#8a744e', color: '#f6f0df' }, w = Math.min(300, W - 8), full = heroStats(hero.level, hero.traits, kitOf(hero), moodOf(hero)).hpMax;
+    const tale = wrapText(site.tale, w - 62), rows = [['Morale', Math.round(t.from.morale), Math.round(t.to.morale), 100], ['Health', Math.round(full * t.from.health), Math.round(full * t.to.health), full]], extra = [];
+    if (A.drunk) extra.push([`Drunk for ${DRUNK.seconds / 60} minutes after: some swings go wide.`, bad]); if (A.limber) extra.push([`Limber for ${A.limber / 60} minutes after: quicker, and hits harder.`, good]);
+    if (A.craft) extra.push([`Drawing: step ${Math.min(5, (hero.craft || 0) + (t.done ? 0 : 1))} of 5. Calmer for good.`, good]); if (A.learn) extra.push([t.done && hero.read ? `Read up on: ${CREATURE[hero.read] || hero.read}.` : 'Learns about a creature they do not know.', good]);
+    const top = Math.max(44, 24 + tale.length * 10), h = top + rows.length * 15 + extra.length * 11 + 40, x = Math.round((W - w) / 2), y = H - h - 8, face = portraits[hero.look]; let yy = y + top;
+    this.panel(x, y, w, h, 'eventshut'); drawText(c, `${hero.name}: ${A.name.replace(/^Rest: /, '')}`, x + 10, y + 9, '#a8641a', 1, false);
+    tale.forEach((l, i) => drawText(c, l, x + 10, y + 22 + i * 10, ink, 1, false)); if (face && face.complete) { c.imageSmoothingEnabled = false; c.fillStyle = '#d6c8a6'; c.fillRect(x + w - 46, y + 8, 36, 36); c.drawImage(face, 0, 0, 32, 32, x + w - 44, y + 10, 32, 32); }
+    for (const [label, a, b, of] of rows) {                 // where they were, what it adds, and where that gets them
+      const bx = x + 50, bw = w - 60 - 98, k = Math.min(1, site.age = (site.age || 0) + 0.02), p = Math.round(bw * a / of), q = Math.round(bw * (a + (b - a) * k) / of), up = b - a, text = up > 0 ? `${a} to ${b}` : `${b}`;
+      drawText(c, label, x + 10, yy + 2, ink, 1, false); c.fillStyle = ink; c.fillRect(bx - 1, yy, bw + 2, 11); c.fillStyle = '#cbbd98'; c.fillRect(bx, yy + 1, bw, 9); c.fillStyle = label === 'Morale' ? '#c9a838' : '#e0506a'; c.fillRect(bx, yy + 1, p, 9); if (q > p) { c.fillStyle = Math.floor(this.time * 3) % 2 ? '#7fd857' : '#a8f080'; c.fillRect(bx + p, yy + 1, q - p, 9); }
+      drawText(c, text, bx + bw + 6, yy + 2, ink, 1, false); const plus = up > 0 ? `+${up}` : 'no change'; drawText(c, plus, x + w - 10 - textWidth(plus), yy + 2, up > 0 ? good : faint, 1, false); yy += 15;
+    }
+    for (const [l, col] of extra) { drawText(c, l, x + 10, yy + 1, col, 1, false); yy += 11; }
+    drawText(c, t.done ? 'All done.' : `It builds up over the next ${clock(Math.max(0, t.until - now) / 1000)}.`, x + 10, yy + 3, faint, 1, false);
+    this.button('eventshut', 'Good', x + w - 10 - textWidth('Good') - 8, y + h - 19, dark); this.buttons.push({ id: 'nothing', x, y, w, h });
+  }
   // A goat: how far it is from being ready, feeding it, and whom it goes about with.
   goat(site, s, W, H) {
     const c = this.ctx, G = GOATS.find((q) => q.id === site.goat), g = goatNow(G.id), out = goatOut(G.id), who = s.heroes.find((h) => h.id === g.with), ink = '#3d2c22', faint = '#7a5a3a', dark = { fill: ink, edge: '#8a744e', color: '#f6f0df' }, grey = { fill: '#cfc3a4', edge: '#b9ab88', color: '#978a6c', flat: true };
@@ -965,7 +1005,7 @@ const FARTHEST = 0.48;                                       // the whole island
 // two fingers: the spot of town between them stays between them
 const scaleAt = (z) => wholeTown() / z / window.innerHeight;       // how far across the town one screen pixel goes
 function slide(fromX, fromZ, px, py, k) {
-  glide = null;
+  glide = null; follow = null;
   const dx = px * k, dy = py * k / Math.sin(PITCH);
   pan.x = clamp(fromX - dx * right.x - dy * Math.sin(yaw), town.bounds.x0 - town.centre.x + 6, town.bounds.x1 - town.centre.x - 6); pan.z = clamp(fromZ - dx * right.z - dy * Math.cos(yaw), town.bounds.z0 - town.centre.z + 4, town.hills.far - town.centre.z);
 }
@@ -1024,7 +1064,9 @@ async function press(hit) {
   else if (what === 'goatwith') { if (await desk.act('goatwith', Number(a), Number(b))) { sfx('chime'); const q = herd.find((k) => k.goat === Number(a)); if (q && Number(b)) bleat(q, 'Meh!'); } }
   else if (what === 'feed') { if (await desk.act('treat', Number(a), 'meal')) { sfx('coin'); thank(Number(a), 'feed'); } }
   else if (what === 'reward') { if (await desk.act('reward', Number(a))) { sfx('jingle'); thank(Number(a), 'reward'); } }
-  else if (what === 'treat') { if (await desk.act('treat', Number(a), b)) { sfx(ACTIVITIES[b] && ACTIVITIES[b].cost ? 'coin' : 'thud'); thank(Number(a), 'treat'); if (chosen && chosen.from === 'person') chosen = person(chosen.heroId); else if (chosen) chosen.ask = null; } else if (chosen) chosen.ask = 'list'; }
+  else if (what === 'treat') { if (await desk.act('treat', Number(a), b)) { sfx(ACTIVITIES[b] && ACTIVITIES[b].cost ? 'coin' : 'thud'); thank(Number(a), 'treat'); state = await desk.state(); const h = state.heroes.find((q) => q.id === Number(a)), pool = TALES[b] || ['{name} takes some time off.']; chosen = { id: 'event', name: 'Treat', heroId: h.id, at: town.sites[0].at, tale: pool[Math.floor(Math.random() * pool.length)].replaceAll('{name}', h.name) }; } else if (chosen) chosen.ask = 'list'; }
+  else if (what === 'eventshut') chosen = chosen ? person(chosen.heroId) : null;
+  else if (what === 'goto') goTo(Number(a));
   else if (what === 'plan') { const h = state.heroes.find((q) => q.id === Number(a)); desk.act('plan', Number(a), (planIndex(h, state.built) + 1) % plansFor(state.built).length); }
   else if (what === 'auto') desk.act('auto', Number(a));
   else if (what === 'send') { const out = await desk.send(Number(a), Number(b), false, chosen && chosen.id === 'where' ? chosen.with || [] : []); if (out) openFrame(out.rec.id, 'dock'); chosen = null; }       // the run opens in a frame inside this window
@@ -1195,7 +1237,9 @@ if (desk.setViewer) desk.setViewer(openFrame);
 if (params.has('frame')) { const r = state.runs[0]; if (r) { if (params.get('frame') === 'min') { minis.set(r.id, {}); layout(); } else openFrame(r.id, params.get('frame')); } }       // testing aid: float, dock, max or min
 
 const settled = () => { town.setBuilt(state.built); town.setFound(state.found, state.quests.done); for (const f of folk) f.sprite.group.visible = f.shadow.visible = here(f); };
-desk.onChange((s) => { state = s; useWords(s.settings); settled(); sync(false); tabs(); });
+desk.onChange((s) => {
+  for (const h of s.heroes) { const was = state.heroes.find((q) => q.id === h.id), a = actors.get(h.id); if (h.treat && h.treat.done && was && was.treat && !was.treat.done && was.treat.at === h.treat.at) { sfx('heal'); if (a && a.shown) sparks.burst(a.sx, 1.4, a.sz, [1.2, 2.4, 0.8], { count: 18, speed: 1.0, up: 1.8, gravity: -0.6, life: 1.1 }); } }      // a treat is over
+  state = s; useWords(s.settings); settled(); sync(false); tabs(); });
 settled(); sync(true);
 if (params.has('lengths')) console.log('error lengths ' + JSON.stringify(Object.fromEntries(Object.entries(town.ways).map(([k, w]) => [k, Math.round(w.reduce((n, p, i) => (i ? n + Math.hypot(p[0] - w[i - 1][0], p[1] - w[i - 1][1]) : 0), 0))]))), Math.round(performance.now()));
 window.__herd = herd; window.__town = town; window.__hud = hud; window.__actors = actors; window.__project = project; window.__showAll = (mode) => { for (const r of state.runs) openFrame(r.id, mode); };       // testing aids

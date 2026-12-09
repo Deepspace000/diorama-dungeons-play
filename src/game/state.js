@@ -355,8 +355,13 @@ export class Game {
       if (hero.runId || hero.haul) return false;        // time off needs them here in town
       const d = hero.doing && hero.doing.until > now ? hero.doing : null;
       if (d && d.what !== 'rest') return false;         // let them finish what they are doing
-      if (args[1] === 'rest') { if (hero.morale >= 99 && hero.health >= 0.995) return false; this.bed(hero, now, 100, 'treat', null); return true; }
-      return this.begin(hero, args[1], now, 'treat', null);
+      if (args[1] === 'rest') { if (hero.morale >= 99 && hero.health >= 0.995) return false; this.bed(hero, now, 100, 'treat', null); }
+      else if (!this.begin(hero, args[1], now, 'treat', null)) return false;
+      // what it will do for them, kept so that it can be shown: from, and to when it is over
+      const A = ACTIVITIES[args[1]], abed = args[1] === 'rest', mins = (hero.doing.until - now) / 60000;
+      hero.treat = { what: args[1], at: now, until: hero.doing.until, done: 0, from: { morale: hero.morale, health: hero.health }, to: {
+        morale: Math.min(100, hero.morale + (abed ? MORALE.bedPerMin * mins : A.morale + (A.craft ? 2 * hero.craft : 0))), health: Math.min(1, hero.health + (abed ? HEALTH.bedPerMin : (A.health || 0) / (A.seconds / 60) + HEALTH.idlePerMin / 2) * mins) } };
+      return true;
     }
     return false;
   }
@@ -408,7 +413,7 @@ export class Game {
       health: h.health, drunk: Math.max(0, (h.drunkUntil - now) / 1000), limber: h.limberUntil > now,
       kit: { ...h.kit }, worn: { ...h.worn }, tonic: h.tonic || null, mood: moodOf(h), weapons: [...h.weapons], potions: h.potions, heals: draughtOf(this.built).heals, slots: slotsOf(h), knows: { ...h.knows }, auto: h.auto, said: h.said || null,
     });
-    for (const h of crew) { h.doing = null; if (!own) h.tryingSince = now; if (mates.length) h.repeat = null; }      // a standing order is for someone going alone
+    for (const h of crew) { h.doing = null; h.treat = null; if (!own) h.tryingSince = now; if (mates.length) h.repeat = null; }      // a standing order is for someone going alone
     const rec = {
       id: this.nextId++, heroId, party: mates.map((m) => m.id), levelId, seed: (Math.floor(now) % 1000003) + heroId * 7919, startedAt: now, nudges: [],
       repeat: !!this.clears[levelId] && (this.clears[levelId].hard || 0) >= (this.hard[levelId] || 0), hero: snap(hero), mates: mates.map(snap),
@@ -501,6 +506,7 @@ export class Game {
   // What an adventurer does when they finish resting or drinking. Returns true if they went back out.
   onward(hero, d, at) {
     hero.doing = null;
+    if (hero.treat && d.why === 'treat' && !hero.treat.done) { hero.treat.done = at; hero.treat.to = { morale: hero.morale, health: hero.health }; }
     const A = ACTIVITIES[d.what];                             // what the pastime leaves them with
     if (A && d.what !== 'rest') {
       if (A.limber) hero.limberUntil = at + A.limber * 1000;

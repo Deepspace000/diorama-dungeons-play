@@ -8,16 +8,16 @@ import { QUESTS, GIVERS } from './quests.js';
 import { PITCHES } from './posters.js';
 import { SHOPS } from './buildings.js';
 import { WENT, STYLE, VOICE, KIN } from './conduct.js';
-import { TAVERN_TALK, HOME_AGAIN, AT_PLACE, THANKS, SAYINGS } from './talk.js';
+import { TAVERN_TALK, HOME_AGAIN, AT_PLACE, THANKS, SAYINGS, TALES } from './talk.js';
 import OWN from './ownscript.js';
 
 export const BOOKS = {
   barks: BARKS, voice: VOICE_LINES, kin: KIN_LINES, weak: WEAKNESS_LINES, town: { talk: TAVERN_TALK }, home: HOME_AGAIN, place: AT_PLACE, thanks: THANKS, say: SAYINGS,
-  quest: QUESTS, giver: GIVERS, shop: SHOPS, poster: PITCHES, went: WENT, style: STYLE, manner: VOICE, folk: KIN,
+  quest: QUESTS, giver: GIVERS, shop: SHOPS, poster: PITCHES, went: WENT, style: STYLE, manner: VOICE, folk: KIN, tale: TALES,
 };
 // single pieces of text, which can be changed but not added to
 const FIELDS = /^(say\/\w+|quest\/\w+\/(ask|thanks)|giver\/\w+\/none|shop\/\w+\/(hello|sold)|poster\/\w+\/[01]\/(head|body))$/;
-export const longest = (at) => (/^poster.*head$/.test(at) ? 24 : /^poster/.test(at) ? 150 : FIELDS.test(at) ? 320 : 100);
+export const longest = (at) => (at.startsWith('tale/') ? 170 : /^poster.*head$/.test(at) ? 24 : /^poster/.test(at) ? 150 : FIELDS.test(at) ? 320 : 100);
 const own = (o, k) => o !== null && typeof o === 'object' && Object.hasOwn(o, k);
 let undo = [], inUse = 0;
 
@@ -73,7 +73,7 @@ export function readScript(text, canDraw) {
   if (!raw || !Array.isArray(raw.edits) || !Array.isArray(raw.adds)) return null;
   let skipped = 0;
   const str = (v) => typeof v === 'string';
-  const good = (at, t) => str(t) && t.trim() && t.length <= longest(at) && [...(at.startsWith('kin/') ? t.replaceAll('{me}', '') : t)].every(canDraw);
+  const good = (at, t) => str(t) && t.trim() && t.length <= longest(at) && [...(at.startsWith('kin/') ? t.replaceAll('{me}', '') : at.startsWith('tale/') ? t.replaceAll('{name}', '') : t)].every(canDraw);
   const sift = (list, ok) => list.slice(0, 6000).filter((x) => { const yes = x && str(x.at) && /^[\w/]{3,60}$/.test(x.at) && ok(x); if (!yes) skipped++; return yes; });
   const edits = sift(raw.edits, (e) => str(e.was) && (e.now === null || good(e.at, e.now))).map(({ at, was, now }) => ({ at, was, now }));
   const adds = sift(raw.adds, (a) => !FIELDS.test(a.at) && good(a.at, a.text)).map((a) => ({ at: a.at, text: a.text }));

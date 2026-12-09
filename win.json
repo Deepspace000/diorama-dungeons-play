@@ -1,5 +1,5 @@
 {
- "version": "0.0.15",
+ "version": "0.0.16",
  "shell": 1,
  "files": {
   "boot.js": [
@@ -75,16 +75,16 @@
    15481
   ],
   "src/game/script.js": [
-   "cb452bf5a3d56c206e12dfa51a92d0e28168601b722d03fbfafaff0ebabf6a2d",
-   5593
+   "32aa4b780584bc0ec9412d0f520cdc783f170a11b4e848e7a5b482cf277c72a8",
+   5698
   ],
   "src/game/state.js": [
-   "a7ba1f147bc57da93f46976b6078085d931302b892d30b9852514717692fb0ac",
-   47235
+   "1724158c918206a2b222d8a38f9c3e4e6ea87ea017e66e7c9b76cb9c75a6e9da",
+   48016
   ],
   "src/game/talk.js": [
-   "7d0aa9bdb206951af0ccf60755c32d46dca10f8825fa8c3e41f431bd039c2876",
-   2696
+   "4a5bb40d38f42a4ce87588682494be1c1eb2e13b0561950113ef63d664ea1038",
+   4642
   ],
   "src/hillprops.js": [
    "e432d732de7048770a485a9be365818e3fd73f450d33e36fb00916fac2411b45",
@@ -123,8 +123,8 @@
    3044
   ],
   "src/news.js": [
-   "42c6b60a658d65c5d8d9dc5e5f02bd6110ce9bcf048ca0fc2c7713bc6242c10f",
-   2951
+   "f9adce480f4f9fc8e6656a179a3d0733a803c56bc03d18965b715ab9a028109f",
+   3194
   ],
   "src/pace.js": [
    "2e4309a8722cb878c8eb5332c2485377be660851686e4d7fd164f66e7f9b8d88",
@@ -211,8 +211,8 @@
    59991
   ],
   "src/townwin.js": [
-   "c1748f724e79f691e1dcb15fa6da24a055d8841061215c623a2202e1bf0c9aa1",
-   131213
+   "9a8d249bd7b0bfb9128ad1590befb9191ce5c20b5c792a9ea07afac3bf98a09b",
+   138321
   ],
   "src/trapview.js": [
    "c123618fe0bbedee4967bbc7a44abc0a312d686d6add6caf6c3e14edc3f6d945",
@@ -2263,7 +2263,7 @@
    1081
   ],
   "package.json": [
-   "85621659ce856604c201893c391e8211934a450ef941d45097f8ef2689d6b226",
+   "b7243eff515febc4384ee63cab4e45e9a12fc091bcc88995d57ef2e270d119e7",
    190
   ]
  }

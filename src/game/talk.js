@@ -14,3 +14,16 @@ export const SAYINGS = {
   // a remark a little way into it, while it carries on underneath
   second: "This is your first adventurer. He's rubbish, clearly. But you can train him by running him through dungeons. Look at the poor soul. Actually... he's managing ok for now. Don't tell him that the next dungeon is much harder.",
 };
+// What a treat was like, told when it is given. {name} is whoever it is for.
+export const TALES = {
+  rest: ['{name} falls into bed with both boots on, and is snoring before the candle is out.', '{name} finds the good pillow. Nobody is getting it back tonight.'],
+  drink: ['{name} takes the stool at the end of the bar and tells the innkeeper a story. It gets longer with every sip.', 'The innkeeper slides one across. {name} slides it back, empty. This goes on for a while.'],
+  meal: ['Stew, bread, and more stew. {name} does not look up until the bowl is clean.', '{name} eats as if somebody might take it away. Seconds arrive without being asked for.'],
+  chat: ['The fire is low and the chairs are close. {name} talks about home, and somebody listens all the way to the end.', 'Stories go round the fire. {name} tells the one about the bat, and this time everybody laughs.'],
+  walk: ['{name} goes once round the park, then once more the long way, looking at nothing in particular.', 'The path is soft and the lamps are lit. {name} walks until the dungeon feels far away.'],
+  exercise: ['{name} jumps over the bench, under the bench, and once into the bench.', 'Press-ups on the grass. {name} counts out loud and skips a few numbers.'],
+  pet: ['The park cat considers {name} for a long time, then sits down on their foot. It is a great honour.', '{name} finds the spot behind the ear. The whole park can hear the purring.'],
+  shop: ['{name} tries on eleven hats and buys a spoon. It is a very nice spoon.', '{name} only went in to look, and comes out with a parcel under each arm.'],
+  sketch: ['{name} draws the same tree four times. The last one looks like a tree.', 'Charcoal on both hands and one cheek. {name} holds the page at arm\'s length and nods.'],
+  read: ['{name} reads with one finger under the words, and goes "oh" out loud twice.', 'Page after page of things with teeth. {name} takes notes, and a few precautions.'],
+};
