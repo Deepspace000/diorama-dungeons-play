@@ -291,7 +291,7 @@ export class RunView {
       }
       case 'miss': sp.burst(e.x, e.y, 0.3, SPARK.dust, { count: 3, speed: 1.2, life: 0.3 }); break;
       case 'goatSwing': { sfx('bleat'); const g = run.goats.find((q) => q.id === e.id); if (g && Math.random() < 0.4) hud.float('Baah!', g.x, g.y + 1.2, '#ffffff'); break; }
-      case 'goatOut': hud.float(`${e.name} has had enough`, e.x, e.y + 1.5, '#ff8a6a'); sfx('bleat'); break;
+      case 'goatOut': hud.float(`${e.name} goes home to graze`, e.x, e.y + 1.5, '#ff8a6a'); sfx('bleat'); break;
       case 'mateSwing': { const v = this.mates[e.who - 1]; if (v) { v.attackT = 0.36; v.sprite.play('attack', true); sfx('swing'); if (e.face) { v.slash.group.position.set(e.x + e.face * 0.35, e.y + 0.72, 0.22); v.slash.face(e.face, true); v.slash.play('sweep', true); v.slash.group.visible = true; } } break; }
       case 'downed': hud.float(`${e.name} is down`, e.x, e.y + 2.0, '#ff8a6a', true); sp.burst(e.x, e.y + 0.6, 0.3, SPARK.dust, { count: 14, speed: 1.8, up: 0.8, life: 0.7 }); sfx('retreat'); this.shake = 0.2; break;
       case 'helpUp': hud.float(`${e.by} helps ${e.name} up, +${e.amount} ♥`, e.x, e.y + 2.0, '#92e56c'); sp.burst(e.x, e.y + 0.8, 0.3, SPARK.heal, { count: 20, speed: 1.6, up: 1.6, gravity: -0.6, life: 0.9, spread: 0.5 }); sfx('levelup'); break;

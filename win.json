@@ -1,5 +1,5 @@
 {
- "version": "0.0.18",
+ "version": "0.0.19",
  "shell": 1,
  "files": {
   "boot.js": [
@@ -43,8 +43,8 @@
    1235
   ],
   "src/dungeon.js": [
-   "fe02eef23543241aed91b0c1a2ecf5ba7202b7683863c17107f7f2c24a8904e7",
-   30873
+   "01f6f533b078f84fb51b588d2587705ef94bbd663e0b44e47b91b11eb3d4cbbd",
+   30889
   ],
   "src/fx.js": [
    "84dface6006db8d065d83f2e43bd869395bbff0eda86e3be371c42c70a495e30",
@@ -59,8 +59,8 @@
    3280
   ],
   "src/game/goats.js": [
-   "e3aa5fb698dab9354bb5e5a2994efd370096bc10d099a9255b4567f969555ca8",
-   1364
+   "f8f45f07e7d2dae4a237952f6e1bd7f689e309fd465c148f8e13d5b964328a31",
+   1702
   ],
   "src/game/ownscript.js": [
    "a94bea14fa54d5a6e26a366f5dda224473235b0c62dc7d87ba4956b007ad9341",
@@ -79,8 +79,8 @@
    5698
   ],
   "src/game/state.js": [
-   "1724158c918206a2b222d8a38f9c3e4e6ea87ea017e66e7c9b76cb9c75a6e9da",
-   48016
+   "99f67be9c9efbad413577e1bddf6832213da0cb98d6abd163a5ac6a281501013",
+   48379
   ],
   "src/game/talk.js": [
    "4a5bb40d38f42a4ce87588682494be1c1eb2e13b0561950113ef63d664ea1038",
@@ -123,8 +123,8 @@
    3044
   ],
   "src/news.js": [
-   "f21fc8f4993a4de44306d5d59fb758da47673419b232d8c3c41630340870325b",
-   3477
+   "91833d350cbb926441de4c91785d73ffd075a82e3de068d2f6f1da971da0b09b",
+   3868
   ],
   "src/pace.js": [
    "2e4309a8722cb878c8eb5332c2485377be660851686e4d7fd164f66e7f9b8d88",
@@ -175,8 +175,8 @@
    19954
   ],
   "src/sim/run.js": [
-   "6ccd0b7397b3085abfa0a39619f088eb1e3c81f7eb1f7d811575aa102a76fd91",
-   105979
+   "74ab860af35d89f0f93f9105bbee5d27b210cc95fb421ac77eb6dc4706bcbeea",
+   106063
   ],
   "src/sprite.js": [
    "4842cb3ad60e056b285dae4ee466d62d33c1af61fed835cad16276d07a4506fc",
@@ -211,16 +211,16 @@
    59991
   ],
   "src/townwin.js": [
-   "771519e7d9894278223da9e774cb1db40dd2b6e1b17e2e2fbaf967fd8550c0a6",
-   138871
+   "189989cf10913d11c9ef5efa6ef198905cb833bfae2d9e555d8345d73a921ffa",
+   144865
   ],
   "src/trapview.js": [
    "c123618fe0bbedee4967bbc7a44abc0a312d686d6add6caf6c3e14edc3f6d945",
    7686
   ],
   "src/view.js": [
-   "2c7d928ca73b7f54c17cb3469f2d6afc74b6fb92ccfb26eb9ecaecd2f513b3f2",
-   32664
+   "8148a6c755cca508643df31437b69a702dca782001fadcb91cff5e0548c9a81f",
+   32668
   ],
   "src/webdesk.js": [
    "4f55f194abc09f89e76c91cbec62ec591d30aeec22131797020cb9bd32ba5eaf",
@@ -2263,7 +2263,7 @@
    1081
   ],
   "package.json": [
-   "5a7031a93f8e962933002e5ec4f80cc40dfd5751b1c1dd3d128c09ab633a68b3",
+   "e5cdb214316a2f9242dd5d3eadf22fdb253d7d1d3057d0e8d1b547255100d045",
    190
   ]
  }

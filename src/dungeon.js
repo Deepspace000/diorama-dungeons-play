@@ -204,7 +204,7 @@ function finishRun(result) {
   for (const q of result.quests || []) { const Q = QUESTS[q.id]; if (Q) notes.push(q.got >= q.n ? { text: `Quest done: ${Q.title}. Hand it in to ${GIVERS[Q.by].name.split(',')[0]}.`, color: '#3d7a3a' } : { text: `Quest not finished: ${Q.title}.`, color: '#a8322a' }); }
   if (result.form < 0.93) notes.push({ text: 'An off day: nothing landed right.' }); else if (result.form > 1.07) notes.push({ text: 'On fine form today.' });
   // those who went along
-  for (const g of result.goats || []) notes.push({ text: `${g.name} the goat ${g.hits ? `butted ${g.hits} time${g.hits > 1 ? 's' : ''}` : 'watched'}` + (g.out ? ', then went home in a huff.' : '.') + ' Hungry now.', color: g.out ? '#a8322a' : '#3d7a3a' });
+  for (const g of result.goats || []) notes.push({ text: `${g.name} the goat ${g.hits ? `butted ${g.hits} time${g.hits > 1 ? 's' : ''}` : 'watched'}` + (g.out ? ', then went home to graze until it feels better.' : '. Hungry now.'), color: g.out ? '#a8322a' : '#3d7a3a' });
   for (const m of result.mates || []) notes.push({ text: `${m.name}: ${m.out ? 'dropped out hurt' : result.kind === 'won' ? 'came through' : 'walked out'}` + (m.gained ? `, ${m.gained} experience` : '') + (m.levelsGained ? `, now level ${m.level}` : '') + '.', color: m.out ? '#a8322a' : '#3d7a3a' });
   if ((result.mates || []).length) notes.push({ text: `The gold is shared out ${result.mates.length + 1} ways for the walk to the pot.` });
   const me = desk && record ? game.heroes.find((h) => h.id === record.heroId) : null;

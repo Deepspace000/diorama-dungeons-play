@@ -140,7 +140,7 @@ export class DungeonRun {
     this.mates = (opts.mates || []).map((m, i) => this.makeMate(m, i));
     this.trail = []; this.trailN = 0;
     // Goats that came with them. They are not counted as members of the party: the dungeon is no harder for them.
-    this.goats = (opts.goats || []).map((g, i) => { const hp = Math.round(this.hero.hpMax * BUTT.health); return { ...g, hp, hpMax: hp, x: 0, y: 0, px: 0, py: 0, face: 1, state: 'climb', still: false, cd: 0.8 + 0.5 * i, hurt: 0, butt: null, out: false, hits: 0 }; });
+    this.goats = (opts.goats || []).map((g, i) => { const hp = Math.round(this.hero.hpMax * BUTT.health); return { ...g, hp: Math.max(1, Math.round(hp * (g.health ?? 1))), hpMax: hp, x: 0, y: 0, px: 0, py: 0, face: 1, state: 'climb', still: false, cd: 0.8 + 0.5 * i, hurt: 0, butt: null, out: false, hits: 0 }; });
     this.steps = [];                        // where the leader has been, for the goats to follow
     this.share = this.many > 1 ? CROWD.learn / CROWD.count[this.many - 1] : 1;      // the share of a kill's experience each one gets: there are that many more to kill
     for (const c of this.mates) { this.hero.slots += Math.max(0, c.slots - c.weapons.length - c.potions); this.startHp += c.hpMax; }
@@ -1310,7 +1310,7 @@ export class DungeonRun {
       found: { gold: h.gold, gems: h.gems, materials: { ...finds } }, knows: { ...h.knows }, kit: h.kit, traits: h.traits, mood: h.mood,      // what they were carrying before any was lost, and what they now know
       form: this.form, potionsUsed: s.potions, learned: { ...this.learned }, nowKnown, left: { gold: Math.round(this.left.gold), gems: this.left.gems, materials: { ...this.left.materials } }, packFull: this.flags.full,
       said: this.voice.said || null,
-      ...(this.goats.length ? { goats: this.goats.map((g) => ({ id: g.id, name: g.name, out: g.out, hits: g.hits })) } : {}),
+      ...(this.goats.length ? { goats: this.goats.map((g) => ({ id: g.id, name: g.name, out: g.out, hits: g.hits, health: Math.max(0, g.hp / g.hpMax) })) } : {}),
       mates: this.mates.map((c) => ({ name: c.name, level: c.level, xp: c.xp, levelsGained: c.levels, hp: c.hp, hpMax: c.hpMax, out: c.out, potionsUsed: c.potionsUsed, learned: { ...c.learned }, gained: Math.round(c.gained * 10) / 10 })), power: this.power,
       ...(this.quests.length ? { quests: this.quests.map((q) => ({ id: q.id, title: q.title, got: kind === 'failed' && q.type === 'find' ? 0 : q.got, n: q.n })) } : {}), hard: this.hardness, level: { id: L.id, name: L.name, level: L.level }, floor: this.floorIndex + 1, floors, secret: s.secrets ? 'looted' : 'none', nudgesUsed: this.nudgesUsed,
     };

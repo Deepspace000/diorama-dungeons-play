@@ -10,7 +10,7 @@ import { DungeonRun, TICK, heroStats, heroPower, xpForLevel } from '../sim/run.j
 import { DUNGEONS, getLevel } from '../levels.js';
 import { VOICES } from '../sim/barks.js';
 import { useWords } from './script.js';
-import { GOAT, freshGoats, allGoats, goatOf, goatGoes } from './goats.js';
+import { GOAT, GRAZE, freshGoats, allGoats, goatOf, goatGoes } from './goats.js';
 import { WEAPONS, PACKS, KIT, POTION, draughtOf, roman, STYLES, CAST, NAMES, KIN, DRUNK, KNOW_AT, SKILLS, WORN, TONICS, kitCap, kitOf, gearOf } from '../sim/gear.js';
 import { MOBS, HARD } from '../sim/run.js';
 import { QUESTS, QUESTS_AT_ONCE, ASK_AGAIN, PLACES_HIDDEN, askOf, payOf, questsFor } from './quests.js';
@@ -90,7 +90,7 @@ export const planIndex = (hero, built) => { const p = hero.plan || {}; return Ma
 
 // ── the shops ──
 // Everything there is to buy for an adventurer, with its price and whether it can be had right now.
-// The innkeeper sells the first step of each kind of kit, a satchel and draughts. Anything better
+// The innkeeper sells a satchel and draughts. Anything else
 // needs the building that makes it.
 //   at: the shops that stock it   icon: its picture   have: they already have it   old: what is traded in for it
 //   tier: how good it is, 1 to 5   needs: finds it takes besides the gold (finds: what the town has of them)
@@ -106,7 +106,7 @@ export function shopList(hero, gold, built = { tavern: true }, finds = {}) {
   const wants = (id) => (built[id] ? '' : `Needs ${/^[aeiou]/i.test(BUILDINGS[id].name) ? 'an' : 'a'} ${BUILDINGS[id].name.toLowerCase()}`);
   for (const k of ['atk', 'hp', 'def']) {
     const step = kit[k] || 0, maker = k === 'atk' ? 'smith' : 'armourer';
-    add('kit:' + k, `${KIT[k].name} ${roman(step + 1)}`, KIT[k].gives, KIT[k].costs[Math.min(step, KIT[k].costs.length - 1)], step >= cap ? `Needs level ${hero.level + 1}` : step >= 1 ? wants(maker) : '', { at: step >= 1 && built[maker] ? [maker] : ['tavern', maker], icon: k });
+    add('kit:' + k, `${KIT[k].name} ${roman(step + 1)}`, KIT[k].gives, KIT[k].costs[Math.min(step, KIT[k].costs.length - 1)], wants(maker) || (step >= cap ? `Needs level ${hero.level + 1}` : ''), { at: [maker], icon: k });      // the innkeeper has draughts and a satchel, and leaves the rest to the shops
   }
   for (const [id, w] of Object.entries(WEAPONS)) if (w.cost) {
     const have = hero.owned.includes(id), gives = `${w.blow}` + (w.atk ? `, +${w.atk} attack` : '') + (w.swing ? ', 19% faster' : '');
@@ -423,7 +423,7 @@ export class Game {
     for (const h of crew) if (h.haul) { h.stash = h.haul; h.haul = null; }
     const held = (id) => crew.reduce((n, h) => n + ((h.stash && h.stash.quests && h.stash.quests[id]) || 0), 0);
     const errands = questsFor(levelId, { ...this.quests, active: this.quests.active.map((e) => ({ ...e, got: e.got + held(e.id) })) }, this.runs); if (errands.length) rec.quests = errands;
-    const goats = this.goats.filter((g) => goatGoes(g) && crew.some((h) => h.id === g.with)).map((g) => ({ id: g.id, name: goatOf(g.id).name, coat: goatOf(g.id).coat })); if (goats.length) rec.goats = goats;
+    const goats = this.goats.filter((g) => goatGoes(g) && crew.some((h) => h.id === g.with)).map((g) => ({ id: g.id, name: goatOf(g.id).name, coat: goatOf(g.id).coat, health: g.health ?? 1 })); if (goats.length) rec.goats = goats;
     this.runs.push(rec); for (const h of crew) { h.runId = rec.id; h.tonic = null; }      // any tonic is drunk on the way in
     return rec;
   }
@@ -446,6 +446,7 @@ export class Game {
   }
   // Bring every run, and everyone at the tavern, up to the present. Returns the runs that finished since last time.
   advance(now) {
+    for (const g of this.goats) { if (!this.runs.some((r) => (r.goats || []).some((q) => q.id === g.id))) g.health = Math.min(1, (g.health ?? 1) + GRAZE.perMin * Math.max(0, now - (g.grazed ?? now)) / 60000); g.grazed = now; }      // grazing
     useWords(this.settings);           // any changes to the dialogue, before anybody speaks
     const done = [];
     for (let again = true, guard = 0; again && guard < 20000; guard++) {      // someone on repeat may fit in many trips
@@ -541,7 +542,7 @@ export class Game {
       if (!c.best || result.total > c.best.total) c.best = { letter: result.letter, total: result.total };
     }
     this.fame += fame;
-    for (const r of result.goats || []) { const g = this.goats.find((q) => q.id === r.id); if (g) g.fed = Math.max(0, g.fed - GOAT.trip - (r.out ? GOAT.hurt : 0)); }      // hungry work
+    for (const r of result.goats || []) { const g = this.goats.find((q) => q.id === r.id); if (g) { g.fed = Math.max(0, g.fed - GOAT.trip - (r.out ? GOAT.hurt : 0)); g.health = r.out ? GRAZE.home : r.health; g.grazed = at; } }      // hungry work, and they come home as hurt as they were
     this.runs = this.runs.filter((r) => r.id !== rec.id); this.sims.delete(rec.id);
     const there = crew.filter(Boolean).length || 1, each = Math.floor(result.loot.gold / there);
     let again = false, morale = 0, given = 0;
