@@ -285,7 +285,9 @@ const herd = GOATS.map((g, i) => {
 const goatNow = (id) => (state.goats || []).find((g) => g.id === id) || { id, fed: 0, tame: false, with: null };
 const goatOut = (id) => state.runs.some((r) => (r.goats || []).some((g) => g.id === id));
 const straight = (a, x, z) => { const n = Math.ceil(Math.hypot(x - a.x, z - a.z) / 0.35); for (let i = 1; i <= n; i++) if (!town.openTo(a.x + (x - a.x) * i / n, a.z + (z - a.z) * i / n)) return false; return true; };
+const BAAH = ['Baah.', 'Baaah.', 'Baah?', 'Baaaaah!']; let baahIn = 8 + Math.random() * 10;      // seconds until one of them next has something to say
 function moveGoats(dt) {
+  if ((baahIn -= dt) <= 0) { baahIn = 14 + Math.random() * 22; const about = herd.filter((a) => a.shown && !a.line); if (about.length && place !== 'inside') bleat(about[Math.floor(Math.random() * about.length)], BAAH[Math.floor(Math.random() * BAAH.length)]); }
   for (const a of herd) {
     const g = goatNow(a.goat), s = a.sprite, who = g.with && actors.get(g.with), near = who && who.mode !== 'away' && !who.hidden && !who.within; let speed = 0.8, heel = false;
     a.shown = place !== 'inside' && !goatOut(a.goat);
@@ -1062,9 +1064,9 @@ async function press(hit) {
   else if (what === 'treats') chosen = { id: 'sheet', name: 'Kit', heroId: Number(a), at: town.sites[0].at, ask: 'list', from: 'person' };       // the list of treats, and back to their card after
   else if (what === 'feedgoat') {
     const goat = Number(a), q0 = herd.find((q) => q.goat === goat), was = goatNow(goat).tame;
-    if (await desk.act('feedgoat', goat)) { const full = !was && (await desk.state()).goats.find((g) => g.id === goat).tame; q0.to = null; q0.wait = 5; if (full) { sfx('chime'); bleat(q0, 'MEHHHH!'); sparks.burst(q0.x, 1.2, q0.z, [2.4, 0.8, 1.2], { count: 26, speed: 1.6, up: 2.4, life: 1.2 }); } else { sfx('coin'); if (Math.random() < 0.3) bleat(q0, ['Nom.', 'Meh!', 'More.'][Math.floor(Math.random() * 3)]); } }
+    if (await desk.act('feedgoat', goat)) { const full = !was && (await desk.state()).goats.find((g) => g.id === goat).tame; q0.to = null; q0.wait = 5; if (full) { sfx('chime'); bleat(q0, 'BAAAAAH!'); sparks.burst(q0.x, 1.2, q0.z, [2.4, 0.8, 1.2], { count: 26, speed: 1.6, up: 2.4, life: 1.2 }); } else { sfx('coin'); if (Math.random() < 0.3) bleat(q0, ['Nom.', 'Baah!', 'More.'][Math.floor(Math.random() * 3)]); } }
   }
-  else if (what === 'goatwith') { if (await desk.act('goatwith', Number(a), Number(b))) { sfx('chime'); const q = herd.find((k) => k.goat === Number(a)); if (q && Number(b)) bleat(q, 'Meh!'); } }
+  else if (what === 'goatwith') { if (await desk.act('goatwith', Number(a), Number(b))) { sfx('chime'); const q = herd.find((k) => k.goat === Number(a)); if (q && Number(b)) bleat(q, 'Baah!'); } }
   else if (what === 'feed') { if (await desk.act('treat', Number(a), 'meal')) { sfx('coin'); thank(Number(a), 'feed'); } }
   else if (what === 'reward') { if (await desk.act('reward', Number(a))) { sfx('jingle'); thank(Number(a), 'reward'); } }
   else if (what === 'treat') { if (await desk.act('treat', Number(a), b)) { sfx(ACTIVITIES[b] && ACTIVITIES[b].cost ? 'coin' : 'thud'); thank(Number(a), 'treat'); state = await desk.state(); const h = state.heroes.find((q) => q.id === Number(a)), pool = TALES[b] || ['{name} takes some time off.']; chosen = { id: 'event', name: 'Treat', heroId: h.id, at: town.sites[0].at, tale: pool[Math.floor(Math.random() * pool.length)].replaceAll('{name}', h.name) }; } else if (chosen) chosen.ask = 'list'; }
@@ -1110,7 +1112,7 @@ window.addEventListener('pointerup', (e) => {
   if (off && big) press(off);                                        // a click outside a big window only closes it; with a small card up it may also pick the next place or person
   else if (drag && !drag.moved) {
     const who = actorUnder(e.clientX, e.clientY), goat = who ? null : goatUnder(e.clientX, e.clientY), s = who || goat ? null : siteUnder(e.clientX, e.clientY);
-    if (goat) { if (chosen && chosen.goat === goat.goat) chosen = null; else { chosen = { id: 'goat', name: goat.name, goat: goat.goat, at: town.sites[0].at }; bleat(goat, ['Meh.', 'Mehhh.', 'Meh?'][Math.floor(Math.random() * 3)]); } drag = null; return; }
+    if (goat) { if (chosen && chosen.goat === goat.goat) chosen = null; else { chosen = { id: 'goat', name: goat.name, goat: goat.goat, at: town.sites[0].at }; bleat(goat, BAAH[Math.floor(Math.random() * 3)]); } drag = null; return; }
     if (who) { chosen = chosen && chosen.id === 'person' && chosen.heroId === who.id ? null : person(who.id); sfx('click'); }
     else if (s && s.id === 'tavern') go('inside'); else if (s && s.id === 'door') go('outside');       // through the door, either way
     else if (s && (s.id === 'keeper' || (SHOPS[s.building] && state.built[s.building]))) { chosen = shopAt(s.building || 'tavern'); sfx('click'); }      // straight to the counter

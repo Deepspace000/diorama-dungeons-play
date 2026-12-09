@@ -1,5 +1,5 @@
 {
- "version": "0.0.17",
+ "version": "0.0.18",
  "shell": 1,
  "files": {
   "boot.js": [
@@ -31,8 +31,8 @@
    10005
   ],
   "src/audio.js": [
-   "51349602a3067e91a3f23e9e2ab4a28f2e05dbbfc300fb1ae163886e7ecd3a0f",
-   8565
+   "24b6b23b7b295f409395e235d5115910bdbce8bb4667241699affec8395bf7e9",
+   8566
   ],
   "src/country.js": [
    "8828ae6953dfa28c1be7d577b60499f37f170165ce297158dad7381dea735539",
@@ -123,8 +123,8 @@
    3044
   ],
   "src/news.js": [
-   "042f259ae4f232e4b0c41ff48357e4a379b12a13850bc309b334ca091b6be1d9",
-   3358
+   "f21fc8f4993a4de44306d5d59fb758da47673419b232d8c3c41630340870325b",
+   3477
   ],
   "src/pace.js": [
    "2e4309a8722cb878c8eb5332c2485377be660851686e4d7fd164f66e7f9b8d88",
@@ -211,16 +211,16 @@
    59991
   ],
   "src/townwin.js": [
-   "4bf5b54901835bce74c3ee3a826139cc093efbad2150163ad465055b148fd57b",
-   138476
+   "771519e7d9894278223da9e774cb1db40dd2b6e1b17e2e2fbaf967fd8550c0a6",
+   138871
   ],
   "src/trapview.js": [
    "c123618fe0bbedee4967bbc7a44abc0a312d686d6add6caf6c3e14edc3f6d945",
    7686
   ],
   "src/view.js": [
-   "f0647428c499a32c7c37437cf1f879ca38f309c369470d82acf15827ed350bd4",
-   32389
+   "2c7d928ca73b7f54c17cb3469f2d6afc74b6fb92ccfb26eb9ecaecd2f513b3f2",
+   32664
   ],
   "src/webdesk.js": [
    "4f55f194abc09f89e76c91cbec62ec591d30aeec22131797020cb9bd32ba5eaf",
@@ -2263,7 +2263,7 @@
    1081
   ],
   "package.json": [
-   "7983a1e51fb3793b6c6709c8e34e675750570eb59ec7001a61d2d042c11f9431",
+   "5a7031a93f8e962933002e5ec4f80cc40dfd5751b1c1dd3d128c09ab633a68b3",
    190
   ]
  }

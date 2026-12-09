@@ -2,6 +2,7 @@
 // by itself the first time it starts after an update. The first entry must be for the version in package.json
 // (tools/game-test.mjs checks). Write it for players: what they will notice, in a line or two each.
 export const NEWS = [
+  { version: '0.0.18', lines: ['The goats go "baah" when they feel like it, in the village and down the dungeons.'] },
   { version: '0.0.17', lines: ['The loading screen with its numbered bar now shows before the town and the dungeons too, in the browser as well as on Windows.'] },
   { version: '0.0.16', lines: ['Click somebody\'s box in the list to go straight to them, and the view stays with them.', 'A treat now tells you what happened and what it does. Their morale and health light up in the list while it works.'] },
   { version: '0.0.15', lines: ['Set the light, colour and glow of the dungeons to your liking: under Settings, or with the Light button in a dungeon while you watch.'] },

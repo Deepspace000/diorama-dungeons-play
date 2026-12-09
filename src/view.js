@@ -193,6 +193,7 @@ export class RunView {
       const show = !g.out || v.gone < 1.6; s.group.visible = show; v.shadow.visible = show && !ladder && g.state !== 'fall'; if (!show) return;
       const off = g.out ? -g.face * v.gone * 3 : 0;          // hurt: it bolts back the way it came
       s.group.position.set(x + off, y, -0.3 - 0.05 * i);
+      if (!g.out && Math.random() < dt / 28) { this.hud.float('Baah', x, y + 1.1, '#f4f0ff'); sfx('bleat'); }      // now and then, for no reason
       const pose = g.out || g.state === 'retreat' ? 'walk' : g.hurt > 0.08 ? 'hurt' : { walk: 'walk', climb: 'climb', fall: 'fall', attack: 'attack', cheer: 'cheer' }[g.state] || 'idle';
       s.play(pose); s.face(g.out || g.state === 'retreat' ? -g.face : g.face); s.flash = g.hurt > 0.14 ? 0.8 : 0; s.update(ladder && g.still ? 0 : dt);
       s.setLight(this.world.spriteLight(x, y + 0.5, this.tmp)); v.shadow.position.set(x + off, y + 0.02, 0.1);
@@ -289,7 +290,7 @@ export class RunView {
         break;
       }
       case 'miss': sp.burst(e.x, e.y, 0.3, SPARK.dust, { count: 3, speed: 1.2, life: 0.3 }); break;
-      case 'goatSwing': sfx('bleat'); break;
+      case 'goatSwing': { sfx('bleat'); const g = run.goats.find((q) => q.id === e.id); if (g && Math.random() < 0.4) hud.float('Baah!', g.x, g.y + 1.2, '#ffffff'); break; }
       case 'goatOut': hud.float(`${e.name} has had enough`, e.x, e.y + 1.5, '#ff8a6a'); sfx('bleat'); break;
       case 'mateSwing': { const v = this.mates[e.who - 1]; if (v) { v.attackT = 0.36; v.sprite.play('attack', true); sfx('swing'); if (e.face) { v.slash.group.position.set(e.x + e.face * 0.35, e.y + 0.72, 0.22); v.slash.face(e.face, true); v.slash.play('sweep', true); v.slash.group.visible = true; } } break; }
       case 'downed': hud.float(`${e.name} is down`, e.x, e.y + 2.0, '#ff8a6a', true); sp.burst(e.x, e.y + 0.6, 0.3, SPARK.dust, { count: 14, speed: 1.8, up: 0.8, life: 0.7 }); sfx('retreat'); this.shake = 0.2; break;
