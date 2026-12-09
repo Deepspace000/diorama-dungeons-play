@@ -1,5 +1,5 @@
 {
- "version": "0.0.23",
+ "version": "0.0.30",
  "shell": 1,
  "files": {
   "boot.js": [
@@ -7,16 +7,92 @@
    2511
   ],
   "main.js": [
-   "ef6ba7cb3e2deeefe1a1c3328e42227a742477e8c41007be041fc7755a11233d",
-   17051
+   "042c75bcf3e5114493586b707caa9e5ce87a86697e5455b382bcc95f4834df6b",
+   17236
   ],
   "preload.js": [
-   "f81d2b2b139c9bab88296df2857830af54b9e9d2a6e5817c155f8b9a48669613",
-   1842
+   "0d2741dc0d6a5570e47b3ac81cacef64c6fa9c5b3b576342b370a05d05a5bdf8",
+   1849
   ],
   "updater.js": [
    "bbfc8065564093fa0f6d4f2e5094e2264fc09e30e9e4bef049f2ec4da2437c7d",
    5176
+  ],
+  "src/area3/README.md": [
+   "166ef21163007ea1af7e6e5209cdf6ac4973df0bd10f9a7f0ac30ae72f062f7a",
+   5922
+  ],
+  "src/area3/d12.js": [
+   "d10e45c7c0d6ca16ea1bccde76b9250060a26d61ae4c82ed8d628654f512c422",
+   4631
+  ],
+  "src/area3/d13.js": [
+   "21195171512c86b6180550672eaa0c2d5ebca351e446ab8860545996812c057e",
+   4469
+  ],
+  "src/area3/d13.md": [
+   "31788d4ba36b4515c0a6dd0072d817459bee84a2c6bd75bd41d2e95f2c8524d7",
+   1831
+  ],
+  "src/area3/d14.js": [
+   "ac86b7bb03990b34ad093b50b36fdd8a91b7a7c26b5a61a36ee63fb4c62cbd90",
+   6994
+  ],
+  "src/area3/d14.md": [
+   "b1e425cf83f8d2c1efd9cdef19caa03ddf05ad41ee23e941179a893883203821",
+   2324
+  ],
+  "src/area3/d15.js": [
+   "b9e56b38652a2bde6920406883c9fa60caee27f9abd69912639da40fe2754519",
+   4940
+  ],
+  "src/area3/d15.md": [
+   "c7d877fc4c9da8e9df94b56a8580c1146677d7c6511659c6e5603663f41145e2",
+   2554
+  ],
+  "src/area3/d15props.js": [
+   "ead10226d5e6cf4a7415260b257160781b26aed33116a403dddebb24aeaa6bfc",
+   13297
+  ],
+  "src/area3/d15rooms.js": [
+   "0de335164ee4d3a706624b4e05efe83ddcecc29c7356382b9c93ed9d94a3db93",
+   7515
+  ],
+  "src/area3/d16.js": [
+   "a9ba604a1b5a978fc447eb2f9a547cde04b060d5c0826fdfc51f6e65c06ed64e",
+   11196
+  ],
+  "src/area3/d16.md": [
+   "87d31f89f44a19945b5f581d52bc29f79fd87b8783444e826d62a226cd8ae713",
+   2362
+  ],
+  "src/area3/gen3.js": [
+   "807bb67b09fdb5f68b74ab731edb34db81091de822718758060ec4686b687023",
+   14832
+  ],
+  "src/area3/index.js": [
+   "a8cdafe79e85113f42bca4763d696f3c5e7ec18d16885b1208d7110ec2a8a9f1",
+   1430
+  ],
+  "src/area3/island.js": [
+   "5f19f6c137154e758662f3b572c0b9c8c33b5fadd2538f6699b48bf1ee322e33",
+   18312
+  ],
+  "src/area3/paint3.js": [
+   "540518dbc66034b684a715ce45d32a20098880c21eaac31bd2fa0aaa4c93bf0b",
+   23909
+  ],
+  "src/area3/pieces.js": [
+   "d26554e98f4bb45751613ab6cf3ed9f366cb1318d6c97de3698597a9c37d7a04",
+   21289
+  ],
+  "src/area3/polish.md": [
+   "32ddccb34fb05cb18c445fbd78988ab7d13bc51facf5225a70b4dde8bf1e26c2",
+   3768
+  ],
+  "src/area3/props3.js": [
+   "28d363a935bafd14622624be6cdbea97a30b0df2da807e754f945e81e0f66dc1",
+   36340
   ],
   "src/assets.js": [
    "13b5316f1c7c45e1f1fbcd628929c9743918b3f12182e5f2111b14ba16b63d82",
@@ -27,88 +103,140 @@
    1905
   ],
   "src/atlas.js": [
-   "4e2ccba6a2dcfcc11f1d6966865af4476b810f6f342b2a0e69f7cbc6b95a9db9",
-   10005
+   "25e2b3b91c40363ebe7455d87fa5e0e7c8d5f619f740eb8dfaa921795de4887a",
+   10571
   ],
   "src/audio.js": [
    "24b6b23b7b295f409395e235d5115910bdbce8bb4667241699affec8395bf7e9",
    8566
   ],
   "src/country.js": [
-   "8828ae6953dfa28c1be7d577b60499f37f170165ce297158dad7381dea735539",
-   21259
+   "bac3cb243e67175661f858526f1522a3e12f9ba79f7b2e2289c9019b67c70055",
+   23714
+  ],
+  "src/defcard.js": [
+   "c6d2a2fc1ffa768e32680ebfb77061e856f02a5bc51884b136b1e05b2f3e3d94",
+   3549
+  ],
+  "src/defmark.js": [
+   "ee2cc54f3fa9fe53e3318de9617f404d1732d0d0963b6eb66b069b75c9517032",
+   15969
+  ],
+  "src/dressing.js": [
+   "f7fe2c6f4c61483304e2581d4ed89f1223cfb7177c22222f3ecd34f194b96357",
+   23864
   ],
   "src/dungeon.html": [
    "6e12422140860e39293cbefa9a000108cf932ec2d4f5d123199b56c1d1d4b2d0",
    1220
   ],
   "src/dungeon.js": [
-   "01f6f533b078f84fb51b588d2587705ef94bbd663e0b44e47b91b11eb3d4cbbd",
-   30889
+   "be99a655044fa9dda24b0ddfc24624162a1562c08ba40117b4e9ba2ceae7a6c8",
+   33590
+  ],
+  "src/folkart.js": [
+   "cbc67ac505214e0649eadea74695deff9cd0257e14507a43b36c27988253e688",
+   19323
+  ],
+  "src/folkwin.js": [
+   "aee155436d6cb8a05a0ffc871d7eb867f10581401cc3a27ab44836124714bd9f",
+   17076
   ],
   "src/fx.js": [
    "84dface6006db8d065d83f2e43bd869395bbff0eda86e3be371c42c70a495e30",
    3644
   ],
   "src/game/buildings.js": [
-   "ec783285b697f621756d63ee50aece51470115c892b43c93f49de069575dbf8e",
-   8856
+   "f11cb9c57e20c36100815d756886f141bb99b0dc625b06cb75fc2c4896c12449",
+   10797
   ],
   "src/game/conduct.js": [
    "a3cf2076e082e339a7cc11e76af1eafac5538061008aab6b90e597222b4a71ae",
    3280
   ],
+  "src/game/decor.js": [
+   "2cb5df4ee020c7c34e45649d24e924807fde9b03adb28ace90a8e8caccd828ca",
+   3033
+  ],
+  "src/game/defences.js": [
+   "698916a968f532ea9abc1cba57321a1bcf3adb268eb5ef69b4bc855abe5ae49b",
+   4431
+  ],
+  "src/game/folk.js": [
+   "61c0b8532faaa894c52a42a8c3ecc365b0876b675c0d237a61ca0ab1fef6d168",
+   23365
+  ],
   "src/game/goats.js": [
    "f8f45f07e7d2dae4a237952f6e1bd7f689e309fd465c148f8e13d5b964328a31",
    1702
   ],
+  "src/game/houses.js": [
+   "6c112aeb688f03efccebf0374e206019c883e163e31c3fab056c5956755b9d14",
+   2224
+  ],
   "src/game/ownscript.js": [
    "0928e068086e6b33e02dd7910a561ff5407a41bc4ca5dfdcbf5250474a724399",
    12329
+  ],
+  "src/game/pets.js": [
+   "54e09f4c2620226294f7d06c8ddac2d69af1e3c1b5aa0c0aa7fd595738a36d25",
+   7266
   ],
   "src/game/posters.js": [
    "2913fac6a4ae7aed49ad3ff8862273fa79c06fc39def197b1e6c59d16e836c72",
    3995
   ],
   "src/game/quests.js": [
-   "68609475901f5c72a171349a930aa8a154de12bf65e2f03cc525d61f535aa255",
-   15478
+   "48b1ad6c8dba67c81b9c6d18c93a8e3bbb704900f2e16d3c3907864e78d6f9e6",
+   19709
   ],
   "src/game/script.js": [
    "32aa4b780584bc0ec9412d0f520cdc783f170a11b4e848e7a5b482cf277c72a8",
    5698
   ],
   "src/game/state.js": [
-   "81bfb8762eb6e7110cbaa324faf4ae264c77720382e5bf012051101ec68f3a7f",
-   48943
+   "f2383a0fd8b6f0826cde494622d7c5f1776fc1ddb0613c6fb84306487b325648",
+   65699
   ],
   "src/game/talk.js": [
    "99fb2e1049aea3f53487a561a02f1491abefcc29ed466c486de663113b7f58f4",
    4634
   ],
+  "src/game/villagers.js": [
+   "1c933f58caf8bc55adcf800f0ec4155520f5e37c66f3347e81dd895c00a40b51",
+   2872
+  ],
+  "src/gemtitle.js": [
+   "35f5dd2fca15d1e56b36b0d159d08b767884118d4fd7cb9c75620d4e3b42fef4",
+   9416
+  ],
   "src/hillprops.js": [
-   "e432d732de7048770a485a9be365818e3fd73f450d33e36fb00916fac2411b45",
-   10985
+   "a4546b358fad9d5c01c8f7f498d5f8aa3098bfd9756571fea0208e543618023b",
+   11137
   ],
   "src/hills.js": [
-   "0710c3081b016bbda21261578ca4bfaafb8687dc4489f5a29c0e246ed12cff58",
-   22420
+   "2205f5a7ea2a30b82a33c6e67b82ee1253dc1177d70e08b9ad0fef7a54514df1",
+   22716
   ],
   "src/hud.js": [
-   "3dfe52ec5dbfeb11ad2174f40e750fd8975114a5a733756f28028aae677ec37a",
-   41574
+   "41fd1ffe46eb270c13852da5a31226c79a79c75a7e1823e4df44eae8b2711980",
+   43609
   ],
   "src/index.html": [
    "3ac94be2a4c1ef77e74b776d571581a648c27c5ddc718615ff98eb4377994d6f",
    985
+  ],
+  "src/inside.js": [
+   "2bd91c2fc094660d20c352c1b28a1d3285f0e69151cacc76851b8dc76a71fa59",
+   38815
   ],
   "src/level1.js": [
    "929c441b981af57500a54220eafeda3bfd6fbd6d9e0caa2355d8c5b63a784f1b",
    4999
   ],
   "src/levels.js": [
-   "3988bb2afd7897d7d1bcd511d7091254e0aa4f2950b7add3b6f2e5c0603ab687",
-   14325
+   "976fa43fc92d40c7a3f2593778f3e75c2194930f98ac7795edb21bb0063a6c75",
+   14829
   ],
   "src/loading.js": [
    "bd419b9e308ceaff1d8a21a4310737b1d363dfcb33824ff72f2ae0f52b9142f7",
@@ -123,8 +251,8 @@
    3044
   ],
   "src/news.js": [
-   "6f98b7408eb7975a15ba2c14c2723fe613ef521cfb8845454c0e70e898f7b2f4",
-   4489
+   "b65bbd8e12c22ffed71b99233ab917df42c27169394c2a26cd3afddb68120690",
+   9130
   ],
   "src/pace.js": [
    "2e4309a8722cb878c8eb5332c2485377be660851686e4d7fd164f66e7f9b8d88",
@@ -135,28 +263,28 @@
    23
   ],
   "src/page.css": [
-   "6d204fe335a6074a3574c102f63b606e08e59c12857ce1cb9e8423864dd3423a",
-   953
+   "933b7bb4ea1d13c5647a05df0721902601d22adc47da382bb8c20f6f86e88473",
+   994
   ],
   "src/post.js": [
    "2cdd07736948395e93019bb82f99728f7c5c03200d6f08b23591e3dc60a3a940",
    6948
   ],
   "src/sim/barks.js": [
-   "ea9c07023b1c14c0d486aa401f83c3ee19d79455bc0c7d15198c512007415381",
-   74811
+   "bfb69b65ab077486affaf92140696c053fd40791f471ee413a480888eae8967b",
+   76463
   ],
   "src/sim/barks2.js": [
-   "2dd43bb27aebbd07adaec0c0e7509dea37b143320c573a9db744524859a7462d",
-   42272
+   "df0bfb61e0d7101801d059d4619e0da453bf29dca6bd495057de054a4d0d56d1",
+   42476
   ],
   "src/sim/barks3.js": [
    "542fce7701e0bf8421b42e207af014aeb82433b188cffead6b14a93404bf538a",
    7369
   ],
   "src/sim/gear.js": [
-   "3a3e42fbc81d398fb5d74f5eb9e68436402c0dbce1cc80c07a40a4656b57085e",
-   21303
+   "6598428d1479424be4a3aa5737844fec85e3fb2512e84ff1dd1a81e82c8dcd21",
+   21439
   ],
   "src/sim/gen.js": [
    "48a99e6169838208eeafd3f48220669d79f4b38b9dc7e07db16e0db24784225c",
@@ -175,28 +303,28 @@
    19954
   ],
   "src/sim/run.js": [
-   "83714eef7e2a64868fc660ec603b438bc807fc41990add828856711c9ff0d210",
-   106119
+   "8e2862119fcea789e1190cb139224e6c9721ab64b7504f76a27c2ae9c650d83d",
+   114770
   ],
   "src/sprite.js": [
-   "4842cb3ad60e056b285dae4ee466d62d33c1af61fed835cad16276d07a4506fc",
-   5052
+   "24d7928b2972bf305929b9517ef8cb552debbc73a830a08e09dba513ec0d0fbd",
+   5502
   ],
   "src/tavern.js": [
    "683b1d4c44189765947aaad1d9949a1519a886fc3499da9583415cc458d4a4e0",
    7864
   ],
   "src/themes.js": [
-   "aca531d765f85d0167d4e6d38564537c03a206e736775570425b3ff4695477d1",
-   7297
+   "3c75fd25bbfa3ecd3bef193a96c899f1a1ef4615150eadd42bd792714e810702",
+   7355
   ],
   "src/title.html": [
-   "819a6c9924448f54115c00d20464aab42907f3f1a1201c8f2c739cab7ad54b9c",
-   1036
+   "301a2e6f1293cf16a3d73721fc1be07848df982da7cbc8396f22adf41f40b81d",
+   1098
   ],
   "src/title.js": [
-   "ba22a0e0d4537f90be7207fb7067aa4835ce2607f615e6f18d36ed7fc933a817",
-   19139
+   "6b800845832d481809745f8324c0e9b0f6c83e237a63e9499aa0d1c051c625f8",
+   20443
   ],
   "src/touch.js": [
    "94bfeccc17dfb51de1975c345130fa86fac994440274373cec4796ab960c7e89",
@@ -207,28 +335,44 @@
    5361
   ],
   "src/town.js": [
-   "5269e57a1f720daeb87157e4099ff15c29d3159e763c198c62c0308f49917281",
-   59991
+   "300187f77e86ed10943cb18c8e486c903a4f3024852bccad25272c79283eb21c",
+   95418
+  ],
+  "src/townhouses.js": [
+   "805277a9bfe43dc9b1cc689f6e7767fffece49cde100944acf369dda7de0919c",
+   9850
   ],
   "src/townwin.js": [
-   "b2c9beecb331b9d3932d737acf2205b4d8221614ffb6b9ba33a9194ee7cd2b2c",
-   145225
+   "c0cdf247e984b14440d9a2859e4f351a39fbaad01236fb081fee93ae8f336be8",
+   162743
   ],
   "src/trapview.js": [
    "c123618fe0bbedee4967bbc7a44abc0a312d686d6add6caf6c3e14edc3f6d945",
    7686
   ],
   "src/view.js": [
-   "8148a6c755cca508643df31437b69a702dca782001fadcb91cff5e0548c9a81f",
-   32668
+   "f374236174c819dbeddf6944b16173bcfe1c2ff8f4d7096e0cabea23bd7635cb",
+   33668
+  ],
+  "src/village.js": [
+   "ec750894bc4b5091a165f5b76d5d5364e10930503169b27c7a2efba99d0b8a4a",
+   16641
+  ],
+  "src/visit.html": [
+   "4166ae413a14a4a676c4ebe89780218abfecd3c261a19461a828d184d5d24de8",
+   1218
+  ],
+  "src/visit.js": [
+   "0b1e351a8d74f1e7917962308a59216ac79d5cd2e1b3cacb85fc1bf8a974ffd5",
+   28728
   ],
   "src/webdesk.js": [
-   "4f55f194abc09f89e76c91cbec62ec591d30aeec22131797020cb9bd32ba5eaf",
-   4819
+   "b3357fdb3166f710407af7b857e74af617193778bb4a77cdc63672b9d7c4a655",
+   4921
   ],
   "src/world.js": [
-   "5aac5ba5d35e5c0beee6f9bee003648e78ee3ce538936fdd9aaa49b56cf1dbf7",
-   37625
+   "5e37b4d3efaef295806d865510f0f3d5a9c9bcf430d8129e9fd5de3af4dd4c16",
+   40943
   ],
   "assets/blocks/bark.png": [
    "bcf6c4d5c6144ad92c7f04ffc3a08067e36b8bfcefb5e72c8ed62533363a3587",
@@ -454,6 +598,58 @@
    "0f6d0b43b8a03665965101c4e199e214b62d045f351f5f64219a619c60e38a08",
    5712
   ],
+  "assets/blocks/garnet_carved.png": [
+   "b7303bb8c5d8747e99a388eb2d7541af84f70babfec9441838377bc766ebdbd4",
+   1041
+  ],
+  "assets/blocks/garnet_carved_n.png": [
+   "5deda300b1d9e3ec7be55869297fa1f4351f39de2ccd0f08dc508100bee5b628",
+   2845
+  ],
+  "assets/blocks/garnet_cracked.png": [
+   "baed4ef52e797f777bf8ad74c61f052eae3dc23e8fcbf6fab8477b189d3e83b3",
+   1180
+  ],
+  "assets/blocks/garnet_cracked_n.png": [
+   "6a083fc95f78ea1d273659e26e9ecd7e8651181e9b5c968d2682f4345d7f1031",
+   3110
+  ],
+  "assets/blocks/garnet_lichen.png": [
+   "0775a6a18332001239a349ce652ef9e6260234c6ec0a30ec90255a7f94c27d24",
+   1043
+  ],
+  "assets/blocks/garnet_lichen_e.png": [
+   "203a4a9204fbe72da2229d1dfb332b5428bc73a62a17157a1364ad822f197df4",
+   260
+  ],
+  "assets/blocks/garnet_lichen_n.png": [
+   "ea91a1795e1f9c9236ad178edcf968d1f94e071c8732fc64df68d71a456ea5f5",
+   2219
+  ],
+  "assets/blocks/garnet_moss.png": [
+   "720e1fb9d8295ba02038df43a56dd2fb3120857fbcc21049e39ce2df6a46b7cc",
+   1252
+  ],
+  "assets/blocks/garnet_moss_n.png": [
+   "731e3026404184df5153336f65c37e196e01436a475b9b893ee23ac554f5f7da",
+   5235
+  ],
+  "assets/blocks/garnet_rock.png": [
+   "2b6ddd9fdaf0d0f1bee3dfed72f5b32795d44f9042df3ef0e68d4f0ca64c11c5",
+   971
+  ],
+  "assets/blocks/garnet_rock_n.png": [
+   "99d5502f3c261a0ea0c62e2f3695b628ea8cea4a091555b60ea3882bf2272614",
+   2616
+  ],
+  "assets/blocks/garnet_top.png": [
+   "645083d3e0ad6bbd46daec632bef5b9504e270f845cac12bb716891b621ba8f1",
+   1130
+  ],
+  "assets/blocks/garnet_top_n.png": [
+   "300ff61f63a4da55085834bb0bfc0283506261c254ac5927d7f2ff3cdae964e4",
+   3866
+  ],
   "assets/blocks/grass.png": [
    "920232b3a19fa9c490107db71b7e4c6c9c044d45950b7524ea4aa7739785618f",
    1124
@@ -589,6 +785,162 @@
   "assets/blocks/lilac_top_n.png": [
    "7d83c3ddc5215281845042cb0309498c2084f28f96153ab350245ae75d168c37",
    6234
+  ],
+  "assets/blocks/marble_carved.png": [
+   "31552c7180608fd3f4b4ab0596c4eee2e7bfc6fa9861eb738b2fd2687a8a4c12",
+   976
+  ],
+  "assets/blocks/marble_carved_n.png": [
+   "3e3d22e7736c1ba9fc801a146855f140b308db3ecf97b0a7638562d6c3bec634",
+   3047
+  ],
+  "assets/blocks/marble_cracked.png": [
+   "eaec3f97d0397207bdab565bbadc4ecd8c9db257fcd7eb1252f6020336824782",
+   1219
+  ],
+  "assets/blocks/marble_cracked_n.png": [
+   "387e06f3d96cfa71cc55da627cec7265850304292d09d89522b27fd3ac1d097c",
+   3210
+  ],
+  "assets/blocks/marble_lichen.png": [
+   "22fdb2558a03af9fe607cbd12604699d970e07a36b8c077049332280e7f7e54e",
+   1031
+  ],
+  "assets/blocks/marble_lichen_e.png": [
+   "618251f2d60da99bee6428350a4bd346c43c9112410f88d36d77957a64614148",
+   248
+  ],
+  "assets/blocks/marble_lichen_n.png": [
+   "7b34b58fa27f2f5fd77ae2f916847697eb2acf5c30c5ee210bcc025fe9baaeee",
+   2564
+  ],
+  "assets/blocks/marble_moss.png": [
+   "4de1dbdc09257f4a182cbd6171c5182587f2015d46a6082fdd5cb79b6d4e90b2",
+   1246
+  ],
+  "assets/blocks/marble_moss_n.png": [
+   "8bf9e74602ae0d200e5a94f261a9fec6f0d1abac97af32d4b70698582f94a752",
+   5307
+  ],
+  "assets/blocks/marble_rock.png": [
+   "dfb49c4fb89c7a6aa7b3cfdf46dce2b1b238f8d625833062bf6a0d5577f11c70",
+   895
+  ],
+  "assets/blocks/marble_rock_n.png": [
+   "e35742e9a5f2384ea96b3f4943b0ce0fa747cd9b5e83948ff944ee9d62861700",
+   2187
+  ],
+  "assets/blocks/marble_top.png": [
+   "df658fc24d494eb6535ece265000f35c25b112714faf1fae9579af7c5c6fe198",
+   1123
+  ],
+  "assets/blocks/marble_top_n.png": [
+   "cba8f6965144780f9df2cadce6b388a274d6d3dc394f26c1bfafc5d726aa443b",
+   4049
+  ],
+  "assets/blocks/mosaic_carved.png": [
+   "80189ea810e4960c9de9c4c6d2d36e2483b50ef3de889ce43daca4823c9cf5f2",
+   1141
+  ],
+  "assets/blocks/mosaic_carved_n.png": [
+   "a899f42cb6925066c1247a5118790760d0fb9c70efce2bc47dd356dedf3cbed7",
+   3343
+  ],
+  "assets/blocks/mosaic_cracked.png": [
+   "25540376d1f661be6e49a4fc411fb866af41bb39a7217e9ea242cb9972c98623",
+   1199
+  ],
+  "assets/blocks/mosaic_cracked_n.png": [
+   "922616a777e64b52d2d35d13055f006e356b55e7957c7cd1db8a0776df81475b",
+   3043
+  ],
+  "assets/blocks/mosaic_lichen.png": [
+   "c045d458f73731896f9ab7f2ae47f777464c148c1d77001e23a779f8b118b04a",
+   1075
+  ],
+  "assets/blocks/mosaic_lichen_e.png": [
+   "3e1d78d25ef34633613f7c00c9e1c31e871579785a9a94c07cd1fa79cfa3215c",
+   235
+  ],
+  "assets/blocks/mosaic_lichen_n.png": [
+   "53948b6b8f2fa1a1b84b3372d42432f883d07356d3590373788b646ee904816c",
+   3119
+  ],
+  "assets/blocks/mosaic_moss.png": [
+   "9d2b9dea1b14e08dcffd4e07e1bcd57b64e8930a001430d17f12d200f8ca4b9e",
+   2152
+  ],
+  "assets/blocks/mosaic_moss_n.png": [
+   "3d0296deaa0dbe2b866c0d63e371c08246823b90d642291d18028a4450808255",
+   6049
+  ],
+  "assets/blocks/mosaic_rock.png": [
+   "e88fc606c37b47f333cad33cefa1cf788f8ea1e196c59fbdbf92deff9de2a3e7",
+   1428
+  ],
+  "assets/blocks/mosaic_rock_n.png": [
+   "b48360e128ec1740a190fa8b862756b567b56cfc6f9506ccfce7e77b94d3fa9e",
+   5869
+  ],
+  "assets/blocks/mosaic_top.png": [
+   "ea2b0886d07452275ed7c168de99866b017681a91ba40b223bc5a19f2000fb40",
+   3317
+  ],
+  "assets/blocks/mosaic_top_n.png": [
+   "479c4a72f399bef90599decef85353013294eff7fd90cdfa2873c6a1384ff2e8",
+   3058
+  ],
+  "assets/blocks/obsidian_carved.png": [
+   "df672653c500a34ed90c1b70345183d1a017c54ddc581a43b1b62291aa289175",
+   983
+  ],
+  "assets/blocks/obsidian_carved_n.png": [
+   "3dd2eabf56e2c2b40c514c88964351be9a8f30d1f1fb08d82e306d1ab3e5985b",
+   2755
+  ],
+  "assets/blocks/obsidian_cracked.png": [
+   "d086343053553c94837e081c046f6b4c4032618957104e32c09756e7c166ac12",
+   1289
+  ],
+  "assets/blocks/obsidian_cracked_n.png": [
+   "2da3bb639a286ae4ef3603e48b96f3e2a2d1dd10c1a912044a3b2b69a6bfa77f",
+   3463
+  ],
+  "assets/blocks/obsidian_lichen.png": [
+   "7305ade860c048035a282e7fae4356d87cb573aeb1e0f68aac594496a6cd6d6c",
+   908
+  ],
+  "assets/blocks/obsidian_lichen_e.png": [
+   "7e10bf00ceab86f3431b97785be2a2d29f2fe0572cc565133ee672c1c879347a",
+   239
+  ],
+  "assets/blocks/obsidian_lichen_n.png": [
+   "04dbf83e5caef8036e655acc36688c301a6636196888cb6d2e1c310f3b8ab57c",
+   2093
+  ],
+  "assets/blocks/obsidian_moss.png": [
+   "fde7a02f38725e839ab74109a636deb93739f30a56487fd560eb91173442a3e4",
+   1050
+  ],
+  "assets/blocks/obsidian_moss_n.png": [
+   "f3aeca5b3f4ba785ad0c0c5c36f7f75a3eb2ce0038ac52288d47215b3c71721f",
+   3428
+  ],
+  "assets/blocks/obsidian_rock.png": [
+   "8dbc75d42cc9e8b24ac731d11702b6329b1f6e3884774c83e3bb84fb9dba164e",
+   917
+  ],
+  "assets/blocks/obsidian_rock_n.png": [
+   "6d178da5dfe866a9bea39b68a70587a9bbb94c10e27ef8713a5fd7618f3659b6",
+   2091
+  ],
+  "assets/blocks/obsidian_top.png": [
+   "7111762f14b72d6220bb2e47c4519620e1fc5ea43922e1f24b57972924a70349",
+   1320
+  ],
+  "assets/blocks/obsidian_top_n.png": [
+   "15d273a5dcca8486357ba9f2e426681e864c8f6ad6765a2b59115fd0a93f9336",
+   6528
   ],
   "assets/blocks/peach_carved.png": [
    "da69daf12d03dbde98749c4fb5aaaba83ab8b81d6b80343d136a76d4074d0b7f",
@@ -822,6 +1174,58 @@
    "210b126437eef7d16241cefbef4708236283c9dbfd9b20b598a139648c7b0c18",
    5834
   ],
+  "assets/blocks/verdigris_carved.png": [
+   "691433bd77af1b2e9b460bc5ee30d18a5755807a4225191558146f736470c6a9",
+   1130
+  ],
+  "assets/blocks/verdigris_carved_n.png": [
+   "1e702255c6fd0baa4a8c949f6f96e9b6ffddcb41801bb8b7bbf3d6c27d976419",
+   3379
+  ],
+  "assets/blocks/verdigris_cracked.png": [
+   "c0fe3a9d4e3f1ec672474097d222bc9232fa19525c0fdcb77409ac2ba2066d13",
+   1215
+  ],
+  "assets/blocks/verdigris_cracked_n.png": [
+   "f89d8a6bdc5cea0d8dc0b4a4971d6befe12fa280e489864d177783b42a13ad6e",
+   3296
+  ],
+  "assets/blocks/verdigris_lichen.png": [
+   "328559ddc1c4348c8e1451255bac8f6b2dea0a014e9beeed1b7891d2f2d9408e",
+   1175
+  ],
+  "assets/blocks/verdigris_lichen_e.png": [
+   "6cbe5d8cffc97718c19f4fc177f3fc32382625ae16d115a32699b98d2936f980",
+   249
+  ],
+  "assets/blocks/verdigris_lichen_n.png": [
+   "55c6a917ec397b9785e708e713d0ec03aa9fc8887d11ff02f66dd6b59edb4972",
+   3822
+  ],
+  "assets/blocks/verdigris_moss.png": [
+   "46709fb832938560aaa7d72f9d9dbe835c5b0d9934f077c5247c3c39ed9cf939",
+   1295
+  ],
+  "assets/blocks/verdigris_moss_n.png": [
+   "aae7c84f36dbe85849926046d707337d144ca1096434886a54392506dec5a92b",
+   7119
+  ],
+  "assets/blocks/verdigris_rock.png": [
+   "bfef438d15ad3903266d9e3ac61a2fea4ca939c19209ec3b2d7fb0161907ccbe",
+   952
+  ],
+  "assets/blocks/verdigris_rock_n.png": [
+   "e5507b1c2fdc8b71ef9953c459b788d1a9cb084ab043452cd30a0b12d9d5051f",
+   2356
+  ],
+  "assets/blocks/verdigris_top.png": [
+   "f57059f888f44a675853e4048d712687268c5ca02875dcfc3a243883f4f72f86",
+   1189
+  ],
+  "assets/blocks/verdigris_top_n.png": [
+   "4a1f27a6e395a2bc582905a083510d627096da6369e438d3e00900de9a8d5604",
+   5744
+  ],
   "assets/blocks/web_carved.png": [
    "def48dbbc418122c879b400dcf94bf904d6137e758ffe13c6dd3fb700658977a",
    1107
@@ -1006,6 +1410,30 @@
    "65702c8baff3bc37b73cb7cd58fbc1de83feab133849785f4970d2ae4334ab3f",
    272
   ],
+  "assets/sprites/bossGargoyle.json": [
+   "d1d0e809c532f7dd9f88f82117482470a1efd0b71a1a89e93cca3e40b80e77b7",
+   500
+  ],
+  "assets/sprites/bossGargoyle.png": [
+   "8b66a42137580112338ac83fd11b1292f262807a5a445f09bdafb0839e846af6",
+   4186
+  ],
+  "assets/sprites/bossGargoyle_glow.png": [
+   "e42e3e6a320e20b30a89121c04010e477560ae3f65cead517dca6c1b9bc60a2a",
+   1919
+  ],
+  "assets/sprites/bossGarnet.json": [
+   "ceb8a0fe1e50dfed6313ab7d40515e0acec1ec8897fe536b584e2251b8173f73",
+   500
+  ],
+  "assets/sprites/bossGarnet.png": [
+   "a2efb7927e4e20d04d00e6b9ba2f16df4c91cbb5f750b7a32ee893c37fa858dc",
+   2145
+  ],
+  "assets/sprites/bossGarnet_glow.png": [
+   "b3041a26a030d7a92a637155aa760a885c04d2268b5ddd3cb7aa640220fc7920",
+   536
+  ],
   "assets/sprites/bossGolem.json": [
    "d1d0e809c532f7dd9f88f82117482470a1efd0b71a1a89e93cca3e40b80e77b7",
    500
@@ -1017,6 +1445,18 @@
   "assets/sprites/bossGolem_glow.png": [
    "89323345f8999a511c1ad8e730f0cae62a797b6772ab936878da42f4978ed2c5",
    331
+  ],
+  "assets/sprites/bossMinotaur.json": [
+   "c2f4ee1df4153777086bbf4ee280bf284429e4079233760d4bb1d706d30b13c2",
+   500
+  ],
+  "assets/sprites/bossMinotaur.png": [
+   "2cff5a6e4ff3ea396fe5915bdcf5a02d1e7b21be802da9528342167098ca83b9",
+   3679
+  ],
+  "assets/sprites/bossMinotaur_glow.png": [
+   "a5c8c1d305f46fd72d6d637c86e6b8e5fd76392c14d9a1ca42207455b8ed8395",
+   408
   ],
   "assets/sprites/bossSalamander.json": [
    "330962dbb149a6109cdfdead870859fc2b161b65d6d58ea57857562ba40c4a39",
@@ -1053,6 +1493,18 @@
   "assets/sprites/bossSpore_glow.png": [
    "31c71e9005d08aa3c5aa3be9e07423fef2681d5dd6a2532369d65505064c5bbd",
    356
+  ],
+  "assets/sprites/bossTile.json": [
+   "24ee16a5c817e9467f3497484fd69fa79c184e1b7e2b873284db33b5e66be30d",
+   360
+  ],
+  "assets/sprites/bossTile.png": [
+   "2e0be248f7ebe86e7a0a6461850e1511e5b596e0fbe64c0489b38d296be3b140",
+   1250
+  ],
+  "assets/sprites/bossTile_glow.png": [
+   "597e23740a866d30d013258339903a97b5ca75faecea2136dfa11036f20ed88b",
+   576
   ],
   "assets/sprites/bossWasp.json": [
    "32f3aa4ddc1cb116a96abaaf3aaaea7bf8dccce278909ef504acfb46bde2bf40",
@@ -1226,6 +1678,18 @@
    "6e89e973628026156ee9d5259d56aacd756cea82467012584991d39c64dcd9e8",
    152
   ],
+  "assets/sprites/folk_carpenter.json": [
+   "26c84b4aba8f332f2221f22689cebca26e4124899dfdc00124da27345aef8988",
+   225
+  ],
+  "assets/sprites/folk_carpenter.png": [
+   "5983a9611bb325ebbcdac66cdf2d65f210293e700003c86da2b2064f875a6e6e",
+   504
+  ],
+  "assets/sprites/folk_carpenter_glow.png": [
+   "0bfca4ba043412d51cda471dcdcef5bec69fc0d04dec1f7e6e9b8c4bc6622898",
+   152
+  ],
   "assets/sprites/folk_farmer.json": [
    "26c84b4aba8f332f2221f22689cebca26e4124899dfdc00124da27345aef8988",
    225
@@ -1247,6 +1711,18 @@
    482
   ],
   "assets/sprites/folk_hermit_glow.png": [
+   "56560eea2bb590b9e6ec2d0ce7162b0ae51cbc834431acf1d1c0bcb9534307dd",
+   118
+  ],
+  "assets/sprites/folk_lamplighter.json": [
+   "26c84b4aba8f332f2221f22689cebca26e4124899dfdc00124da27345aef8988",
+   225
+  ],
+  "assets/sprites/folk_lamplighter.png": [
+   "b43fde18e7f2146a1b74ad9252e5e23c9faae52b9603f0a289140ec4ac79212b",
+   470
+  ],
+  "assets/sprites/folk_lamplighter_glow.png": [
    "56560eea2bb590b9e6ec2d0ce7162b0ae51cbc834431acf1d1c0bcb9534307dd",
    118
   ],
@@ -1321,6 +1797,30 @@
   "assets/sprites/folk_stones_glow.png": [
    "56560eea2bb590b9e6ec2d0ce7162b0ae51cbc834431acf1d1c0bcb9534307dd",
    118
+  ],
+  "assets/sprites/folk_teacher.json": [
+   "26c84b4aba8f332f2221f22689cebca26e4124899dfdc00124da27345aef8988",
+   225
+  ],
+  "assets/sprites/folk_teacher.png": [
+   "298b4887b05a81bb5fa5a8f1ee98bf0b6cbcc1417fe8cd055d98bd958115b1bd",
+   497
+  ],
+  "assets/sprites/folk_teacher_glow.png": [
+   "56560eea2bb590b9e6ec2d0ce7162b0ae51cbc834431acf1d1c0bcb9534307dd",
+   118
+  ],
+  "assets/sprites/folk_weaver.json": [
+   "26c84b4aba8f332f2221f22689cebca26e4124899dfdc00124da27345aef8988",
+   225
+  ],
+  "assets/sprites/folk_weaver.png": [
+   "a992289c2918c999097258fd052030f8d7274234fb76a3aa63a2ba0f201d562e",
+   495
+  ],
+  "assets/sprites/folk_weaver_glow.png": [
+   "9cc5c6f3d245c7244c6dc4d31aa2e43fc665fa00766234f7a05258834ca551e5",
+   137
   ],
   "assets/sprites/frog.json": [
    "f1e530c56ea5f76b90e854bc64e0e11bfd60bd11b091891d15d2fc9638d68c84",
@@ -1431,12 +1931,12 @@
    188
   ],
   "assets/sprites/goods.json": [
-   "75dfd78be06024beed3bdd65a0585f900b39325a2aa126af596b90e19b2528d5",
-   1569
+   "cb2532dc6e003398c33fa02dea8535740dd32a6a29b7bc1660ec74d504f4fbd0",
+   1606
   ],
   "assets/sprites/goods.png": [
-   "ddba327591d5bfca934cbde782d80e804cd267a32be815ae72cc761364cee4ca",
-   8785
+   "d5acaf474274b670a604b5566bd5fb7a0110dc77e1b30172bc8f3cb9c0536647",
+   9158
   ],
   "assets/sprites/hero.json": [
    "0445bf2537b0bf430847d51d1e666bbdc032c82e9d9c18d33e3021438e147389",
@@ -1666,6 +2166,30 @@
    "56560eea2bb590b9e6ec2d0ce7162b0ae51cbc834431acf1d1c0bcb9534307dd",
    118
   ],
+  "assets/sprites/keeper_hunter.json": [
+   "26c84b4aba8f332f2221f22689cebca26e4124899dfdc00124da27345aef8988",
+   225
+  ],
+  "assets/sprites/keeper_hunter.png": [
+   "d46fbfae312d9436eaff62fdaae7981697e187ec86c8eb0f450e6689b2be519c",
+   534
+  ],
+  "assets/sprites/keeper_hunter_glow.png": [
+   "56560eea2bb590b9e6ec2d0ce7162b0ae51cbc834431acf1d1c0bcb9534307dd",
+   118
+  ],
+  "assets/sprites/keeper_pets.json": [
+   "26c84b4aba8f332f2221f22689cebca26e4124899dfdc00124da27345aef8988",
+   225
+  ],
+  "assets/sprites/keeper_pets.png": [
+   "776d133dc510f4e6ad658fd1ee668ab8ca1c45e34ccaf2adaf673ae784ef3ec9",
+   447
+  ],
+  "assets/sprites/keeper_pets_glow.png": [
+   "56560eea2bb590b9e6ec2d0ce7162b0ae51cbc834431acf1d1c0bcb9534307dd",
+   118
+  ],
   "assets/sprites/keeper_smith.json": [
    "26c84b4aba8f332f2221f22689cebca26e4124899dfdc00124da27345aef8988",
    225
@@ -1701,6 +2225,174 @@
   "assets/sprites/mimic_glow.png": [
    "3fc34ac92dc739350c1871126e6caa9f04a19263c1796d0c2416945f2b85c035",
    137
+  ],
+  "assets/sprites/pet_badger.json": [
+   "62db5d6335d5d5c743aa0e327a86d3ed0152a23ab60f21d4eeacc38fe9665c01",
+   809
+  ],
+  "assets/sprites/pet_badger.png": [
+   "31b8e2d9ce029eb4c18726ef627070a573e673c835e3613b36e522fe82ac3327",
+   722
+  ],
+  "assets/sprites/pet_badger_glow.png": [
+   "55c2f4b121eccc31eed98731538d78849392b758cd4bc070449dde4dbf83fb70",
+   126
+  ],
+  "assets/sprites/pet_bear.json": [
+   "a2ddb1a6f6383d30c6a0372f8a0adc3dccb3b3dd03db117716d8fcd0d3e14a7b",
+   809
+  ],
+  "assets/sprites/pet_bear.png": [
+   "c813cb4d7f6e0957444f33bdd9f10271008ed5aa70080e0602899ef76a394de3",
+   902
+  ],
+  "assets/sprites/pet_bear_glow.png": [
+   "1ae3c36515a7dda71c2eeac02aac836b55e9efa331e2131f0e8eb595eb3eeb65",
+   151
+  ],
+  "assets/sprites/pet_beetle.json": [
+   "be87c0065596aaf9780ef1e1ed74b6d834d7c366cc948efccaa965c58880855f",
+   809
+  ],
+  "assets/sprites/pet_beetle.png": [
+   "54e4c596f6a16fdd364ddb459548a43387aabf2004777384b012105fda69718c",
+   873
+  ],
+  "assets/sprites/pet_beetle_glow.png": [
+   "6640343b12116bc19d644e69bcf1cf17de67001f3dc139a54f6cc1120009d129",
+   160
+  ],
+  "assets/sprites/pet_boar.json": [
+   "3aa1ffe0b67854b4c1a510386f71c0fc8e20f23b08d470225f8ec8669fb13662",
+   809
+  ],
+  "assets/sprites/pet_boar.png": [
+   "217e20040cb3c2caa158758751054d3c381b13f69ac34ba25a8463fe0b353fb3",
+   873
+  ],
+  "assets/sprites/pet_boar_glow.png": [
+   "078d2ea63005a895c0c7d4faa88d1c0bead48c33c296522797a530fdc61a9ca4",
+   151
+  ],
+  "assets/sprites/pet_cat.json": [
+   "6361870ea3443869d48908af11c60d4063a1d3dc1c34d62f616676c2e1bf66ec",
+   809
+  ],
+  "assets/sprites/pet_cat.png": [
+   "9505b0de8082196d7b07c10cdaaebac748d2a30face4db3c79b228fac64f3155",
+   683
+  ],
+  "assets/sprites/pet_cat_glow.png": [
+   "aa935a08ad806b9f33180696d54becfb56b076c607705cdd4d13e175db876b81",
+   124
+  ],
+  "assets/sprites/pet_dog.json": [
+   "840ff3dc221cf985f3b2ec877ae954e53d7ba5069ac8167c6f04ac19a6556cc9",
+   809
+  ],
+  "assets/sprites/pet_dog.png": [
+   "2f3125ada9a015d1cb965720b6d34ad87a55289968b9a34a64cb35263de65aa4",
+   717
+  ],
+  "assets/sprites/pet_dog_glow.png": [
+   "5e09a28b135b56300665b31ea2d2d74bc425d072b1953ac548eafa46df0677c7",
+   130
+  ],
+  "assets/sprites/pet_drake.json": [
+   "b01365d81028668d0a57cef9144db8e6bbdb72bc80291d6c23daec92f6539085",
+   809
+  ],
+  "assets/sprites/pet_drake.png": [
+   "b6d65621dd691b3356e3006d738379a7f20d5cdf89a9d54eaa824b211fe279c8",
+   1478
+  ],
+  "assets/sprites/pet_drake_glow.png": [
+   "8df41898d23e91ef1c3ecc7ef137a4ab399d7e5a872bff7387214526c1e954e0",
+   189
+  ],
+  "assets/sprites/pet_fox.json": [
+   "840ff3dc221cf985f3b2ec877ae954e53d7ba5069ac8167c6f04ac19a6556cc9",
+   809
+  ],
+  "assets/sprites/pet_fox.png": [
+   "4b0b275010dc7bc4befaf3d30b14422aeecd1ac9b6d0b72a758e98d339e6183d",
+   724
+  ],
+  "assets/sprites/pet_fox_glow.png": [
+   "5e09a28b135b56300665b31ea2d2d74bc425d072b1953ac548eafa46df0677c7",
+   130
+  ],
+  "assets/sprites/pet_griffin.json": [
+   "b01365d81028668d0a57cef9144db8e6bbdb72bc80291d6c23daec92f6539085",
+   809
+  ],
+  "assets/sprites/pet_griffin.png": [
+   "793b2e58114187f7ea0a51a76b282cbd4a0a9c4d839e814438403dc0fc22780f",
+   1436
+  ],
+  "assets/sprites/pet_griffin_glow.png": [
+   "ea594939d5887b678fdef714e508a481caeb52b3f962c533c10ace2675c0f523",
+   190
+  ],
+  "assets/sprites/pet_owl.json": [
+   "f4b21a10a91301c349b71156cd8344c11892105cb6619bc16db3e073ce0bbd87",
+   809
+  ],
+  "assets/sprites/pet_owl.png": [
+   "0dd1b8b7185b257b0cd051df93d1081c80241f8542329ab9bae2ab789039c284",
+   886
+  ],
+  "assets/sprites/pet_owl_glow.png": [
+   "c58c0f756e6339df9029cfb75a85e80650539338d5dc1ca6870652ff3d74828b",
+   177
+  ],
+  "assets/sprites/pet_snake.json": [
+   "840ff3dc221cf985f3b2ec877ae954e53d7ba5069ac8167c6f04ac19a6556cc9",
+   809
+  ],
+  "assets/sprites/pet_snake.png": [
+   "544f0b6d8135ac8017ecf85f2bed7b0093863e01e70247ee9fbfdac75bf4f345",
+   966
+  ],
+  "assets/sprites/pet_snake_glow.png": [
+   "75cf2834ef23a2b0c18ed3125cb66341d9fd2a469bc6a506ef4b5cd9b167c3af",
+   149
+  ],
+  "assets/sprites/pet_spider.json": [
+   "62db5d6335d5d5c743aa0e327a86d3ed0152a23ab60f21d4eeacc38fe9665c01",
+   809
+  ],
+  "assets/sprites/pet_spider.png": [
+   "eb60cba094cd9d5873d5cfae3e5a5988e816b01a170c9ed28aafcb36a8730e08",
+   697
+  ],
+  "assets/sprites/pet_spider_glow.png": [
+   "bbeb9d8968ee70623384c10e38a30dcf4c3a67065e33bb19bcd070790847b2e5",
+   183
+  ],
+  "assets/sprites/pet_unicorn.json": [
+   "6029c941d9cec63f1415f0c3c6be69bfd40fda8aa19c8e71d8a2e807727cc794",
+   809
+  ],
+  "assets/sprites/pet_unicorn.png": [
+   "733926ad969f219830a6c5e0ad9e2432756454d7a8aefe2ce12b6effc4e6ab7f",
+   1058
+  ],
+  "assets/sprites/pet_unicorn_glow.png": [
+   "7fdc05c23569cf240131c04b3a2317f2f8626a2bb03472d8de3cfbe9fc84f244",
+   240
+  ],
+  "assets/sprites/pet_wolf.json": [
+   "a451c72abc0ca092fee079e4763fe6ced4979dac929483b80f9bdbbc6a5b041c",
+   809
+  ],
+  "assets/sprites/pet_wolf.png": [
+   "e2d3b3a1337e48db0e7ae1a855936bc176c238bf3a19423a3b1bcb0299155470",
+   963
+  ],
+  "assets/sprites/pet_wolf_glow.png": [
+   "ced0019782db867d62764dd5d064b32ee76d35bc76286ddc2e3c4a52e82db0b7",
+   160
   ],
   "assets/sprites/salamander.json": [
    "ed91c3581facd20c986947196b8f241e06ce94cd36e7ee28655d8f9c62ee2126",
@@ -1845,6 +2537,14 @@
   "assets/sprites/wisp_glow.png": [
    "9612579ba58bf51d31a60841e22697914e29be454cf122a4ee1837bfef316c84",
    209
+  ],
+  "assets/title/cover.jpg": [
+   "f8a089a5d9ceb83a872b65be725098776d87497401df339a10b39db7575ce4f4",
+   428481
+  ],
+  "assets/title/wide.jpg": [
+   "60dbb2e2d2c936ef3512915b2a1064e94c74a6b950d2b41775c9a8fa0025d7ee",
+   592132
   ],
   "node_modules/three/build/three.module.js": [
    "104f56145899722094556490d787aae0617cc2fc3382f31df02d724ea1aee341",
@@ -2263,7 +2963,7 @@
    1081
   ],
   "package.json": [
-   "838966a5af5342fa0ae4a3c557e340f349619c71043ec1499d7d18364356966b",
+   "33eb8ca979deb29f541e3ad64daffe9634650191b54dbbedb753a05c873863c9",
    190
   ]
  }

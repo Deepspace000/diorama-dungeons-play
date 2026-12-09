@@ -9,8 +9,14 @@ import { rng } from './sim/rng.js';
 import { bevelBoxTris, takesBakedLight } from './world.js';
 import { PixelSprite } from './sprite.js';
 import { BUILDINGS, PLOTS } from './game/buildings.js';
-import { buildHills } from './hills.js';
-import { CROPS, SOIL, plant, scarecrow, cottage, garden, tools, well, windmill, sails, SAILS, barn, hives, HIDDEN } from './country.js';
+import { buildHills, FIELD } from './hills.js';
+import { buildCrags, SPOTS } from './area3/island.js';
+import { defenceMark } from './defmark.js';
+import { settledMark, markKind, dropMark } from './dressing.js';
+import { CROPS, SOIL, plant, scarecrow, cottage, garden, tools, well, windmill, sails, SAILS, barn, hives, HIDDEN, residence } from './country.js';
+import { planHouses, planExtras, fenceOf } from './townhouses.js';
+import { HOUSE_COUNT } from './game/houses.js';
+import { GIVERS } from './game/quests.js';
 
 export const YAW = Math.PI / 4;              // the camera looks along the diagonal of the island
 const TEX_UNITS = 4, px = (n) => n / PX;
@@ -105,8 +111,8 @@ function manyHalos(list, tex) {
   m.frustumCulled = false; return m;
 }
 
-export function buildTown() {
-  const X0 = -21, Z0 = -34, W = 120, D = 82, X1 = X0 + W, Z1 = Z0 + D, group = new THREE.Group(), rand = rng(4242), B = new Bricks(rand);
+export function buildTown(opts = {}) {
+  const X0 = -45, Z0 = -58, W = 168, D = 106, X1 = X0 + W, Z1 = Z0 + D, group = new THREE.Group(), rand = rng(4242), B = new Bricks(rand);
   const shade = (lo = 0.86) => { const k = lo + rand() * (1 - lo); return [k, k, k]; };
   const key = (x, z) => x + ',' + z;
 
@@ -115,7 +121,7 @@ export function buildTown() {
   // its own winds out from the square to each way underground, and they lie far apart: one to each
   // side of the island. First come fields, then woods with ponds and low grassy hills.
   const tavern = { x: 36, z: 1, w: 6, d: 5 }, hub = [39.5, 8.5], fire = { x: 34.5, z: 11.6 };
-  const out = (x, z) => Math.hypot((x - hub[0]) / 1.35, z - hub[1]), FIELDS = [14.5, 25.5];        // how far out somewhere is; the fields lie between these two
+  const out = (x, z) => Math.hypot((x - hub[0]) / 1.35, z - hub[1]), NEAR = 14.5;        // how far out somewhere is; the houses and the square lie within NEAR
   const hollow = { x: 1, z: -6 };              // Glowcap Hollow: the block its mouth is cut into, facing east
   const mine = { x: 21, z: -27 };               // the boarded mine: the block its door is in, facing south
   const field = [                              // four more ways underground, each a mound with a mouth facing south
@@ -188,7 +194,7 @@ export function buildTown() {
   const mounds = [[hollow.x - 1.5, hollow.z, 4.6], [mine.x + 0.5, mine.z, 3.6], ...field.map((f) => [f.x + 0.5, f.z + 0.5, 4.4])];
   // empty plots for buildings to come, staked out round the clearing wherever no trail runs
   const plots = [], lots = [];
-  for (let a = 0; a < 80 && plots.length < PLOTS.length; a++) {
+  for (let a = 0; a < 400 && plots.length < PLOTS.length; a++) {
     const ang = a * 2.4, dist = 7 + (a % 7) * 1.5, x = Math.round(hub[0] + Math.cos(ang) * dist * 1.25 - 1.5), z = Math.round(hub[1] - 2 + Math.sin(ang) * dist - 1.5);
     let ok = !inTavern(x + 1.5, z + 1.5, 3.2) && Math.hypot(x + 1.5 - fire.x, z + 1.5 - fire.z) > 4.5 && !plots.some((p) => Math.abs(p.x - x) < 5 && Math.abs(p.z - z) < 5);
     for (let dz = -1; dz <= 3 && ok; dz++) for (let dx = -1; dx <= 3; dx++) if (pathCells.has(key(x + dx, z + dz))) ok = false;
@@ -201,13 +207,89 @@ export function buildTown() {
     if (ok) lots.push({ x, z });
   }
   const inPlot = (x, z, pad = 0) => plots.concat(lots).some((p) => x >= p.x - pad && x < p.x + 3 + pad && z >= p.z - pad && z < p.z + 3 + pad);
+  // ── residents' houses (src/game/houses.js, src/townhouses.js) ──
+  // The ground for every house is staked out at once (after the four big fields, before the rest of the farms), whether or not the house has been bought,
+  // so that nothing else is planned onto it. Until it is bought it is woods; when it is, the woods there (and a thinning of the woods round about) go and the house, garden and field appear.
+  const mouthRoom = (x, z) => field.some((f) => Math.abs(x - f.x - 0.5) < 6.2 && z > f.z + 1 && z < f.z + 11) || (Math.abs(z - hollow.z - 0.5) < 6.2 && x > hollow.x && x < hollow.x + 11);
+  const houseOk = (x, z) => land(x, z) && edge(x, z) >= 2 && !farmAt(x, z, 1) && !pathCells.has(key(x, z)) && !laneCells.has(key(x, z)) && !inTavern(x + 0.5, z + 0.5, 1.5) && !yardAt(x + 0.5, z + 0.5, 1)
+    && !secretAt(x + 0.5, z + 0.5, 0.8) && !mounds.some((m) => Math.hypot(x + 0.5 - m[0], z + 0.5 - m[1]) < m[2] + 1.5) && !inPlot(x + 0.5, z + 0.5, 1.3) && Math.hypot(x + 0.5 - fire.x, z + 0.5 - fire.z) > 4 && !mouthRoom(x + 0.5, z + 0.5);
+  const GROW = 1.4;                // how far each house pushes the edge of the woods out (the town ends up 1.9 times as wide)
+  let zones = [];
+  const zoneCell = new Map();           // the cells a zone draws for itself (ground under the house, its lane, its field): zone number
+  const stakeZones = () => {
+    zones = planHouses({ rand: rng(8181), hub, out, ok: houseOk, trail: (x, z) => pathCells.has(key(x, z)), count: HOUSE_COUNT, near: NEAR, grow: GROW, bounds: { x0: X0 + 3, z0: Z0 + 3, x1: X1 - 8, z1: Z1 - 8 } });
+    for (const Z of zones) {
+      const F = Z.field; Z.fenceInfo = fenceOf(Z); Z.fence = Z.fenceInfo.fence; Z.gate = Z.fenceInfo.gate;
+      for (let dz = 0; dz < 3; dz++) for (let dx = 0; dx < 3; dx++) zoneCell.set(key(Z.px + dx, Z.pz + dz), Z.n);
+      for (const [x, z] of Z.lane) zoneCell.set(key(x, z), Z.n);
+      for (let z = F.z0; z <= F.z1; z++) for (let x = F.x0; x <= F.x1; x++) zoneCell.set(key(x, z), Z.n);
+      if (Z.gate) zoneCell.set(Z.gate, Z.n);
+    }
+  };
+  // how far a point is from a zone's ground (yard, field and fence, lane); 0 or less is inside it
+  const zoneGap = (Z, x, z) => {
+    const y = Z.yard, F = Z.field; let d = Math.min(Math.hypot(Math.max(y.x0 - x, 0, x - (y.x1 + 1)), Math.max(y.z0 - z, 0, z - (y.z1 + 1))), Math.hypot(Math.max(F.x0 - 1 - x, 0, x - (F.x1 + 2)), Math.max(F.z0 - 1 - z, 0, z - (F.z1 + 2))));
+    for (const [lx, lz] of Z.lane) d = Math.min(d, Math.hypot(Math.max(lx - x, 0, x - (lx + 1)), Math.max(lz - z, 0, z - (lz + 1))));
+    for (const E of Z.extras) d = Math.min(d, Math.hypot(Math.max(E.x0 - 1 - x, 0, x - (E.x1 + 2)), Math.max(E.z0 - 1 - z, 0, z - (E.z1 + 2))));
+    return d;
+  };
+  const inZone = (x, z, pad = 0) => zones.some((Z) => zoneGap(Z, x, z) < pad + 0.001);      // within pad of any zone's ground, built or not
+  const zoneOf = (x, z, pad = 0) => zones.find((Z) => zoneGap(Z, x, z) < pad + 0.001);
+  // the fields: separate plots of their own sizes, small near the houses and large far out, each fenced, some with a corner left out. They are staked out before the ponds, hills and trees, which keep clear of them.
+  const frand = rng(5151), farms = [], mound = (x, z, pad) => mounds.some((m) => Math.hypot(x - m[0], z - m[1]) < m[2] + pad);
+  const inFarm = (f, x, z) => x >= f.x0 && x <= f.x1 && z >= f.z0 && z <= f.z1 && !(f.cut && x >= f.cut[0] && x <= f.cut[2] && z >= f.cut[1] && z <= f.cut[3]);
+  const farmAt = (x, z, pad = 0) => farms.some((f) => x >= f.x0 - pad && x < f.x1 + 1 + pad && z >= f.z0 - pad && z < f.z1 + 1 + pad);      // inside a plot's block grown by pad
+  const CLASSES = [[15, 22, 9, 13, 28, 58], [15, 21, 9, 13, 24, 56], [14, 20, 8, 12, 22, 52], [13, 18, 8, 11, 26, 50], [9, 13, 6, 9, 15, 38], [9, 12, 6, 8, 14, 34], [8, 12, 6, 8, 12, 30], [9, 13, 6, 9, 18, 42], [5, 8, 4, 6, 9, 22], [5, 7, 4, 6, 9, 22], [5, 8, 4, 5, 9, 24], [6, 8, 4, 6, 10, 24], [5, 7, 4, 5, 9, 20], [5, 8, 4, 6, 10, 26]];
+  const gateCells = new Set();
+  const fits = (f) => {
+    if (farms.some((g) => f.x0 - 3 <= g.x1 && f.x1 + 3 >= g.x0 && f.z0 - 3 <= g.z1 && f.z1 + 3 >= g.z0)) return false;
+    for (let z = f.z0 - 1; z <= f.z1 + 1; z++) for (let x = f.x0 - 1; x <= f.x1 + 1; x++) {
+      const px = x + 0.5, pz = z + 0.5, inside = inFarm(f, x, z);
+      if (!land(x, z) || edge(x, z) < 2 || out(px, pz) < 8 || inTavern(px, pz, 1.2) || yardAt(px, pz, 0.6) || inPlot(px, pz, inside ? 1.3 : 0.6) || inZone(px, pz, inside ? 1.4 : 0.8) || secretAt(px, pz, 0.4) || mound(px, pz, 0.6) || (inside && (pathCells.has(key(x, z)) || laneCells.has(key(x, z)) || nearTrail(px, pz, 1.5)))) return false;
+    }
+    return true;
+  };
+  CLASSES.forEach(([w0, w1, d0, d1, r0, r1], ci) => {
+    for (let t = 0; t < 3000; t++) {
+      const ang = frand() * 6.2832, dist = r0 + frand() * (r1 - r0);
+      let w = w0 + Math.floor(frand() * (w1 - w0 + 1)), d = d0 + Math.floor(frand() * (d1 - d0 + 1)); if (frand() < 0.5) [w, d] = [d, w];
+      const x0 = Math.round(hub[0] + Math.cos(ang) * dist * 1.35 - w / 2), z0 = Math.round(hub[1] + Math.sin(ang) * dist - d / 2); let f = { x0, z0, x1: x0 + w - 1, z1: z0 + d - 1, cut: null };
+      if (!fits(f)) continue;
+      const room = ci < 4 ? 8 : ci < 8 ? 4 : 0, goal = Math.floor(frand() * (room + 1));      // the big ones spread out into whatever room they find, one block at a time
+      for (let g = 0, grown = 0; g < 60 && grown < goal * 2; g++) {
+        const side = Math.floor(frand() * 4), h = { ...f, x0: f.x0 - (side === 0), x1: f.x1 + (side === 1), z0: f.z0 - (side === 2), z1: f.z1 + (side === 3) };
+        if (fits(h)) { f = h; grown++; }
+      }
+      const W = f.x1 - f.x0 + 1, D = f.z1 - f.z0 + 1;
+      if (W >= 9 && D >= 6 && frand() < 0.45) { const nw = 2 + Math.floor(frand() * 3), nd = 2 + Math.floor(frand() * 2), cx = frand() < 0.5, cz = frand() < 0.5; f.cut = [cx ? f.x0 : f.x1 - nw + 1, cz ? f.z0 : f.z1 - nd + 1, cx ? f.x0 + nw - 1 : f.x1, cz ? f.z0 + nd - 1 : f.z1]; }
+    f.fence = new Set();                                    // a ring of cells round the plot
+    for (let z = f.z0 - 1; z <= f.z1 + 1; z++) for (let x = f.x0 - 1; x <= f.x1 + 1; x++) {
+      if (inFarm(f, x, z)) continue; let near = false;
+      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (inFarm(f, x + dx, z + dz)) near = true;
+      if (near && !pathCells.has(key(x, z)) && !laneCells.has(key(x, z))) f.fence.add(key(x, z));       // open where a trail runs through it
+    }
+    let gate = null, gd = 1e9;                              // and a gate on the side that faces the nearest trail
+    for (const c of f.fence) { const [x, z] = c.split(',').map(Number); for (const q of pathCells) { const [a, b] = q.split(',').map(Number), dd = Math.hypot(a - x, b - z); if (dd < gd) { gd = dd; gate = c; } } }
+    if (gate) { f.fence.delete(gate); gateCells.add(gate); }
+    const n = farms.length, wide = f.x1 - f.x0 >= f.z1 - f.z0; f.n = n; f.crop = CROPS[(n * 5) % CROPS.length]; f.along = frand() < 0.62 ? wide : !wide;
+    let gx = (f.x0 + f.x1) >> 1, gz = (f.z0 + f.z1) >> 1; if (!inFarm(f, gx, gz)) gz = f.cut[1] > gz ? f.z0 : f.z1; if ((f.along ? gz : gx) % 2 === 0) { if (f.along) gz += gz < f.z1 ? 1 : -1; else gx += gx < f.x1 ? 1 : -1; }
+    f.guard = key(gx, gz); farms.push(f); break;
+    }
+  });
+  stakeZones();      // the houses: on the ground the island has to spare once every old farm is down, with the extra fields beside them
+  planExtras({ rand: rng(7373), out, ok: (x, z) => houseOk(x, z) && !inZone(x + 0.5, z + 0.5, 0.9), zones, near: NEAR, grow: GROW, bounds: { x0: X0 + 3, z0: Z0 + 3, x1: X1 - 8, z1: Z1 - 8 } });
+  for (const Z of zones) for (const E of Z.extras) {      // fenced like the first, with a gate on the side nearest the house
+    E.fenceInfo = fenceOf({ field: E, lane: [], px: Z.px, pz: Z.pz });
+    for (let z = E.z0; z <= E.z1; z++) for (let x = E.x0; x <= E.x1; x++) zoneCell.set(key(x, z), Z.n);
+    if (E.fenceInfo.gate) zoneCell.set(E.fenceInfo.gate, Z.n);
+  }
   // ponds and hills, scattered through the woods clear of everything else (a hill may sit across a trail, which then cuts through it)
   const prand = rng(977), blobs = [];
   const scatter = (count, small, large, off) => {
     const found = [];
     for (let tries = 0; tries < 2600 && found.length < count; tries++) {
       const rx = small + prand() * (large - small), rz = rx * (0.7 + prand() * 0.3), x = X0 + 7 + prand() * (W - 14), z = Z0 + 7 + prand() * (D - 14), r = Math.max(rx, rz);
-      if (out(x, z) < FIELDS[1] + 1.5 + r || secretAt(x, z, r + 0.5) || edge(Math.floor(x), Math.floor(z)) < r + 1 || laneCells.has(key(Math.floor(x), Math.floor(z)))) continue;
+      if (out(x, z) < NEAR + r || farmAt(x, z, r + 2.2) || inZone(x, z, r + 1.2) ||secretAt(x, z, r + 0.5) || edge(Math.floor(x), Math.floor(z)) < r + 1 || laneCells.has(key(Math.floor(x), Math.floor(z)))) continue;
       if ((off >= 0 && nearTrail(x, z, r + off)) || inTavern(x, z, r + 2.5) || inPlot(x, z, r + 1) || Math.hypot(x - fire.x, z - fire.z) < r + 3.5 || Math.hypot(x - hub[0], z - hub[1]) < r + 3) continue;
       if (mounds.some((m) => Math.hypot(x - m[0], z - m[1]) < r + m[2]) || blobs.some((q) => Math.hypot(x - q.x, z - q.z) < r + Math.max(q.rx, q.rz) + 1.5)) continue;
       const o = { x, z, rx, rz, high: 1.4 + prand() * 1.7 }; found.push(o); blobs.push(o);
@@ -215,6 +297,7 @@ export function buildTown() {
     return found;
   };
   const ponds = scatter(10, 2.0, 3.4, 1.3), hills = scatter(24, 2.4, 4.4, -1);
+  if (opts.plan) return { land, edge, zones, farms, plots, lots, pathCells, laneCells, gateCells, yards, secrets, mounds, ponds, hills, tavern, hub, fire, out, NEAR, field, hollow, mine, inZone, houseOk, X0, Z0, X1, Z1 };      // for tests and for looking at the layout without drawing it
   const within = (o, x, z, pad = 0) => ((x - o.x) / (o.rx + pad)) ** 2 + ((z - o.z) / (o.rz + pad)) ** 2 < 1;
   const pondAt = (x, z) => !pathCells.has(key(x, z)) && ponds.some((p) => within(p, x + 0.5, z + 0.5));
   const bump = (o, x, z) => Math.round(o.high * (1 - ((x + 0.5 - o.x) / o.rx) ** 2 - ((z + 0.5 - o.z) / o.rz) ** 2));
@@ -235,20 +318,17 @@ export function buildTown() {
   // grass: low hills, cut through wherever a trail crosses them
   const hillAt = (x, z) => (pathCells.has(key(x, z)) || inTavern(x, z, 1) || inPlot(x, z) || pondAt(x, z) || laneCells.has(key(x, z)) ? 0 : Math.max(0, ...hills.map((o) => bump(o, x, z))));
   const height = (x, z) => Math.max(rockAt(x, z), hillAt(x, z));
-  // the fields: wedges that run outwards from the town, with the rows running out as well, and a grass strip between one and the next
-  const N_FIELDS = CROPS.length, fieldAt = (x, z) => {
-    const d = out(x + 0.5, z + 0.5); if (d < FIELDS[0] || d > FIELDS[1] || pathCells.has(key(x, z)) || laneCells.has(key(x, z)) || nearTrail(x + 0.5, z + 0.5, 1.6) || yardAt(x + 0.5, z + 0.5) || inPlot(x + 0.5, z + 0.5, 1.2)) return null;
-    const a = (Math.atan2((z + 0.5 - hub[1]), (x + 0.5 - hub[0]) / 1.35) / 6.2832 + 1) % 1 * N_FIELDS, n = Math.floor(a), off = a - n; if (Math.min(off, 1 - off) / N_FIELDS * 6.2832 * d < 0.8) return null;
-    const mid = (n + 0.5) / N_FIELDS * 6.2832, along = Math.abs(Math.cos(mid)) * 1.35 > Math.abs(Math.sin(mid)); return { n, crop: CROPS[n], along, row: along ? z : x };
-  };
-  const crops = new Map(); for (let z = Z0; z < Z1; z++) for (let x = X0; x < X1; x++) { const f = fieldAt(x, z); if (f) crops.set(key(x, z), f); }
+  // the crops: rows in each plot, running along its longer side
+  const crops = new Map();
+  for (const f of farms) for (let z = f.z0; z <= f.z1; z++) for (let x = f.x0; x <= f.x1; x++) if (inFarm(f, x, z) && !pathCells.has(key(x, z))) crops.set(key(x, z), { n: f.n, crop: f.crop, along: f.along, row: f.along ? z : x, guard: f.guard === key(x, z) });
   const square = (x, z) => Math.hypot(x + 0.5 - hub[0] + 0.4, (z + 0.5 - hub[1] - 0.8) * 1.15) < 4.6 && !inTavern(x, z);
   const kind = (x, z) => {
+    if (zoneCell.has(key(x, z))) return 'zone';            // drawn by the house's own views (grass until it is bought)
     if (inTavern(x, z) || inPlot(x, z)) return 'dirt';
     if (square(x, z)) return 'rock_top';
     if (crops.has(key(x, z))) return 'soil' + (crops.get(key(x, z)).crop === 'hay' ? 'hay' : '');
     if (pondAt(x, z) && !rockAt(x, z)) return 'water';
-    return pathCells.has(key(x, z)) ? 'dirt' : 'grass';
+    return pathCells.has(key(x, z)) || gateCells.has(key(x, z)) ? 'dirt' : 'grass';
   };
 
   // ── the ground: an island of tiles, ragged underneath ──
@@ -257,12 +337,13 @@ export function buildTown() {
   for (let z = Z0; z < Z1; z++) for (let x = X0; x < X1; x++) {
     if (!land(x, z) || used.has(key(x, z))) continue;
     const k = kind(x, z);
+    if (k === 'zone') { used.add(key(x, z)); continue; }
     if (k === 'water') { used.add(key(x, z)); B.add('dirt', x + 0.5, -0.95, z + 0.5, 1, 1, 1, { tint: shade(0.6) }); water.push([x, z]); continue; }      // the bed of a pond
     let w = 1, d = 1; const r = rand();
     const free = (qx, qz) => land(qx, qz) && !used.has(key(qx, qz)) && kind(qx, qz) === k && height(qx, qz) === height(x, z);
     if (r < 0.3 && free(x + 1, z)) w = 2; else if (r < 0.6 && free(x, z + 1)) d = 2;
     for (let dz = 0; dz < d; dz++) for (let dx = 0; dx < w; dx++) used.add(key(x + dx, z + dz));
-    const pale = k === 'rock_top' ? [1.25, 1.12, 1.05] : k === 'soilhay' ? SOIL.hay : k === 'soil' ? [0.86, 0.66, 0.6] : pathCells.has(key(x, z)) && !rockAt(x, z) ? [1.55, 1.42, 1.12] : null, sh = shade();      // trails are of paler, trodden earth, so they show among the trees
+    const pale = k === 'rock_top' ? [1.25, 1.12, 1.05] : k === 'soilhay' ? SOIL.hay : k === 'soil' ? [0.86, 0.66, 0.6] : (pathCells.has(key(x, z)) || gateCells.has(key(x, z))) && !rockAt(x, z) ? [1.55, 1.42, 1.12] : null, sh = shade();      // trails are of paler, trodden earth, so they show among the trees
     B.add('dirt', x + w / 2, -0.5, z + d / 2, w, 1, d, { gap: 0.02, bevel: 0.045, lid: level(x, z) && (w === 1 || level(x + 1, z)) && (d === 1 || level(x, z + 1)), top: rockAt(x, z) ? 'rock' : k.startsWith('soil') ? 'dirt' : k, tint: pale ? [sh[0] * pale[0], sh[1] * pale[1], sh[2] * pale[2]] : sh });
   }
   const doorway = (x, z, y) => (x === hollow.x && z === hollow.z && y < 2) || (x === mine.x && z === mine.z && y < 1) || field.some((f) => x === f.x && z === f.z + 1 && y < 2);
@@ -351,22 +432,51 @@ export function buildTown() {
 
   // ── the woods: broad trees and dark pines everywhere but the trails, the clearing and the water ──
   const walls = (P, x, z, w, d, high, mat, tint) => { for (let i = 0; i < w; i++) for (let k = 0; k < d; k++) { if (i > 0 && i < w - 1 && k > 0 && k < d - 1) continue; for (let y = 0; y < high; y++) P.add(mat, x + i + 0.5, y + 0.5, z + k + 0.5, 1, 1, 1, { tint: tint || shade(0.86) }); } };
-  const roof = (P, x, z, w, d, y, tint) => { for (let k = 0; k < 3; k++) P.add('shingles', x + w / 2, y + 0.22 + k * 0.42, z + d / 2, w + 0.7, 0.42, d + 0.8 - k * 1.1, { tint, gap: 0.01 }); };
+  const roof = (P, x, z, w, d, y, tint, mat = 'shingles') => { for (let k = 0; k < 3; k++) P.add(mat, x + w / 2, y + 0.22 + k * 0.42, z + d / 2, w + 0.7, 0.42, d + 0.8 - k * 1.1, { tint, gap: 0.01 }); };
   // houses, farms and everything growing in the fields
   const bake = (...a) => B.glow(...a);
   lots.forEach((p, i) => cottage(B, rand, p.x, p.z, i, bake));
   { let spot = [hub[0] + 3.4, hub[1] + 3.6]; for (const s of [[3.4, 3.6], [-3.2, -1.2], [2.6, 4.2], [0.4, 4.6], [-1.4, 4.4]]) if (!pathCells.has(key(Math.floor(hub[0] + s[0]), Math.floor(hub[1] + s[1]))) && Math.hypot(hub[0] + s[0] - fire.x, hub[1] + s[1] - fire.z) > 2.6) { spot = [hub[0] + s[0], hub[1] + s[1]]; break; } well(B, ...spot); }
   const yard = Object.fromEntries(yards.map((y) => [y.id, y]));
   windmill(B, rand, yard.mill.x, yard.mill.z, bake); barn(B, rand, yard.barn.x, yard.barn.z, bake); hives(B, rand, yard.hives.x, yard.hives.z, bake);
-  const guards = new Set();
-  for (const [k, f] of crops) { const [x, z] = k.split(',').map(Number); if ((f.crop === 'cabbage' || f.crop === 'pumpkin') && !guards.has(f.n) && Math.abs(out(x, z) - 20) < 1 && f.row % 2) { guards.add(f.n); scarecrow(B, x + 0.5, z + 0.5); } else plant(B, rand, f.crop, x, z, f.row, f.along); }
-  for (let z = Z0; z < Z1; z++) for (let x = X0; x < X1; x++) {           // a low hedge round the outside of them all, open where a trail goes through
-    const d = out(x + 0.5, z + 0.5); if (d < FIELDS[1] + 0.2 || d > FIELDS[1] + 1.25 || nearTrail(x + 0.5, z + 0.5, 1.5) || laneCells.has(key(x, z)) || height(x, z)) continue;
-    B.add('leaves', x + 0.5, 0.3, z + 0.5, 1.02, 0.6, 1.02, { bevel: 0.12, tint: shade(0.75) });
+  for (const [k, f] of crops) { const [x, z] = k.split(',').map(Number); if (f.guard && (f.crop === 'cabbage' || f.crop === 'pumpkin' || f.crop === 'hay')) scarecrow(B, x + 0.5, z + 0.5); else plant(B, rand, f.crop, x, z, f.row, f.along); }
+  // a fence of posts and rails round every plot, open at its gate and wherever a trail runs through
+  for (const f of farms) {
+    const has = (x, z) => f.fence.has(key(x, z));
+    for (const c of f.fence) {
+      const [x, z] = c.split(',').map(Number), nx = has(x - 1, z) + has(x + 1, z), nz = has(x, z - 1) + has(x, z + 1), end = nx + nz < 2, bend = nx && nz;
+      if (end || bend || (x + z) % 3 === 0) { const pale = shade(0.9).map((v) => v * 1.35); B.add(wood, x + 0.5, end ? 0.62 : 0.55, z + 0.5, 0.2, end ? 1.24 : 1.1, 0.2, { gap: 0, bevel: 0.03, tint: pale }); B.add(wood, x + 0.5, end ? 1.28 : 1.14, z + 0.5, 0.28, 0.08, 0.28, { gap: 0, bevel: 0.02, tint: pale }); }
+      if (!has(x - 1, z) && has(x + 1, z)) { let n = 1; while (has(x + n, z)) n++; for (const y of [0.45, 0.82]) B.add(wood, x + n / 2, y, z + 0.5, n, 0.13, 0.13, { gap: 0, bevel: 0.03, tint: [1.3, 1.3, 1.3] }); }
+      if (!has(x, z - 1) && has(x, z + 1)) { let n = 1; while (has(x, z + n)) n++; for (const y of [0.45, 0.82]) B.add(wood, x + 0.5, y, z + n / 2, 0.13, 0.13, n, { gap: 0, bevel: 0.03, tint: [1.3, 1.3, 1.3] }); }
+    }
+  }
+  // hedgerows: low hedges a little way off some of the fences, with gaps in them. They keep out of the trails, yards and ponds.
+  const hedged = new Set();
+  const hedgeOk = (x, z) => land(x, z) && edge(x, z) >= 1 && !height(x, z) && !farmAt(x, z, 2) && !pathCells.has(key(x, z)) && !laneCells.has(key(x, z)) && !nearTrail(x + 0.5, z + 0.5, 2.0) && !yardAt(x + 0.5, z + 0.5, 0.8) && !inPlot(x + 0.5, z + 0.5, 1.2) && !inTavern(x + 0.5, z + 0.5, 1.5) && !secretAt(x + 0.5, z + 0.5, 0.8) && !mound(x + 0.5, z + 0.5, 1) && !ponds.some((q) => within(q, x + 0.5, z + 0.5, 1)) && Math.hypot(x + 0.5 - fire.x, z + 0.5 - fire.z) > 3 && out(x + 0.5, z + 0.5) > 9 && !inZone(x + 0.5, z + 0.5, 1.5);
+  for (const f of farms) {
+    if ((f.x1 - f.x0 + 1) * (f.z1 - f.z0 + 1) < 50 || frand() < 0.12) continue;
+    const side = Math.floor(frand() * 4), off = 3 + (frand() < 0.3 ? 1 : 0), horiz = side < 2, lo = (horiz ? f.x0 : f.z0) - 1 + Math.floor(frand() * 3), hi = (horiz ? f.x1 : f.z1) + 1 - Math.floor(frand() * 3);
+    let gap = 0;
+    for (let t = lo; t <= hi; t++) {
+      if (gap > 0) { gap--; continue; } if (frand() < 0.07) { gap = 1 + Math.floor(frand() * 2); continue; }
+      const x = horiz ? t : side === 2 ? f.x0 - off : f.x1 + off, z = horiz ? (side === 0 ? f.z0 - off : f.z1 + off) : t;
+      if (!hedgeOk(x, z)) continue;
+      hedged.add(key(x, z)); B.add('leaves', x + 0.5, 0.3, z + 0.5, 1.02, 0.6 + frand() * 0.16, 1.02, { bevel: 0.12, tint: shade(0.75) });
+    }
   }
 
   // the woods proper
   const groundAt = (x, z) => height(Math.floor(x), Math.floor(z));
+  // Trees and bushes in a house's zone, and some of those round the edge of the town, go when the house is bought: each is drawn into the heap of the first house
+  // that takes it away (fades[n]; heap 0 is never used), and that heap is hidden when the house stands. Which trees go is fixed by where they are, so what
+  // is drawn does not change with the number of houses.
+  const fades = Array.from({ length: HOUSE_COUNT + 1 }, () => { const P = new Bricks(rand); P.glows = B.glows; P.near = B.near; P.far = B.far; return P; });
+  const hash = (x, z) => { const h = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return h - Math.floor(h); };
+  const fadeFor = (x, z) => {
+    let n = HOUSE_COUNT + 1; const Z = zoneOf(x, z, 1.1); if (Z) n = Z.n + 1;
+    const o = out(x, z); if (o > NEAR && hash(x, z) > 0.07 && !(copse(x, z) > 2.2 && hash(x, z) > 0.4)) n = Math.min(n, Math.max(1, Math.ceil((o - NEAR) / 2.4)));      // every house pushes the edge of the woods out, felling what is inside it but a few single trees and a copse here and there
+    return n <= HOUSE_COUNT ? fades[n] : B;
+  };
   const tree = (x, z, s, P = B) => {
     const lean = shade(0.8), y = groundAt(x, z);
     P.add('bark', x, y + 0.6 * s, z, 0.36 * s, 1.2 * s, 0.36 * s, { bevel: 0.06 });
@@ -379,20 +489,23 @@ export function buildTown() {
     P.add('bark', x, y + 0.5 * s, z, 0.28 * s, 1.0 * s, 0.28 * s, { bevel: 0.05 });
     for (let i = 0; i < 4; i++) P.add('leaves', x, y + (1.1 + i * 0.62) * s, z, (1.5 - i * 0.34) * s, 0.66 * s, (1.5 - i * 0.34) * s, { bevel: 0.12, tint: dark });
   };
-  const roomFor = (x, z, r) => land(Math.floor(x), Math.floor(z)) && edge(Math.floor(x), Math.floor(z)) >= 1 && !nearTrail(x, z, r) && !inTavern(x, z, 1.4) && !inPlot(x, z, 0.6) && !yardAt(x, z, 0.4) && !secretAt(x, z, 0.9) && !laneCells.has(key(Math.floor(x), Math.floor(z))) && (out(x, z) < FIELDS[0] - 1 || out(x, z) > FIELDS[1] + 1.6) && !rockAt(Math.floor(x), Math.floor(z))
+  const nearHedge = (x, z) => { for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (hedged.has(key(Math.floor(x) + dx, Math.floor(z) + dz)) && Math.hypot(Math.floor(x) + dx + 0.5 - x, Math.floor(z) + dz + 0.5 - z) < 1.35) return true; return false; };
+  const copse = (x, z) => Math.sin(x * 0.21 + 1) + Math.sin(z * 0.27 + 2) + Math.sin((x + z) * 0.13) + Math.sin((x - z) * 0.17 + 4);      // thick here, open there, so the woods come in copses
+  const roomFor = (x, z, r) => land(Math.floor(x), Math.floor(z)) && edge(Math.floor(x), Math.floor(z)) >= 1 && !nearTrail(x, z, r) && !inTavern(x, z, 1.4) && !inPlot(x, z, 0.6) && !yardAt(x, z, 0.4) && !secretAt(x, z, 0.9) && !laneCells.has(key(Math.floor(x), Math.floor(z))) && !farmAt(x, z, 2.2) && !nearHedge(x, z) && !rockAt(Math.floor(x), Math.floor(z))
     && !ponds.some((p) => within(p, x, z, 0.5)) && Math.hypot(x - fire.x, z - fire.z) > 3.4 && Math.hypot(x - hub[0], z - hub[1]) > 2.6
-    && !field.some((f) => Math.abs(x - f.x - 0.5) < 1.6 && z > f.z + 1 && z < f.z + 5) && !(Math.abs(z - hollow.z - 0.5) < 1.8 && x > hollow.x && x < hollow.x + 4);
+    && !field.some((f) => Math.abs(x - f.x - 0.5) < 6.2 && z > f.z + 1 && z < f.z + 11) && !(Math.abs(z - hollow.z - 0.5) < 6.2 && x > hollow.x && x < hollow.x + 11);      // room in front of each mouth for its flowers and defences
   const trunks = [];
   for (let tries = 0; tries < 26000 && trunks.length < 620; tries++) {
     const x = X0 + 1.5 + rand() * (W - 3), z = Z0 + 1.5 + rand() * (D - 3), s = 0.7 + rand() * 0.6;
     if (!roomFor(x, z, 2.1) || trunks.some((q) => Math.hypot(q[0] - x, q[1] - z) < 1.55)) continue;
-    if (out(x, z) < FIELDS[0] && rand() < 0.8) continue;              // only a few among the houses
-    trunks.push([x, z]); if (rand() < 0.38) pine(x, z, s); else tree(x, z, s);
+    if (out(x, z) < NEAR && rand() < 0.8) continue;              // only a few among the houses
+    if (rand() > Math.min(1, Math.max(0.07, 0.5 + copse(x, z) * 0.2 + (edge(Math.floor(x), Math.floor(z)) < 9 ? 0.08 : 0)))) continue;
+    trunks.push([x, z]); const P = fadeFor(x, z); if (rand() < 0.38) pine(x, z, s, P); else tree(x, z, s, P);
   }
   for (let tries = 0, made = 0; tries < 5000 && made < 150; tries++) {                   // bushes, thickest along the trails
     const x = X0 + 1.5 + rand() * (W - 3), z = Z0 + 1.5 + rand() * (D - 3);
     if (!roomFor(x, z, 0.8) || !nearTrail(x, z, 2.2) || trunks.some((q) => Math.hypot(q[0] - x, q[1] - z) < 1.1)) continue;
-    B.add('leaves', x, groundAt(x, z) + 0.3, z, 0.8, 0.6, 0.8, { bevel: 0.14, tint: shade(0.8) }); made++;
+    fadeFor(x, z).add('leaves', x, groundAt(x, z) + 0.3, z, 0.8, 0.6, 0.8, { bevel: 0.14, tint: shade(0.8) }); made++;
   }
   // gardens round the houses, and tools left lying about. Goats walk wherever it is open.
   const clearOf = (x, z, pad) => land(Math.floor(x), Math.floor(z)) && !inTavern(x, z, pad) && !ponds.some((p) => within(p, x, z, 0.4)) && !trunks.some((q) => Math.hypot(q[0] - x, q[1] - z) < 0.5 + pad) && Math.hypot(x - fire.x, z - fire.z) > 1.3 + pad;
@@ -400,7 +513,9 @@ export function buildTown() {
   const grand = rng(4242);
   lots.forEach((p, i) => garden(B, grand, p.x, p.z, i, (x, z) => clearOf(x, z, 0.1) && !onPlot(x, z, 0.1) && !pathCells.has(key(Math.floor(x), Math.floor(z))) && !lots.some((q) => q !== p && x > q.x - 0.2 && x < q.x + 3.2 && z > q.z - 0.2 && z < q.z + 2.2)));
   tools(B, grand, [['fork', yard.barn.x + 2.3, yard.barn.z + 1.2], ['bucket', yard.barn.x - 0.4, yard.barn.z + 2.6], ['spade', yard.mill.x - 2.0, yard.mill.z + 0.9], ['bucket', hub[0] - 1.9, hub[1] + 0.9]]);
-  const openTo = (x, z) => clearOf(x, z, 0.35) && !inHouse(x, z, 1.15) && !onPlot(x, z, 0.4) && out(x, z) < FIELDS[0] + 1 && Math.hypot(x - pot.x, z - pot.z) > 0.9;
+  let houses = 0;                  // how many residents' houses stand (setHouses)
+  const houseBuilt = (x, z) => zones.some((Z) => Z.n < houses && (x > Z.px - 0.3 && x < Z.px + 3.3 && z > Z.pz - 0.3 && z < Z.pz + 3.3 || [Z.field, ...Z.extras].some((F) => x > F.x0 - 1 && x < F.x1 + 2 && z > F.z0 - 1 && z < F.z1 + 2)));
+  const openTo = (x, z) => clearOf(x, z, 0.35) && !houseBuilt(x, z) && !inHouse(x, z, 1.15) && !onPlot(x, z, 0.4) && out(x, z) < NEAR + 1 && !farmAt(x, z, 1) && Math.hypot(x - pot.x, z - pot.z) > 0.9;
   const TEAL = '#2dffc8', VIOLET = '#9a5cff', PINK = '#ff4fa3', CYAN = '#49c8ff';
   const glow = { '#ffd27a': { emissive: new THREE.Color(0xffb050), emissiveIntensity: 3.0 } };
   for (const c of [TEAL, VIOLET, PINK, CYAN]) glow[c] = { emissive: new THREE.Color(c), emissiveIntensity: 1.1 };
@@ -414,8 +529,8 @@ export function buildTown() {
   const patches = [];
   for (let tries = 0; tries < 6000 && patches.length < 48; tries++) {
     const x = X0 + 2 + rand() * (W - 4), z = Z0 + 2 + rand() * (D - 4);
-    if (!roomFor(x, z, 0.9) || !nearTrail(x, z, 2.0) || patches.some((q) => Math.hypot(q[0] - x, q[1] - z) < 5)) continue;
-    if (out(x, z) < FIELDS[0] && rand() < 0.75) continue;                       // the houses have light enough of their own
+    if (!roomFor(x, z, 0.9) || !nearTrail(x, z, 2.0) || inZone(x, z, 1.2) || patches.some((q) => Math.hypot(q[0] - x, q[1] - z) < 5)) continue;
+    if (out(x, z) < NEAR && rand() < 0.75) continue;                       // the houses have light enough of their own
     patches.push([x, z, [TEAL, VIOLET, PINK, CYAN][patches.length % 4]]);
   }
   const sporefall = field[3], gallery = field[1];
@@ -438,7 +553,7 @@ export function buildTown() {
   const MX = X0 + W / 2, MZ = Z0 + D / 2; sun.position.set(MX - 24, 33, MZ + 34.5); sun.target.position.set(MX, 0, MZ);
   sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0015; sun.shadow.normalBias = 0.05;
   sun.shadow.autoUpdate = false; sun.shadow.needsUpdate = true;      // nothing that casts a shadow here moves: draw the shadows once
-  Object.assign(sun.shadow.camera, { left: -72, right: 72, top: 50, bottom: -50, near: 1, far: 170 });
+  Object.assign(sun.shadow.camera, { left: -90, right: 90, top: 62, bottom: -62, near: 1, far: 170 });
   group.add(sun, sun.target, new THREE.HemisphereLight(0x9aa6ff, 0x4a3668, 1.5));
   // Only the fire is a live light (it flickers). Every other lamp is stored in the bricks.
   const lamp = (hex, x, y, z, power, reach) => B.glow(hex, x, y, z, power, reach);
@@ -462,16 +577,23 @@ export function buildTown() {
   for (const s of secrets) lamp({ orchard: 0xffb060, shrine: 0x3af0e0, cove: 0xffb060, circle: 0x7ce8ff, meadow: 0xff9ac0 }[s.id], s.x, 1.6, s.z + 0.5, 11, 8);
   for (const f of field) { lamp(f.glow, f.x + 0.5, 0.9, f.z + 2.5, 11, 7); halo(f.glow, f.x + 0.5, 1.0, f.z + 2.4, 3.6); }
   B.build(group, glow);
+  const fadeGroups = fades.map((P, n) => { if (!n) return null; const g = new THREE.Group(); P.build(g, glow); group.add(g); return g; });
   const mill = new THREE.Group(), M = new Bricks(rand); M.glows = B.glows; M.near = B.near; M.far = B.far; sails(M); M.build(mill, glow); mill.position.set(yard.mill.x, SAILS.y, yard.mill.z + SAILS.dz); for (const m of mill.children) m.castShadow = false; group.add(mill);
   // ── the plots: staked out and empty, or with their building standing ──
   const FORGE = '#ff9a40', GLASS = '#9fe8d8', flat = { gap: 0, bevel: 0.02 };
+  const PELLET = '#ffc040'; glow[PELLET] = { emissive: new THREE.Color(0xffa020), emissiveIntensity: 1.6 };
   glow[FORGE] = { emissive: new THREE.Color(0xff7a20), emissiveIntensity: 2.6 }; glow[GLASS] = { emissive: new THREE.Color(0x2dffc8), emissiveIntensity: 0.5 };
+  // every shop its own roof colour, and some turned to face another way (quarter turns: 1 faces east instead of south)
+  const ROOFS = { smith: [0.22, 0.24, 0.32], armourer: [0.2, 0.46, 0.3], library: [0.2, 0.28, 0.62], hunter: [1, 0.82, 0.74], pets: [0.62, 0.42, 0.3] };      // the first three painted plaster, the hunter's red tiles
+  const TURN = { armourer: 1, library: 1, herbs: 1, trader: 1 };
+  const turned = (P, cx, cz, q) => { if (!q) return P; const T = Object.create(P);       // the same bricks, laid a quarter turn round the plot's middle
+    T.add = (m, x, y, z, w, h, d, opts) => P.add(m, cx + (z - cz), y, cz - (x - cx), d, h, w, opts); return T; };
   const MODELS = {
     // a stone forge with a glowing mouth, a chimney, an anvil outside
-    smith(P, x, z) { walls(P, x, z, 3, 2, 2, 'rock'); roof(P, x, z, 3, 2, 2, [0.55, 0.55, 0.66]); P.add('rock', x + 2.5, 3.4, z + 0.6, 0.7, 1.6, 0.7, { tint: shade(0.7) });
+    smith(P, x, z) { walls(P, x, z, 3, 2, 2, 'rock'); roof(P, x, z, 3, 2, 2, ROOFS.smith, 'plaster'); P.add('rock', x + 2.5, 3.4, z + 0.6, 0.7, 1.6, 0.7, { tint: shade(0.7) });
       P.add(FORGE, x + 1.0, 0.7, z + 2.03, 0.9, 0.8, 0.08, flat); P.add('#2a2a34', x + 2.3, 0.22, z + 2.6, 0.5, 0.44, 0.4, o); P.add('#3a3a46', x + 2.3, 0.52, z + 2.6, 0.9, 0.18, 0.36, o); },
     // plaster and timber, a shield on the wall, a suit of armour on a stand
-    armourer(P, x, z) { walls(P, x, z, 3, 2, 2, 'plaster', [0.93, 0.93, 0.93]); roof(P, x, z, 3, 2, 2, [0.75, 0.9, 1.0]);
+    armourer(P, x, z) { walls(P, x, z, 3, 2, 2, 'plaster', [0.93, 0.93, 0.93]); roof(P, x, z, 3, 2, 2, ROOFS.armourer, 'plaster');
       for (const cx of [x, x + 3]) P.add(beam, cx, 1.0, z + 2, 0.2, 2.0, 0.2, o); P.add('#3f6fb0', x + 0.9, 1.2, z + 2.06, 0.6, 0.7, 0.08, flat); P.add('#ffd27a', x + 0.9, 1.2, z + 2.11, 0.2, 0.24, 0.04, flat);
       P.add(wood2, x + 2.3, 0.5, z + 2.6, 0.1, 1.0, 0.1, o); P.add('#9c9aa6', x + 2.3, 0.85, z + 2.6, 0.5, 0.55, 0.3, flat); P.add('#d6d4dc', x + 2.3, 1.28, z + 2.6, 0.3, 0.3, 0.3, flat); },
     // an open stall: striped awning, a counter, crates and wares
@@ -480,11 +602,50 @@ export function buildTown() {
       P.add('planks', x + 1.5, 0.45, z + 2.0, 2.6, 0.9, 0.6, { bevel: 0.04 }); for (const [dx, c] of [[0.5, '#ff4fa3'], [1.1, '#49c8ff'], [1.7, '#ffd27a'], [2.3, '#9a5cff']]) P.add(c, x + dx, 1.0, z + 2.0, 0.26, 0.2, 0.26, flat);
       P.add('planks', x + 0.6, 0.3, z + 0.8, 0.7, 0.6, 0.7, { bevel: 0.06 }); P.add('planks', x + 2.2, 0.35, z + 0.9, 0.8, 0.7, 0.8, { bevel: 0.06 }); },
     // tall and narrow, two storeys of lit windows under a blue roof
-    library(P, x, z) { walls(P, x + 0.5, z, 2, 2, 4, 'plaster', [0.9, 0.92, 1.0]); roof(P, x + 0.5, z, 2, 2, 4, [0.5, 0.62, 1.0]);
+    library(P, x, z) { walls(P, x + 0.5, z, 2, 2, 4, 'plaster', [0.9, 0.92, 1.0]); roof(P, x + 0.5, z, 2, 2, 4, ROOFS.library, 'plaster');
       for (const y of [1.2, 3.0]) for (const dx of [1.0, 2.0]) P.add('#ffd27a', x + dx, y, z + 2.04, 0.4, 0.6, 0.06, flat); P.add(beam, x + 1.5, 2.05, z + 2.03, 2.1, 0.16, 0.1, o); P.add(wood2, x + 1.5, 0.5, z + 2.05, 0.5, 1.0, 0.06, o); },
     // a glasshouse on a low wall, pots of green, glowing caps
     herbs(P, x, z) { walls(P, x, z, 3, 2, 1, 'rock'); for (let i = 0; i < 3; i++) for (let k = 0; k < 2; k++) P.add(GLASS, x + i + 0.5, 1.5, z + k + 0.5, 0.94, 0.96, 0.94, flat);
       P.add(GLASS, x + 1.5, 2.2, z + 1, 2.2, 0.5, 1.3, flat); for (const [dx, c] of [[0.5, TEAL], [1.5, '#5aa84e'], [2.5, VIOLET]]) { P.add('#8a5c38', x + dx, 0.15, z + 2.6, 0.34, 0.3, 0.34, flat); P.add(c, x + dx, 0.45, z + 2.6, 0.3, 0.3, 0.3, flat); } },
+    // a log hut under a green roof: antlers over the door, a net on the wall, a barrel of glowing pellets (the cages are added by setCaught)
+    hunter(P, x, z) { const cord = '#d8c898', horn = '#eadfc0'; walls(P, x, z, 3, 2, 2, 'plaster', [1, 0.9, 0.76]); roof(P, x, z, 3, 2, 2, ROOFS.hunter);
+      for (const cx of [x, x + 1.5, x + 3]) P.add(beam, cx, 1.0, z + 2.03, 0.16, 2.0, 0.16, o); P.add(beam, x + 1.5, 1.95, z + 2.03, 3.1, 0.14, 0.14, o); P.add(beam, x + 1.5, 0.08, z + 2.03, 3.1, 0.14, 0.14, o);
+      P.add(wood2, x + 0.8, 0.55, z + 2.05, 0.62, 1.1, 0.06, o); P.add('#ffd27a', x + 0.8, 0.8, z + 2.1, 0.12, 0.12, 0.04, flat);
+      P.add('#ffd27a', x + 2.3, 1.15, z + 2.04, 0.42, 0.42, 0.06, flat); for (const [dx, dy, w, h] of [[0, 0, 0.46, 0.05], [0, 0, 0.05, 0.46]]) P.add(beam, x + 2.3, 1.15 + dy, z + 2.08, w, h, 0.05, o);
+      P.add('planks', x + 0.8, 1.5, z + 2.06, 0.46, 0.14, 0.08, { bevel: 0.02 });
+      for (const s of [-1, 1]) { P.add(horn, x + 0.8 + s * 0.24, 1.72, z + 2.08, 0.07, 0.38, 0.07, flat); P.add(horn, x + 0.8 + s * 0.34, 1.98, z + 2.08, 0.07, 0.3, 0.07, flat); P.add(horn, x + 0.8 + s * 0.2, 2.0, z + 2.08, 0.18, 0.06, 0.06, flat); P.add(horn, x + 0.8 + s * 0.42, 2.14, z + 2.08, 0.06, 0.2, 0.06, flat); }
+      for (let k = 0; k < 6; k++) P.add(cord, x + 1.55 + k * 0.14, 0.95, z + 2.04, 0.03, 0.9, 0.03, flat); for (let j = 0; j < 5; j++) P.add(cord, x + 1.97, 0.58 + j * 0.2, z + 2.04, 0.85, 0.03, 0.03, flat);
+      P.add(wood2, x + 1.5, 1.45, z + 2.05, 0.04, 0.04, 0.1, flat);
+      // the barrel, on the left, heaped with pellets
+      P.add('planks', x - 0.5, 0.36, z + 1.1, 0.72, 0.72, 0.72, { bevel: 0.07 }); for (const y of [0.16, 0.58]) P.add('#3a3a46', x - 0.5, y, z + 1.1, 0.76, 0.06, 0.76, o);
+      for (const [dx, dz, dy] of [[-0.15, -0.12, 0.8], [0.12, -0.08, 0.82], [0, 0.14, 0.82], [-0.18, 0.1, 0.8], [0.18, 0.15, 0.8], [0.02, -0.02, 0.92]]) P.add(PELLET, x - 0.5 + dx, dy, z + 1.1 + dz, 0.2, 0.18, 0.2, { gap: 0, bevel: 0.07 });
+      P.add('planks', x - 0.35, 0.18, z + 1.85, 0.5, 0.36, 0.42, { bevel: 0.05 }); P.add(PELLET, x - 0.35, 0.44, z + 1.85, 0.16, 0.14, 0.16, { gap: 0, bevel: 0.06 }); },
+    // the Dungeon Hiring Hall: a long cream hall under a mossy green roof, window boxes in every colour, two banners, paint pots and a cart of flowers outside
+    hall(P, x, z) { walls(P, x, z, 3, 2, 2, 'plaster', [1, 0.94, 0.78]); roof(P, x, z, 3, 2, 2, [0.28, 0.6, 0.34]);
+      for (const cx of [x, x + 1.5, x + 3]) P.add(beam, cx, 1.0, z + 2.03, 0.16, 2.0, 0.16, o); P.add(beam, x + 1.5, 1.95, z + 2.03, 3.1, 0.14, 0.14, o); P.add(beam, x + 1.5, 0.08, z + 2.03, 3.1, 0.14, 0.14, o);
+      P.add(wood2, x + 1.5, 0.55, z + 2.05, 0.7, 1.1, 0.06, o); P.add('#ffd27a', x + 1.5, 0.95, z + 2.1, 0.5, 0.22, 0.04, flat);
+      for (const dx of [0.65, 2.35]) { P.add('#ffd27a', x + dx, 1.25, z + 2.04, 0.5, 0.5, 0.06, flat); P.add(wood2, x + dx, 0.88, z + 2.14, 0.66, 0.16, 0.2, o); ['#ff5a8a', '#ffd23a', '#9a6aff', '#46c8e8', '#ff8a2a'].forEach((c, k) => P.add(c, x + dx - 0.26 + k * 0.13, 1.02 + (k % 2) * 0.05, z + 2.14, 0.1, 0.16, 0.1, flat)); }
+      for (const [dx, c] of [[0.1, '#e8453c'], [2.9, '#3b7be0']]) { P.add(c, x + dx, 1.5, z + 2.08, 0.34, 0.8, 0.05, flat); P.add('#ffd23a', x + dx, 1.05, z + 2.1, 0.34, 0.08, 0.05, flat); }
+      P.add(wood2, x + 1.5, 2.35, z + 2.1, 0.9, 0.34, 0.06, o); P.add('#ff5a8a', x + 1.3, 2.35, z + 2.15, 0.14, 0.14, 0.04, flat); P.add('#46c8e8', x + 1.55, 2.35, z + 2.15, 0.14, 0.14, 0.04, flat); P.add('#ffd23a', x + 1.8, 2.35, z + 2.15, 0.14, 0.14, 0.04, flat);
+      [['#e8453c', 0], ['#46c8e8', 1], ['#ffd23a', 2], ['#58d058', 3]].forEach(([c, k]) => { P.add('#8a8a94', x + 3.55, 0.16, z + 0.6 + k * 0.38, 0.3, 0.32, 0.3, { gap: 0, bevel: 0.05 }); P.add(c, x + 3.55, 0.34, z + 0.6 + k * 0.38, 0.26, 0.06, 0.26, flat); });
+      P.add('planks', x - 0.55, 0.3, z + 1.5, 0.8, 0.5, 0.9, { bevel: 0.05 }); [['#ff5a8a', 0], ['#ffd23a', 1], ['#9a6aff', 2], ['#fff', 3]].forEach(([c, k]) => P.add(c, x - 0.75 + (k % 2) * 0.35, 0.62, z + 1.25 + (k >> 1) * 0.5, 0.26, 0.24, 0.26, flat)); },
+    // the Creature Shop: a low barn under an orange roof with a hutch, a hanging birdcage, and a pen of small animals out the front
+    creatures(P, x, z) { walls(P, x, z, 3, 2, 2, 'plaster', [0.95, 0.84, 0.66]); roof(P, x, z, 3, 2, 2, [1, 0.62, 0.3]);
+      for (const cx of [x, x + 3]) P.add(beam, cx, 1.0, z + 2.03, 0.16, 2.0, 0.16, o); P.add(beam, x + 1.5, 1.95, z + 2.03, 3.1, 0.14, 0.14, o);
+      P.add(wood2, x + 0.8, 0.55, z + 2.05, 0.62, 1.1, 0.06, o); P.add('#ffd27a', x + 2.2, 1.2, z + 2.04, 0.5, 0.5, 0.06, flat); P.add(beam, x + 2.2, 1.2, z + 2.08, 0.5, 0.04, 0.05, o); P.add(beam, x + 2.2, 1.2, z + 2.08, 0.04, 0.5, 0.05, o);
+      P.add(wood2, x + 3.35, 1.2, z + 1.3, 0.05, 0.05, 0.9, o); P.add('#c8a040', x + 3.35, 0.85, z + 1.5, 0.34, 0.4, 0.34, flat); P.add('#ffd23a', x + 3.35, 0.7, z + 1.5, 0.16, 0.16, 0.16, flat);
+      for (let i = 0; i <= 3; i++) for (const cz of [z + 2.7, z + 3.9]) if (i % 1 === 0) P.add('#f6efd8', x + i, 0.3, cz, 0.1, 0.6, 0.1, o); for (const cz of [z + 2.7, z + 3.9]) P.add('#f6efd8', x + 1.5, 0.42, cz, 3, 0.07, 0.07, o); for (const cx of [x, x + 3]) P.add('#f6efd8', cx, 0.42, z + 3.3, 0.07, 0.07, 1.2, o);
+      [['#f4f0e8', 0.5, 0.3], ['#b07840', 1.4, 0.34], ['#e89a4a', 2.2, 0.28], ['#8a8a96', 2.7, 0.24]].forEach(([c, dx, s], k) => { P.add(c, x + dx, s / 2, z + 3.2 + (k % 2) * 0.3, s * 1.2, s, s * 0.8, flat); P.add(c, x + dx + s * 0.55, s * 0.9, z + 3.2 + (k % 2) * 0.3, s * 0.5, s * 0.5, s * 0.5, flat); });
+      P.add('planks', x - 0.5, 0.3, z + 0.7, 0.8, 0.6, 0.7, { bevel: 0.05 }); P.add('#ffd27a', x - 0.5, 0.35, z + 1.06, 0.4, 0.3, 0.04, flat); P.add(wood2, x - 0.5, 0.64, z + 0.7, 0.9, 0.06, 0.8, o); },
+    // the Pet shop: a roofed shed with hay bales, a fenced yard in front with a water trough, and a sign with a paw print
+    pets(P, x, z) { const hay = '#e0b84c', hay2 = '#c89a38', rail = '#c9b98a';
+      walls(P, x, z, 3, 1, 2, 'plaster', [1, 0.93, 0.8]); roof(P, x, z, 3, 2, 2, ROOFS.pets);
+      for (const cx of [x + 0.1, x + 2.9]) P.add(wood2, cx, 1.0, z + 1.9, 0.14, 2.0, 0.14, o);
+      P.add(hay, x + 0.8, 0.3, z + 0.6, 0.9, 0.6, 0.7, { bevel: 0.05 }); P.add(hay2, x + 1.9, 0.3, z + 0.6, 0.8, 0.6, 0.7, { bevel: 0.05 }); P.add(hay, x + 1.3, 0.8, z + 0.6, 0.8, 0.4, 0.6, { bevel: 0.05 });
+      P.add('planks', x + 1.5, 1.7, z + 1.95, 1.3, 0.42, 0.08, { gap: 0, bevel: 0.02 }); for (const [dx, dy, w, h] of [[0, -0.06, 0.2, 0.16], [-0.2, 0.07, 0.07, 0.09], [-0.07, 0.1, 0.07, 0.09], [0.07, 0.1, 0.07, 0.09], [0.2, 0.07, 0.07, 0.09]]) P.add(rail, x + 1.5 + dx, 1.7 + dy, z + 2.02, w, h, 0.04, flat);
+      for (const cx of [x + 0.1, x + 1.5, x + 2.9]) P.add(wood2, cx, 0.35, z + 2.9, 0.12, 0.7, 0.12, o); for (const cz of [z + 2.2, z + 2.55]) { P.add(wood2, x + 0.1, 0.35, cz, 0.12, 0.7, 0.12, o); P.add(wood2, x + 2.9, 0.35, cz, 0.12, 0.7, 0.12, o); }
+      P.add(rail, x + 0.75, 0.5, z + 2.9, 1.3, 0.07, 0.07, o); P.add(rail, x + 2.2, 0.5, z + 2.9, 1.3, 0.07, 0.07, o); P.add(rail, x + 0.1, 0.5, z + 2.5, 0.07, 0.07, 0.8, o); P.add(rail, x + 2.9, 0.5, z + 2.5, 0.07, 0.07, 0.8, o);
+      P.add('planks', x + 2.2, 0.2, z + 2.4, 0.9, 0.34, 0.4, { bevel: 0.04 }); P.add('#49c8ff', x + 2.2, 0.38, z + 2.4, 0.74, 0.05, 0.26, flat); P.add('#f6efd8', x + 0.8, 0.12, z + 2.45, 0.34, 0.24, 0.34, flat); },
     // a fenced garden: a bench, a tree, flowers, and the cat
     park(P, x, z) { for (let i = 0; i <= 3; i++) for (const [cx, cz] of [[x + i, z], [x + i, z + 3], [x, z + i], [x + 3, z + i]]) if (!(cz === z + 3 && i === 1) && !(cz === z + 3 && i === 2)) P.add('#f6efd8', cx, 0.3, cz, 0.1, 0.6, 0.1, o);
       P.add('#f6efd8', x + 1.5, 0.42, z, 3, 0.07, 0.07, o); P.add('#f6efd8', x, 0.42, z + 1.5, 0.07, 0.07, 3, o); P.add('#f6efd8', x + 3, 0.42, z + 1.5, 0.07, 0.07, 3, o);
@@ -503,10 +664,96 @@ export function buildTown() {
     S.add('#c9b98a', p.x + 1.5, 0.45, p.z + 0.1, 2.8, 0.04, 0.04, o); S.add('#c9b98a', p.x + 0.1, 0.45, p.z + 1.5, 0.04, 0.04, 2.8, o);
     S.add('#c9b98a', p.x + 1.5, 0.45, p.z + 2.9, 2.8, 0.04, 0.04, o); S.add('#c9b98a', p.x + 2.9, 0.45, p.z + 1.5, 0.04, 0.04, 2.8, o);
     S.add(wood2, p.x + 1.5, 0.5, p.z + 3.25, 0.12, 1.0, 0.12, o); S.add('planks', p.x + 1.5, 0.95, p.z + 3.27, 0.9, 0.5, 0.08, { gap: 0, bevel: 0.02 });
-    MODELS[p.building](H, p.x, p.z);
+    if (p.building === 'hall' || p.building === 'creatures') { lamp(0xffc880, p.x + 1.5, 1.4, p.z + 3.4, 8, 6); lamp(p.building === 'hall' ? 0xff7ac0 : 0xffb050, p.x + 3.4, 0.9, p.z + 1.4, 4, 4); }
+    if (p.building === 'hunter') { lamp(0xffc070, p.x + 0.8, 1.5, p.z + 3.6, 8, 6); lamp(0xffb040, p.x - 0.5, 1.1, p.z + 1.1 + 1, 3.5, 3.5); lamp(0xffc070, p.x + 3.4, 1.4, p.z + 2.6, 6, 5); }
+    MODELS[p.building](turned(H, p.x + 1.5, p.z + 1.5, TURN[p.building] || 0), p.x, p.z + (p.building === 'hunter' ? 1 : 0));      // the hunter's hut stands a tile forward, so that it shows
     S.build(staked, glow); H.build(built, glow); built.visible = false; group.add(staked, built);
     return { building: p.building, staked, built };
   });
+  // ── residents' houses: each zone shows grass (the woods came down; the house is not bought), stakes (the next house to buy) or the house, its garden, lane and field ──
+  const turn = (P, cx, cz, q) => { let T = P; for (let i = 0; i < q; i++) T = turned(T, cx, cz, 1); return T; };      // q quarter turns: the way the door faces
+  const toWorld = (q, cx, cz, a, b) => { for (let i = 0; i < q; i++) [a, b] = [cx + (b - cz), cz - (a - cx)]; return [a, b]; };      // a point in the house's own frame (door south), where it is in the town
+  const SIDEWAYS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+  const houseViews = zones.map((Z) => {
+    const before = new THREE.Group(), staked = new THREE.Group(), built = new THREE.Group(), G = new Bricks(rand), S = new Bricks(rand), H = new Bricks(rand), zr = rng(9100 + Z.n * 31);
+    for (const P of [G, S, H]) { P.glows = B.glows; P.near = B.near; P.far = B.far; }
+    const cx = Z.px + 1.5, cz = Z.pz + 1.5, F = Z.field, inF = (x, z) => x >= F.x0 && x <= F.x1 && z >= F.z0 && z <= F.z1, laneSet = new Set(Z.lane.map(([x, z]) => key(x, z)));
+    const plotCells = []; for (let dz = 0; dz < 3; dz++) for (let dx = 0; dx < 3; dx++) plotCells.push([Z.px + dx, Z.pz + dz]);
+    const fieldCells = []; for (let z = F.z0; z <= F.z1; z++) for (let x = F.x0; x <= F.x1; x++) fieldCells.push([x, z]);
+    const gateCell = Z.gate ? Z.gate.split(',').map(Number) : null;
+    const tile = (P, x, z, top, tint) => P.add('dirt', x + 0.5, -0.5, z + 0.5, 1, 1, 1, { gap: 0.02, bevel: 0.045, lid: level(x, z), top, tint });
+    for (const [x, z] of [...plotCells, ...Z.lane, ...fieldCells, ...(gateCell ? [gateCell] : [])]) tile(G, x, z, 'grass', shade());      // while it is woods
+    Z.crop = CROPS[(Z.n * 3 + 7) % CROPS.length];
+    const pale = [1.55, 1.42, 1.12], soil = Z.crop === 'hay' ? SOIL.hay : [0.86, 0.66, 0.6], tinted = (t) => { const k = shade(); return [k[0] * t[0], k[1] * t[1], k[2] * t[2]]; };
+    for (const [x, z] of plotCells) tile(H, x, z, 'dirt', shade());
+    for (const [x, z] of [...Z.lane, ...(gateCell ? [gateCell] : [])]) tile(H, x, z, 'dirt', tinted(pale));
+    for (const [x, z] of fieldCells) tile(H, x, z, 'dirt', tinted(soil));
+    // the house, turned to face its door, with its garden
+    const lampAt = (hex, x, y, z, power, reach) => { const [wx, wz] = toWorld(Z.dir, cx, cz, x, z); B.glow(hex, wx, y, wz, power, reach); };
+    const HT = turn(H, cx, cz, Z.dir);
+    residence(HT, zr, Z.px, Z.pz, Z.n, lampAt);
+    const openG = (a, b) => { const [wx, wz] = toWorld(Z.dir, cx, cz, a, b), ix = Math.floor(wx), iz = Math.floor(wz); return land(ix, iz) && !laneSet.has(key(ix, iz)) && !inF(ix, iz) && !(ix >= Z.px && ix < Z.px + 3 && iz >= Z.pz && iz < Z.pz + 3); };
+    garden(HT, zr, Z.px, Z.pz, Z.n + 7, openG);
+    // an apple tree at the back of the yard, and a lamp post by the lane
+    { const [ax, az] = toWorld(Z.dir, cx, cz, cx + (Z.n % 2 ? 2.0 : -2.0), cz - 2.0);
+      H.add('bark', ax, 0.5, az, 0.3, 1.0, 0.3, { bevel: 0.06 }); H.add('leaves', ax, 1.45, az, 1.5, 0.9, 1.5, { bevel: 0.14, tint: shade(0.8) }); H.add('leaves', ax, 2.1, az, 0.95, 0.7, 0.95, { bevel: 0.12, tint: shade(0.8) });
+      for (const [dx, dy, dz] of [[0.55, 1.3, 0.3], [-0.5, 1.5, -0.4], [0.2, 1.1, -0.65], [-0.3, 1.9, 0.5]]) H.add('#e84a4a', ax + dx, dy, az + dz, 0.16, 0.16, 0.16, { gap: 0, bevel: 0.04 }); }
+    { const [dx, dz] = SIDEWAYS[(Z.dir + 1) % 4], lc = Z.lane[Math.min(1, Z.lane.length - 1)], lx = lc[0] + 0.5 + dx * 0.95, lz = lc[1] + 0.5 + dz * 0.95;
+      H.add(wood2, lx, 0.6, lz, 0.12, 1.2, 0.12, o); H.add(wood2, lx + 0.2, 1.15, lz, 0.4, 0.08, 0.08, o); H.add('#ffd27a', lx + 0.35, 0.98, lz, 0.22, 0.3, 0.22, { gap: 0, bevel: 0.04 });
+      B.glow(0xffc070, lx + 0.35, 1.0, lz, 5, 6); }
+    // the field: crops in rows, a scarecrow in some, and a fence of posts and rails with a gate
+    let gx = (F.x0 + F.x1) >> 1, gz = (F.z0 + F.z1) >> 1; if ((Z.along ? gz : gx) % 2 === 0) { if (Z.along) gz += gz < F.z1 ? 1 : -1; else gx += gx < F.x1 ? 1 : -1; }
+    for (const [x, z] of fieldCells) { if (x === gx && z === gz && (Z.crop === 'cabbage' || Z.crop === 'pumpkin' || Z.crop === 'hay')) scarecrow(H, x + 0.5, z + 0.5); else plant(H, rand, Z.crop, x, z, Z.along ? z : x, Z.along); }
+    const drawFence = (fence, hedge) => { const has = (x, z) => fence.has(key(x, z));
+    for (const c of fence) {
+      const [x, z] = c.split(',').map(Number);
+      if (hedge && hedge(x, z)) { H.add('leaves', x + 0.5, 0.45, z + 0.5, 1.0, 0.9, 1.0, { bevel: 0.16, tint: shade(0.75) }); continue; }
+      const nx = has(x - 1, z) + has(x + 1, z), nz = has(x, z - 1) + has(x, z + 1), end = nx + nz < 2, bend = nx && nz;
+      if (end || bend || (x + z) % 3 === 0) { const light = shade(0.9).map((v) => v * 1.35); H.add(wood, x + 0.5, end ? 0.62 : 0.55, z + 0.5, 0.2, end ? 1.24 : 1.1, 0.2, { gap: 0, bevel: 0.03, tint: light }); H.add(wood, x + 0.5, end ? 1.28 : 1.14, z + 0.5, 0.28, 0.08, 0.28, { gap: 0, bevel: 0.02, tint: light }); }
+      if (!has(x - 1, z) && has(x + 1, z)) { let n = 1; while (has(x + n, z)) n++; for (const y of [0.45, 0.82]) H.add(wood, x + n / 2, y, z + 0.5, n, 0.13, 0.13, { gap: 0, bevel: 0.03, tint: [1.3, 1.3, 1.3] }); }
+      if (!has(x, z - 1) && has(x, z + 1)) { let n = 1; while (has(x, z + n)) n++; for (const y of [0.45, 0.82]) H.add(wood, x + 0.5, y, z + n / 2, 0.13, 0.13, n, { gap: 0, bevel: 0.03, tint: [1.3, 1.3, 1.3] }); }
+    }
+    };
+    drawFence(Z.fence);
+    // the extra fields
+    Z.extras.forEach((E, i) => {
+      const cells = []; for (let z = E.z0; z <= E.z1; z++) for (let x = E.x0; x <= E.x1; x++) cells.push([x, z]);
+      const g = E.fenceInfo.gate ? E.fenceInfo.gate.split(',').map(Number) : null, crop = CROPS[(Z.n * 3 + 7 + (i + 1) * 5) % CROPS.length], sc = crop === 'hay' ? SOIL.hay : [0.86, 0.66, 0.6];
+      for (const [x, z] of [...cells, ...(g ? [g] : [])]) { tile(G, x, z, 'grass', shade()); tile(H, x, z, 'dirt', tinted(g && x === g[0] && z === g[1] ? pale : sc)); }
+      for (const [x, z] of cells) plant(H, rand, crop, x, z, E.along ? z : x, E.along);
+      drawFence(E.fenceInfo.fence, (x, z) => E.hedge && z === E.z0 - 1 && x > E.x0 - 1 && x < E.x1 + 1);
+    });
+    // staked out: the corners of the house and of its field, strung with cord, and a sign
+    const stakes = (x0, z0, x1, z1) => { for (const [px, pz] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) S.add(wood2, px, 0.4, pz, 0.14, 0.8, 0.14, o); for (const [ax, az, w, d] of [[(x0 + x1) / 2, z0, x1 - x0, 0.04], [(x0 + x1) / 2, z1, x1 - x0, 0.04], [x0, (z0 + z1) / 2, 0.04, z1 - z0], [x1, (z0 + z1) / 2, 0.04, z1 - z0]]) S.add('#c9b98a', ax, 0.6, az, w, 0.04, d, o); };
+    stakes(Z.px + 0.1, Z.pz + 0.1, Z.px + 2.9, Z.pz + 2.9); stakes(F.x0, F.z0, F.x1 + 1, F.z1 + 1);
+    { const [dx, dz] = SIDEWAYS[Z.dir], sx = cx + dx * 2.1 + SIDEWAYS[(Z.dir + 1) % 4][0] * 0.9, sz = cz + dz * 2.1 + SIDEWAYS[(Z.dir + 1) % 4][1] * 0.9;
+      S.add(wood2, sx, 0.55, sz, 0.12, 1.1, 0.12, o); S.add('planks', sx, 1.05, sz, 0.9, 0.55, 0.08, { gap: 0, bevel: 0.02 }); S.add('#f1e8cf', sx, 1.05, sz + 0.05, 0.6, 0.3, 0.02, o); }
+    G.build(before, glow); S.build(staked, glow); H.build(built, glow); staked.visible = built.visible = false; group.add(before, staked, built);
+    // where the resident stands: on the grass in front of the house, off to one side of the door
+    const [fdx, fdz] = SIDEWAYS[Z.dir], [pdx, pdz] = SIDEWAYS[(Z.dir + 3) % 4];
+    return { Z, before, staked, built, stand: [cx + fdx * 2.3 + pdx * 1.3, cz + fdz * 2.3 + pdz * 1.3] };
+  });
+  // the people who move in stand in their own gardens (quests.js says which house each lives in)
+  const houseFolk = Object.fromEntries(Object.entries(GIVERS).filter(([, g]) => g.home).map(([id, g]) => [id, (houseViews[g.home - 1] || { stand: [hub[0] + 2, hub[1] + 2] }).stand]));
+  const houseSites = zones.map((Z) => ({ id: 'house:' + (Z.n + 1), name: "Residents' house " + (Z.n + 1), house: Z.n + 1, area: 1, at: new THREE.Vector3(Z.px + 1.5, 0.9, Z.pz + 1.5), reach: 2.4 }));
+  // ── the monster hunter's cages: one for each monster waiting to be sold, six at most, stacked beside the hut ──
+  const HUNTED = { slime: '#5aff9a', slimelet: '#5aff9a', bat: '#a890e0', spider: '#e0704a', beetle: '#9ad040', sporeling: '#ff7ac0', wasp: '#ffd830', frog: '#80e050', crab: '#ff8a68', mimic: '#d8a460', salamander: '#ff8a30', wisp: '#8ae8ff', golem: '#d8c090' };
+  const hut = plots.find((p) => p.building === 'hunter'), pens = hut ? Array.from({ length: 6 }, () => ({ group: new THREE.Group(), made: {}, shown: null })) : [];
+  for (const [i, pen] of pens.entries()) { pen.group.visible = false; group.add(pen.group); pen.at = [hut.x + 4.0, Math.floor(i / 3) * 0.8, hut.z + 1.9 + (i % 3) * 1.2]; }
+  const makeCage = (kind, [cx, y0, cz]) => {
+    const K = new Bricks(rand), iron = '#8a8aa2', bar = '#c4c4dc', s = 1.35; K.glows = B.glows; K.near = B.near; K.far = B.far;
+    const add = (m, dx, y, dz, w, h, d, op) => K.add(m, cx + dx * s, y0 + y * s, cz + dz * s, w * s, h * s, d * s, op);
+    add(iron, 0, 0.04, 0, 0.76, 0.08, 0.86, o);
+    for (const k of [-1, 1]) { add(iron, k * 0.35, 0.57, 0, 0.07, 0.07, 0.86, o); add(iron, 0, 0.57, k * 0.4, 0.76, 0.07, 0.07, o); }
+    for (const d of [-0.12, 0.12]) add(bar, d, 0.57, 0, 0.035, 0.05, 0.8, o);
+    for (const [dx, dz] of [[-0.35, -0.4], [0.35, -0.4], [-0.35, 0.4], [0.35, 0.4]]) add(iron, dx, 0.3, dz, 0.07, 0.5, 0.07, o);
+    for (let k = 0; k < 4; k++) { add(bar, 0.37, 0.31, -0.3 + k * 0.2, 0.035, 0.5, 0.035, o); add(bar, -0.35 + k * 0.23, 0.31, 0.42, 0.035, 0.5, 0.035, o); }
+    const col = HUNTED[kind] || '#8ac49a'; add(col, 0, 0.28, 0, 0.42, 0.36, 0.46, { gap: 0, bevel: 0.08 });
+    for (const k of [-1, 1]) { add('#fff7d0', 0.2, 0.34, k * 0.1, 0.03, 0.07, 0.07, flat); add('#2a1a22', 0.22, 0.33, k * 0.1, 0.02, 0.04, 0.04, flat); }
+    const g = new THREE.Group(); K.build(g, glow); return g;
+  };
+  for (const col of Object.values(HUNTED)) glow[col] = { emissive: new THREE.Color(col), emissiveIntensity: 0.55 };
+  const caughtKinds = (caught) => Object.entries(caught || {}).sort((a, b) => b[1].gold - a[1].gold).flatMap(([k, c]) => Array(c.n).fill(k)).slice(0, 6);
   // ── the hidden places: a thicket over each until somebody looks behind it ──
   const secretViews = secrets.map((s) => {
     const cover = new THREE.Group(), open = new THREE.Group(), K = new Bricks(rand), H = new Bricks(rand), glowing = (hex, k = 1.1) => { glow[hex] = { emissive: new THREE.Color(hex), emissiveIntensity: k }; return hex; }, parts = {};
@@ -517,9 +764,9 @@ export function buildTown() {
     if (s.id === 'circle') [1, 4, 7].forEach((i, n) => { const g = new THREE.Group(), P = new Bricks(rand); P.glows = B.glows; P.near = B.near; P.far = B.far; HIDDEN.stone(P, rand, s.x, s.z, i, '#7ce8ff'); P.build(g, glow); g.visible = false; open.add(g); parts['stone' + (n + 1)] = g; });
     return { id: s.id, cover, open, parts };
   });
-  let hillLand = null; const lightHere = (...a) => B.lightAt(...a);
+  let hillLand = null, cragLand = null; const lightHere = (...a) => B.lightAt(...a);
   // sprites take the same stored light, softened as the lantern's is in the dungeons
-  const spriteLight = (x, y, z, out) => { (hillLand && z > hillLand.edge ? hillLand.lightAt : lightHere)(x, y, z, 0, 0, 1, out, true); const k = 0.7 / (1 + 0.3 * Math.max(out[0], out[1], out[2])); out[0] *= k; out[1] *= k; out[2] *= k; return out; };
+  const spriteLight = (x, y, z, out) => { (cragLand && z > cragLand.edge ? cragLand.lightAt : hillLand && z > hillLand.edge ? hillLand.lightAt : lightHere)(x, y, z, 0, 0, 1, out, true); const k = 0.7 / (1 + 0.3 * Math.max(out[0], out[1], out[2])); out[0] *= k; out[1] *= k; out[2] *= k; return out; };
   for (const s of fittings) s.setLight(spriteLight(s.group.position.x, s.group.position.y + 0.6, s.group.position.z, [0, 0, 0]));
 
   // the heap of gold in the pot: it grows with what is in it
@@ -549,10 +796,11 @@ export function buildTown() {
 
   // ── area two, over the bridge at the end of the road ──
   hillLand = buildHills({ Bricks, through, road: roadOut, group, halo, flies, sheetOfWater }); strolls.bridge = hillLand.stroll; for (const s of hillLand.secrets) strolls[s.id] = s.way;
+  cragLand = buildCrags({ Bricks, through, fromWay: hillLand.northWay, group, halo, flies });       // area three, over the bridge at the north end of the hills
   group.add(manyHalos(halos, haloTex));
   // The sun's shadows reach over one island at a time: whichever is being looked at.
   let shadowed = 1; const sunAt = sun.position.clone(), aimAt = sun.target.position.clone();
-  const lookAt = (z) => { const area = z > hillLand.edge ? 2 : 1; if (area !== shadowed) { shadowed = area; const off = area === 2 ? hillLand.centre.z - 2 - MZ : 0; sun.position.set(sunAt.x, sunAt.y, sunAt.z + off); sun.target.position.set(aimAt.x, 0, aimAt.z + off); sun.shadow.needsUpdate = true; } return area; };
+  const lookAt = (z) => { const area = z > cragLand.edge ? 3 : z > hillLand.edge ? 2 : 1; if (area !== shadowed) { shadowed = area; const off = area === 3 ? cragLand.centre.z - 2 - MZ : area === 2 ? hillLand.centre.z - 2 - MZ : 0; sun.position.set(sunAt.x, sunAt.y, sunAt.z + off); sun.target.position.set(aimAt.x, 0, aimAt.z + off); sun.shadow.needsUpdate = true; } return area; };
 
   return {
     group, size: { w: W, d: D }, bounds: { x0: X0, x1: X1, z0: Z0 }, view: 56, centre: new THREE.Vector3(hub[0] + 1, 0, hub[1] + 1.5), home: new THREE.Vector3(hub[0], 0, hub[1] - 1), chimney: new THREE.Vector3(tx + 4.6, 5.7, tz + 1.5),
@@ -566,22 +814,62 @@ export function buildTown() {
       ...field.map((f) => ({ id: 'cave' + f.dungeon, name: f.name, at: new THREE.Vector3(f.x + 0.5, 1.4, f.z + 2.2), reach: 2.0, level: 1, dungeon: f.dungeon })),
       ...plots.map((p) => ({ id: p.id, name: p.name, at: new THREE.Vector3(p.x + 1.5, 0.5, p.z + 1.5), reach: 1.9, plot: true, building: p.building })),
       ...secrets.map((s) => ({ id: 'secret:' + s.id, secret: s.id, area: 1, at: new THREE.Vector3(s.x, 1.2, s.z), reach: 4.2 })),
-      ...hillLand.sites,
+      ...houseSites, ...hillLand.sites, ...cragLand.sites,
     ],
     // where adventurers stand about, the way to each dungeon's mouth by dungeon number, and the way in from the road
     spots: [[fire.x - 1.1, fire.z - 0.9], [fire.x + 1.2, fire.z - 1.0], [fire.x - 0.9, fire.z + 1.2], [fire.x + 1.4, fire.z + 0.8], [hub[0] + 0.3, hub[1] - 1.2]],
-    hills: hillLand, lookAt, openTo, turn(yaw) { flame.group.rotation.y = yaw; },
+    hills: hillLand, crags: cragLand, lookAt, openTo, turn(yaw) { flame.group.rotation.y = yaw; },
     // where the people with something to ask stand
     folk: { jory: [tx + T.w + 1.5, tz + T.d + 1.4], agnes: [yard.mill.x + 1.6, yard.mill.z + 2.0], dill: [yard.barn.x + 1.2, yard.barn.z + 2.6], hettie: [yard.hives.x + 1.0, yard.hives.z + 1.6],
-      ...Object.fromEntries(secrets.map((s) => [{ orchard: 'orla', shrine: 'moss', cove: 'nan', circle: 'ivo' }[s.id], [s.x + (s.id === 'cove' ? 0.2 : 2.5), s.z + (s.id === 'cove' ? 1.2 : 2.6)]]).filter(([k]) => k)), ...hillLand.folk },
+      ...Object.fromEntries(secrets.map((s) => [{ orchard: 'orla', shrine: 'moss', cove: 'nan', circle: 'ivo' }[s.id], [s.x + (s.id === 'cove' ? 0.2 : 2.5), s.z + (s.id === 'cove' ? 1.2 : 2.6)]]).filter(([k]) => k)), ...hillLand.folk, ...houseFolk },
     setFound(found = [], done = {}) { let changed = false; for (const v of [...secretViews, ...hillLand.secrets]) { const open = found.includes(v.id); if (v.open.visible !== open) { v.open.visible = open; v.cover.visible = !open; changed = true; } for (const [q, g] of Object.entries(v.parts || {})) if (g.visible !== !!done[q]) { g.visible = !!done[q]; changed = true; } } if (changed) sun.shadow.needsUpdate = true; },
-    wayToCave: ways[1], ways: { ...ways, ...hillLand.ways }, roadIn: roadOut.slice().reverse(), spriteLight, strolls, hub, door: [tx + 2.5, tz + T.d + 0.6],
+    houseSites, zones,
+    setHouses(n = 0) {      // how many residents' houses stand: show them, hide the woods they replaced, stake out the next
+      houses = n; let changed = false;
+      for (const v of houseViews) { const up = v.Z.n < n, next = v.Z.n === n; if (v.built.visible !== up) { v.built.visible = up; v.before.visible = !up; changed = true; } if (v.staked.visible !== next) { v.staked.visible = next; changed = true; } }
+      fadeGroups.forEach((g, i) => { if (g && g.visible !== n < i) { g.visible = n < i; changed = true; } });
+      if (changed) sun.shadow.needsUpdate = true;
+    },
+    wayToCave: ways[1], ways: { ...ways, ...hillLand.ways, ...cragLand.ways }, roadIn: roadOut.slice().reverse(), spriteLight, strolls, hub, door: [tx + 2.5, tz + T.d + 0.6],
     pot: new THREE.Vector3(pot.x, 1.0, pot.z), setGold(n) { const high = 0.04 + 0.5 * Math.min(1, n / 800); heap.scale.y = high; heap.position.y = 0.8 + high / 2; },
     // where someone stands when they are at a building, and which buildings are standing
-    places: Object.fromEntries(plots.map((p) => [p.building, [p.x + 1.5 + (p.building === 'park' || p.building === 'green' ? 0 : 0), p.building === 'park' || p.building === 'green' ? p.z + 1.9 : p.z + 3.5]])),
+    places: Object.fromEntries(plots.map((p) => [p.building, [p.x + 1.5, p.building === 'park' || p.building === 'green' ? p.z + 1.9 : p.z + 3.5 + (p.building === 'hunter' ? 1 : 0)]])),
+    // a settled dungeon: a white flag at its mouth and flowers round it (made the first time it is needed)
+    setSettled(ids = [], decor = {}) {
+      const want = new Set(ids.map(Number)); let changed = false;
+      for (const site of this.sites) {
+        if (!site.dungeon) continue;
+        const on = want.has(site.dungeon), owned = Number((decor || {})[site.dungeon]) || 0;
+        if (on && (!site.flag || site.flagOwned !== owned)) { if (site.flag) dropMark(site.flag); site.flag = settledMark(group, site, markKind(site), site.dungeon, owned, Bricks); site.flagOwned = owned; changed = true; }
+        if (site.flag && site.flag.visible !== on) { site.flag.visible = on; changed = true; }      // overrun: the dressing is put away until it is settled again
+      }
+      if (changed) sun.shadow.needsUpdate = true;
+    },
+    setCaught(caught = {}) {
+      const kinds = caughtKinds(caught); let changed = false;
+      pens.forEach((pen, i) => { const k = kinds[i] || null; if (pen.shown === k) return; if (pen.shown && pen.made[pen.shown]) pen.made[pen.shown].visible = false; if (k) { if (!pen.made[k]) { pen.made[k] = makeCage(k, pen.at); pen.group.add(pen.made[k]); } pen.made[k].visible = true; } pen.group.visible = !!k; pen.shown = k; changed = true; });
+      if (changed) sun.shadow.needsUpdate = true;
+    },
+    // what has been put up to keep monsters out (defmark.js): by dungeon, { gate, fort, tower, traps, guards, warn }. Rebuilt only when something new is bought.
+    setDefences(map = {}) {
+      let changed = false;
+      for (const site of this.sites) {
+        if (!site.dungeon) continue;
+        const h = map[site.dungeon] || {}, any = h.gate || h.tower || h.traps || h.guards, key = any ? [h.gate, h.fort, h.tower, h.traps, !!h.guards].join() : '';
+        if (site.defKey !== key) {
+          if (site.def) { group.remove(site.def); site.def.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); site.def = null; }
+          site.defKey = key; changed = true;
+          if (any) { const f = field.find((q) => q.dungeon === site.dungeon) || FIELD.find((q) => q.dungeon === site.dungeon) || SPOTS[site.dungeon] || {}; site.def = defenceMark(group, site, site.id === 'cave' ? 'hollow' : site.area >= 2 ? 'hills' : 'town', h, site.id === 'cave' ? '#2dffc8' : f.glow, site.area >= 2 ? f.ground : null); }
+        }
+        site.guardSpots = site.def && h.guards ? site.def.userData.spots : null;
+        if (site.def && site.def.userData.beacon.visible !== !!h.warn) { site.def.userData.beacon.visible = !!h.warn; changed = true; }
+      }
+      if (changed) sun.shadow.needsUpdate = true;
+    },
     setBuilt(built = {}) { let changed = false; for (const v of plotViews) { const up = !!built[v.building]; if (v.built.visible !== up) { v.built.visible = up; v.staked.visible = !up; changed = true; } } if (changed) sun.shadow.needsUpdate = true; },
     update(t, dt, viewHeightPx, fovDeg) {
       flame.update(dt); mill.rotation.z = -t * 0.35;
+      for (const site of this.sites) { const b = site.def && site.def.userData.beacon; if (b && b.visible) for (const m of b.userData.pulse) m.emissiveIntensity = 4.5 + 2.2 * Math.sin(t * 2.2); }      // a slow pulse in a warning (defmark.js)
       fireLight.intensity = 11 * (1 + 0.08 * Math.sin(t * 12.1) + 0.06 * Math.sin(t * 19.3 + 1) + 0.05 * Math.sin(t * 5.3));
       waterGroup.position.y = Math.sin(t * 0.7) * 0.015;
       flies.uniforms.uTime.value = t; flies.uniforms.uScale.value = viewHeightPx / (2 * Math.tan(THREE.MathUtils.degToRad(fovDeg) / 2));

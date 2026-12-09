@@ -6,7 +6,7 @@ const ask = (what) => (...args) => ipcRenderer.invoke(what, ...args);
 contextBridge.exposeInMainWorld('desk', {
   state: ask('game:state'),            // everything a window needs to draw the game as it stands
   run: ask('game:run'),                // one run's record, by id
-  begin: ask('game:begin'),            // name the first adventurer and send them in
+  begin: ask('game:begin'),            // (name, personality) the first adventurer, sent in
   send: ask('game:send'),              // (heroId, levelId, watch, [others who go along]) send someone out
   watch: ask('game:watch'),            // open the window for a run in progress
   nudge: ask('game:nudge'),            // (runId, step, kind) a nudge the player gave

@@ -10,11 +10,12 @@ import { getLevel } from './levels.js';
 import { webDesk } from './webdesk.js';
 import { DungeonRun, TICK, MOBS, heroStats, secretsOf, ratedOf, HARD } from './sim/run.js';
 import { CREATURE, CAST, KNOW_AT } from './sim/gear.js';
-import { moraleChange, LOOKS, runOptions, againWhy } from './game/state.js';
+import { moraleChange, LOOKS, runOptions, againWhy, popOf } from './game/state.js';
 import { conduct } from './game/conduct.js';
 import { useWords } from './game/script.js';
 import { progress, ready, painted } from './loading.js';
 import { GOATS } from './game/goats.js';
+import { PETS } from './game/pets.js';
 import { lookOf, applyLook } from './look.js';
 import { buildWorld } from './world.js';
 import { loadSprites } from './sprite.js';
@@ -60,8 +61,12 @@ useWords(game && game.settings);
 let record = desk && params.has('run') ? (await desk.run(Number(params.get('run'))) || {}).rec || null : null;
 const levelId = record ? record.levelId : Number(params.get('dungeon') || 1);
 const level = getLevel(levelId);
-await loadSprites([...Array.from({ length: LOOKS }, (_, i) => (i ? 'hero' + (i + 1) : 'hero')), ...GOATS.map((g) => g.coat), 'slime', 'slimelet', 'bat', 'spider', 'boss', 'beetle', 'sporeling', 'bossBeetle', 'bossBat', 'bossSpider', 'bossSpore',
-  ...(level.area === 2 ? ['wasp', 'frog', 'crab', 'mimic', 'salamander', 'wisp', 'golem', 'bossWasp', 'bossFrog', 'bossCrab', 'bossSalamander', 'bossWisp', 'bossGolem', 'jet', 'blade', 'boulder', 'dart', 'ember', 'brickbat'] : []),
+if (level.area === 3) { camera.far = 520; camera.updateProjectionMatrix(); }       // area three is wider and taller
+// testing aids: ?floor=N starts the run on floor N, ?cam=x,y holds the camera there
+const showOnly = null, holdCam = params.has('cam') ? params.get('cam').split(',').map(Number) : null;
+await loadSprites([...Array.from({ length: LOOKS }, (_, i) => (i ? 'hero' + (i + 1) : 'hero')), ...GOATS.map((g) => g.coat), ...Object.keys(PETS).filter((k) => k !== 'goat').map((k) => 'pet_' + k), 'slime', 'slimelet', 'bat', 'spider', 'boss', 'beetle', 'sporeling', 'bossBeetle', 'bossBat', 'bossSpider', 'bossSpore',
+  ...(level.area >= 2 ? ['wasp', 'frog', 'crab', 'mimic', 'salamander', 'wisp', 'golem', 'bossWasp', 'bossFrog', 'bossCrab', 'bossSalamander', 'bossWisp', 'bossGolem', 'bossTile', 'bossGargoyle', 'bossGarnet', 'jet', 'blade', 'boulder', 'dart', 'ember', 'brickbat'] : []),
+  ...(level.sprites || []),                                  // a dungeon's own creatures (area three: the boss of dungeon 15)
   'chest', 'cocoon', 'spring', 'slash', 'glowcap', 'vein', 'fire', 'folk_brother']);
 await loadGoods();
 const lens = new Lens(renderer), governor = new Governor(renderer, lens);
@@ -71,11 +76,11 @@ const view = new RunView(scene, sparks, hud);
 
 // The scenery is built one floor at a time, and rebuilt when the adventurer goes down a ladder.
 progress(90); await painted();
-let world = buildWorld(level.floors[0], { seed: level.id * 100, daylight: true, theme: level.theme }), shownFloor = -1, needFloor = false, veil = 0;
+let world = buildWorld(showOnly || level.floors[0], { seed: level.id * 100, daylight: true, theme: level.theme }), shownFloor = -1, needFloor = false, veil = 0;
 scene.add(world.group);
 function showFloor() {
   world.dispose();
-  world = buildWorld(run.floor, { seed: level.id * 100 + run.floorIndex, daylight: run.floorIndex === 0, theme: level.theme });
+  world = buildWorld(showOnly || run.floor, { seed: level.id * 100 + run.floorIndex, daylight: run.floorIndex === 0, theme: level.theme });
   scene.add(world.group);
   view.setFloor(world, run);
   shownFloor = run.floorIndex; needFloor = false; veil = 1;
@@ -103,6 +108,8 @@ const EXPOSURE = renderer.toneMappingExposure; let look = lookOf(desk ? game.set
 applyLook(renderer, lens, EXPOSURE, look);
 function setLook(next) { look = next; applyLook(renderer, lens, EXPOSURE, look); if (desk) desk.setting('look', look); else { save.look = look; storeSave(); } }
 function slide(cssX) { const k = sliding.slice(5), n = hud.slideAt(sliding, cssX); if (n !== look[k]) setLook({ ...look, [k]: n }); }
+// how many monsters live in this dungeon right now: the count the town keeps, less the ones beaten on this run so far
+function monstersLeft() { if (!game || !game.pop || !run || !run.stats) return null; const p = popOf(game, level.id, Date.now()); return p.settled ? null : { left: Math.max(0, p.left - (run.stats.kills || 0)), max: p.max }; }
 if (desk) desk.onChange((s) => { game = s; useWords(s.settings); if (!sliding) { const l = lookOf(s.settings); if (JSON.stringify(l) !== JSON.stringify(look)) { look = l; applyLook(renderer, lens, EXPOSURE, look); } } });
 
 // camera state: mouse wheel zooms between the whole cross-section and a close view of the adventurer
@@ -111,6 +118,7 @@ let zoom = clamp(Number(params.get('zoom') ?? 0.05), 0, 1), zoomTo = zoom;
 // ── starting a run ──
 function begin(theRun) {
   run = theRun; acc = 0; step = 0; mode = 'run'; shownFloor = -1;
+  if (params.has('floor')) run.enterFloor(Number(params.get('floor')) - 1);
   view.begin(run); hud.startRun(); showFloor();  window.__run = run;       // testing aid
   if (!params.has('zoom')) { zoom = 0.05; zoomTo = 0.72; }
 }
@@ -140,13 +148,13 @@ function keepPace(catchingUp) {
 function startSolo() {
   firstRun = levelId === 1 && save.runs === 0;
   const seed = Number(params.get('seed') || 0) || (save.runs * 7919 + Math.floor(Math.random() * 100000) + 1);
-  // testing aids for the adventurer: kit=2,1,0 (attack, health, defence steps)  weapons=sword,club  potions=1  slots=5  knows=all  style=fussy  byhand  mates=5,7 (looks of companions)  traits=Nimble,Lucky
+  // testing aids for the adventurer: pets=drake,unicorn,spider (battle pets)  kit=2,1,0 (attack, health, defence steps)  weapons=sword,club  potions=1  slots=5  knows=all  style=fussy  byhand  mates=5,7 (looks of companions)  traits=Nimble,Lucky
   const list = (k) => (params.get(k) || '').split(',').filter(Boolean), kit = list('kit').map(Number);
   const hero = { name: save.name, level: save.level, xp: params.has('xp') ? Number(params.get('xp')) : save.xp, voice: params.get('voice'), look: Number(params.get('look') || 1), kin: params.get('kin') || (CAST[Number(params.get('look') || 1)] || {}).kin || null, style: params.get('style') || undefined,
     kit: { atk: kit[0] || 0, hp: kit[1] || 0, def: kit[2] || 0 }, weapons: list('weapons'), potions: Number(params.get('potions') || 0), slots: Number(params.get('slots') || 0) || undefined,
     knows: params.get('knows') === 'all' ? Object.fromEntries(Object.keys(MOBS).map((k) => [k, 9])) : {}, auto: !params.has('byhand'), ...(params.has('traits') ? { traits: list('traits') } : {}) };
   const mates = list('mates').map((look, i) => ({ name: ['Morg', 'Hester', 'Pim', 'Rook'][i % 4], level: save.level, look: Number(look) || 2, kin: (CAST[Number(look)] || {}).kin || null, weapons: ['sword'], health: params.has('matehurt') ? 0.2 : 1 }));
-  const make = () => new DungeonRun(getLevel(levelId), structuredClone(hero), seed, { nudges, repeat: !!save.clears[levelId] || params.has('repeat'), weak: params.has('weak'), mates, goats: list('goats').map((g, i) => ({ id: i + 1, name: GOATS[g - 1].name, coat: 'goat' + g })), hard: Number(params.get('hard') || 0), quests: list('quests').map((id) => QUESTS[id]).filter(Boolean) });
+  const make = () => new DungeonRun(getLevel(levelId), structuredClone(hero), seed, { nudges, repeat: !!save.clears[levelId] || params.has('repeat'), weak: params.has('weak'), mates, goats: [...list('goats').map((g, i) => ({ id: i + 1, name: GOATS[g - 1].name, coat: 'goat' + g })), ...list('pets').map((k, i) => ({ id: 'p' + (i + 1), name: PETS[k].names[i % PETS[k].names.length], kind: k, coat: k === 'goat' ? 'goat' + (1 + i % 6) : 'pet_' + k, health: 1, xp: Number(params.get('petxp') || 0) }))], hard: Number(params.get('hard') || 0), quests: list('quests').map((id) => QUESTS[id]).filter(Boolean) });
   begin(make());
   run.drain();
   let skip = Number(params.get('ff') || 0);                     // jump ahead this many seconds
@@ -166,12 +174,18 @@ function nudge(kind) {
   if (ok && desk) { record.nudges.push({ step, kind, mine: true }); desk.nudge(record.id, step, kind); }
   return ok;
 }
+// The report card shuts by itself a minute after it comes up (the adventurer is already on the trail home with what
+// they found); touching it starts the minute again. Timed by the clock, so it also shuts in a minimised window.
+const SHUT_AFTER = 60; let shutAt = 0;
+const shutIn = () => Math.max(0, Math.ceil((shutAt - Date.now()) / 1000)), closeButton = () => ({ id: 'close', label: 'Close', live: () => ({ label: `Close (${shutIn()})` }) });
+setInterval(() => { if (shutAt && mode === 'report' && Date.now() >= shutAt) { shutAt = 0; leave('close'); } }, 500);
 function finishRun(result) {
   mode = 'report';
   let buttons;
   if (desk) {
     const firstEver = game.heroes.length <= 1 && Object.keys(game.clears).length === 0 && params.has('intro');
-    buttons = firstEver ? [{ id: 'town', label: 'To the tavern' }] : framed ? [{ id: 'again', label: 'Send again', live: againButton }, { id: 'close', label: 'Close' }] : [{ id: 'again', label: 'Send again', live: againButton }, { id: 'town', label: 'Tavern' }, { id: 'close', label: 'Close' }];
+    buttons = firstEver ? [{ id: 'town', label: 'To the tavern' }] : framed ? [{ id: 'again', label: 'Send again', live: againButton }, closeButton()] : [{ id: 'again', label: 'Send again', live: againButton }, { id: 'town', label: 'Tavern' }, closeButton()];
+    shutAt = firstEver ? 0 : Date.now() + SHUT_AFTER * 1000;
   } else {
     save.gold += result.loot.gold; save.gems += result.loot.gems; save.level = result.hero.level; save.xp = result.hero.xp; save.runs++;
     for (const [k, v] of Object.entries(result.loot.materials)) save.materials[k] = (save.materials[k] || 0) + v;
@@ -204,7 +218,7 @@ function finishRun(result) {
   for (const q of result.quests || []) { const Q = QUESTS[q.id]; if (Q) notes.push(q.got >= q.n ? { text: `Quest done: ${Q.title}. Hand it in to ${GIVERS[Q.by].name.split(',')[0]}.`, color: '#3d7a3a' } : { text: `Quest not finished: ${Q.title}.`, color: '#a8322a' }); }
   if (result.form < 0.93) notes.push({ text: 'An off day: nothing landed right.' }); else if (result.form > 1.07) notes.push({ text: 'On fine form today.' });
   // those who went along
-  for (const g of result.goats || []) notes.push({ text: `${g.name} the goat ${g.hits ? `butted ${g.hits} time${g.hits > 1 ? 's' : ''}` : 'watched'}` + (g.out ? ', then went home to graze until it feels better.' : '. Hungry now.'), color: g.out ? '#a8322a' : '#3d7a3a' });
+  for (const g of result.goats || []) notes.push(g.kind && g.kind !== 'goat' ? { text: `${g.name} the ${PETS[g.kind].name.toLowerCase()} fought ${g.hits} time${g.hits === 1 ? '' : 's'}` + (g.out ? ', then went home to rest until it is better.' : '.'), color: g.out ? '#a8322a' : '#3d7a3a' } : { text: `${g.name} the goat ${g.hits ? `butted ${g.hits} time${g.hits > 1 ? 's' : ''}` : 'watched'}` + (g.out ? ', then went home to graze until it feels better.' : '. Hungry now.'), color: g.out ? '#a8322a' : '#3d7a3a' });
   for (const m of result.mates || []) notes.push({ text: `${m.name}: ${m.out ? 'dropped out hurt' : result.kind === 'won' ? 'came through' : 'walked out'}` + (m.gained ? `, ${m.gained} experience` : '') + (m.levelsGained ? `, now level ${m.level}` : '') + '.', color: m.out ? '#a8322a' : '#3d7a3a' });
   if ((result.mates || []).length) notes.push({ text: `The gold is shared out ${result.mates.length + 1} ways for the walk to the pot.` });
   const me = desk && record ? game.heroes.find((h) => h.id === record.heroId) : null;
@@ -233,6 +247,7 @@ function placeCamera(t, dt) {
   zoom += (zoomTo - zoom) * Math.min(1, dt * 2.2);
   const h = run ? run.hero : null;
   if (h) { follow.x += (h.x - follow.x) * Math.min(1, dt * 4); follow.y += (Math.min(h.y, world.size.h + 0.5) - follow.y) * Math.min(1, dt * 4); }
+  if (holdCam) follow.set(holdCam[0], holdCam[1], 0);
   const wideH = Math.max(world.size.h + 3, (world.size.w + 2) / camera.aspect), closeH = 5.2;
   const viewH = lerp(wideH, closeH, zoom), dist = viewH / (2 * Math.tan(rad(FOV / 2)));
   aside += ((mode === 'report' ? viewH * camera.aspect * 0.27 : 0) - aside) * Math.min(1, dt * 2);     // step aside so the report card does not cover the adventurer
@@ -249,15 +264,18 @@ const project = (x, y, z = 0) => { v3.set(x, y, z).project(camera); return [(v3.
 // ── the very first thing a new player is told (SAYINGS.first), and a remark a little way into their first run (SAYINGS.second) ──
 let firstRun = false, remarked = false;
 const hintsOn = () => (desk ? game.settings.hints !== false : save.hints !== false) && !params.has('nohints');
-let firstName = '';
+let firstName = '', firstVoice = null;
 // The name is given: say what kind of game this is (unless hints are off), then set off.
 function named(name) {
-  firstName = name;
+  firstName = name; mode = 'picking'; hud.askVoice(name);
+}
+function picked(voice) {
+  firstVoice = voice; hud.picking = null;
   if (hintsOn()) { mode = 'hint'; hud.showHint(SAYINGS.first); } else setOff();
 }
 async function setOff() {
   mode = 'idle'; hud.hint = null;
-  if (desk) attach((await desk.begin(firstName)).rec); else { save.name = firstName; storeSave(); startSolo(); }
+  if (desk) attach((await desk.begin(firstName, firstVoice)).rec); else { save.name = firstName; save.voice = firstVoice; storeSave(); startSolo(); }
 }
 
 // ── the player's hands ──
@@ -272,7 +290,7 @@ function overWall(secret, cx, cy) {
   return cx > x0 - near && cx < x1 + near && cy > y0 - near && cy < y1 + near;
 }
 let pull = null;                                             // the report card being dragged up or down
-window.addEventListener('wheel', (e) => { if (mode === 'report' && hud.scrollReport(e.deltaY * 0.3)) return; zoomTo = clamp(zoomTo - e.deltaY * 0.0012, 0, 1); }, { passive: true });
+window.addEventListener('wheel', (e) => { if (mode === 'report' && shutAt) shutAt = Date.now() + SHUT_AFTER * 1000; if (mode === 'report' && hud.scrollReport(e.deltaY * 0.3)) return; zoomTo = clamp(zoomTo - e.deltaY * 0.0012, 0, 1); }, { passive: true });
 onPinch(() => { pull = null; }, (ratio) => { zoomTo = clamp(zoomTo + Math.log(ratio) * 0.9, 0, 1); });       // two fingers zoom, as the wheel does
 window.addEventListener('pointermove', (e) => {
   if (sliding) { slide(e.clientX); return; }
@@ -290,6 +308,7 @@ window.addEventListener('pointerdown', (e) => {
   const finger = e.pointerType === 'touch', before = hud.armed, hit = finger ? hud.tap(e.clientX, e.clientY) : hud.click(e.clientX, e.clientY);
   if (hit) sfx('click');
   if (mode === 'naming') { if (hit === 'setoff') nameDone(); return; }
+  if (mode === 'picking') { if (hit && hit.startsWith('voice:')) picked(hit.slice(6)); return; }
   hud.armed = null;
   if (finger && hit && /^pack:(equip|potion)/.test(hit) && before !== hit) { hud.armed = hit; return; }       // no pointer to hold over it: the first tap says what it is, the second uses it
   if (mode === 'hint') { if (hud.hint.age > 0.3) setOff(); return; }       // any click starts
@@ -299,6 +318,7 @@ window.addEventListener('pointerdown', (e) => {
   const off = hit ? null : hud.outside(e.clientX, e.clientY);              // a click outside a box closes it
   if (hit === 'hintbox' || off === 'hintbox') { hud.hint = null; return; }
   if (hit === 'lookshut' || off === 'lookshut') { lookOpen = false; return; }
+  if (mode === 'report' && shutAt) shutAt = Date.now() + SHUT_AFTER * 1000;      // still being looked at
   if (off && mode === 'report' && hud.report.age > 1.5) { sfx('click'); leave(off); return; }
   if (!hit && mode === 'report' && hud.report && hud.report.max) { const b = hud.report.bar, x = e.clientX / hud.zoom; pull = { y: e.clientY, bar: !!b && x >= b.x && x < b.x + b.w }; document.body.setPointerCapture(e.pointerId); return; }
   if (hit === 'again') again();
@@ -388,11 +408,11 @@ function frame(now) {
   sparks.update(dt);
   const focusY = placeCamera(t, dt);
   world.update(t, renderer.domElement.height, FOV);
-  lens.render(scene, camera, focusY, lerp(0.3, 0.17, zoom));
+  lens.render(scene, camera, focusY, lerp(level.area === 3 ? 0.42 : 0.3, 0.17, zoom));
 
   veil = Math.max(0, veil - dt * 2.2);
-  hud.draw(dt, { project, running: !!run && mode !== 'naming', hero: run && run.hero, mobs: run ? run.mobs : [], level, time: run ? run.t : 0, speed: desk ? null : speed, nudges, muted: isMuted(),
-    floor: run ? run.floorIndex + 1 : 1, floors: level.floors.length, rated: run && level.power ? ratedOf(level, run.hardness, run.many) : level.power, hard: run ? HARD[run.hardness].name : '', quests: run ? run.quests : [], veil, drunk: !!run && mode === 'run' && run.drunk(), mates: run ? run.mates : [], goats: run ? run.goats : [], look: lookOpen && mode === 'run' ? look : null, power: run ? run.power : 0 });
+  hud.draw(dt, { project, running: !!run && mode !== 'naming' && mode !== 'picking', hero: run && run.hero, mobs: run ? run.mobs : [], level, time: run ? run.t : 0, speed: desk ? null : speed, nudges, muted: isMuted(),
+    floor: run ? run.floorIndex + 1 : 1, floors: level.floors.length, rated: run && level.power ? ratedOf(level, run.hardness, run.many) : level.power, hard: run ? HARD[run.hardness].name : '', quests: run ? run.quests : [], veil, drunk: !!run && mode === 'run' && run.drunk(), mates: run ? run.mates : [], goats: run ? run.goats : [], look: lookOpen && mode === 'run' ? look : null, power: run ? run.power : 0, monsters: monstersLeft() });
   if (hud.hint && hud.hint.floating && hud.hint.typed > (hud.hint.ticked || 0) + 2) { hud.hint.ticked = hud.hint.typed; sfx('talk'); }
   if (hud.bubble && hud.bubble.typed > talked + 2) { talked = hud.bubble.typed; sfx('talk'); } else if (!hud.bubble || hud.bubble.typed < talked) talked = 0;
   placeNameBox();

@@ -134,6 +134,9 @@ export const BARKS = {
     'If I go in first... no. Wait.', 'There is a clever way. There must be.', 'Do not rush me.', 'Step one. What is step one?'],
   muse: ['Hm? Oh. Sorry. Miles away.', 'Look at that. Just look at it.', 'I wonder who first came down here.', 'That rock looks like my aunt.', 'How old is this place, I wonder.', 'Listen. Water, somewhere.',
     'Somebody scratched a name here.', 'The light does lovely things down here.', 'I should draw this. I cannot draw.', 'What was I doing? Ah. Yes.', 'Funny how quiet it gets.', 'I could live here. No. I could not.'],
+  startle: ['What was that?', 'Did something move?', 'Just a shadow. Just a shadow.', 'Who is there?', 'I heard a noise. I did.', 'Wait. Listen.', 'Something is watching me.', 'Was that a drip or a growl?'],
+  chatter: ['Hello, little mushroom.', 'Evening, wall. Good stonework, this.', 'And who are you? A beetle. Hello.', 'Nice moss. Very green.', 'Hello down there! Anyone? No?', 'You look like a friendly rock.', 'Lovely spot. Do you get many visitors?', 'Talk to me, cave. Talk to me.'],
+  sulk: ['Hmph.', 'Stupid dungeon.', 'Nobody asked me if I wanted to come.', 'Fine. FINE.', 'I am not walking any faster.', 'Why is it always me?', 'Grr.', 'Do not talk to me.'],
   drunkMiss: ['Whoops.', 'There are two of you. Hold still.', 'Hic. Missed.', 'The floor moved.', 'That was the other one I meant.', 'Stand still, the pair of you.', 'My sword is heavy tonight.',
     'I never miss. Hic. Often.', 'Who moved the monster?', 'One more drink would fix my aim.'],
   unknown: ['No idea what hurts it.', 'Never fought one of these.', 'What are you weak to, I wonder?', 'I shall have to find out the hard way.', 'New to me, this one.', 'What does it not like? Let us see.',
@@ -163,8 +166,12 @@ export const BARKS = {
     'Who sweeps the cobwebs down here? Nobody.', 'Still got all my fingers. Good.', 'Walk, fight, walk. Well, it is a living.', 'It echoes when I whistle.', 'A chair. I would pay gold for a chair.',
     'If I get lost, I am blaming the map.', 'Supper cannot come soon enough.', 'Something dripped on me. Do not look up.', 'There must be an easier trade.', 'I keep hearing footsteps. Oh. They are mine.',
     'Not bad, for a hole in the ground.'],
-  mateOut: ['One of us is down! Go back up and wait.', 'That is one fewer. Close up!', 'Get clear, we will manage.', 'Back up the ladder with you. We go on.', 'Down! Somebody is down!',
+  // {who} is the name of the companion who dropped out. mateMissed is said a while later; notDead answers "is dead".
+  mateMissed: ['Did you notice {who} was missing?', 'Hey, where is {who}?', 'Aw, I miss {who}.', "We'll see {who} again.", '{who} will be in town, having a drink most likely.', "It's a shame about {who}."],
+  notDead: ["{who} isn't dead, how dare you."],
+  mateOut: ['Poor {who}.', 'They tried so hard.', "It's a shame about {who}.", '{who} is dead.', "We'll see {who} again.", '{who} will be in town, having a drink most likely.', 'Aw, I miss {who}.', 'One of us is down! Go back up and wait.', 'That is one fewer. Close up!', 'Get clear, we will manage.', 'Back up the ladder with you. We go on.', 'Down! Somebody is down!',
     'Wait at the entrance. We will fetch you.', 'They are out of it. Keep moving.', 'One of us is out. Stay close!', 'Go and sit down. That is an order.', 'We will finish this for you.'],
+  reply: ['Yes.', 'No.', 'Maybe.', 'I agree.', 'Such insight.', 'You think?', 'OK already.', 'Enough!', 'Whatever.', 'Bro...', 'If you think so...', 'Hmmm.'],
   together: ['Stay close, all of you.', 'Company, for once. Good.', 'Mind where you swing that.', 'Stick together. No wandering.', 'I lead. You follow. Simple.', 'More of us this time. Good.', 'Keep up back there.',
     'Watch each other. I will watch the front.', 'Nobody gets left behind. Not for long, anyway.', 'Right, you lot. Down we go.'],
   fall: ['Too... much...', 'Everything is going dark...', 'I... cannot...', 'Tell the innkeeper... I tried...', 'Ugh... not like this...', 'So close...', 'My legs... gone...', 'Somebody... carry me...'],
@@ -182,8 +189,8 @@ const RULES = {
   drink: { urgent: true }, springSkip: { chance: 0.85 }, secretNotice: { urgent: true }, secretNudge: { urgent: true },
   secretOpen: { urgent: true }, secretLoot: {}, cocoon: { urgent: true }, treasure: { urgent: true },
   levelUp: { urgent: true }, tooHard: { urgent: true, wait: 12 }, retreat: { urgent: true }, noReach: { urgent: true },
-  idle: { chance: 0.85, wait: 20 }, fall: { urgent: true }, mateOut: { urgent: true }, together: { urgent: true },
-  drunkMiss: { chance: 0.58, wait: 7 }, think: { chance: 0.58, wait: 17 }, muse: { urgent: true }, formLow: { wait: 999 }, formHigh: { wait: 999 }, unknown: { chance: 0.42 }, learned: { urgent: true },
+  idle: { chance: 0.85, wait: 20 }, fall: { urgent: true }, mateOut: { urgent: true }, notDead: { urgent: true }, mateMissed: { urgent: true }, together: { urgent: true },
+  drunkMiss: { chance: 0.58, wait: 7 }, think: { chance: 0.58, wait: 17 }, muse: { urgent: true }, startle: { urgent: true }, chatter: { urgent: true }, sulk: { urgent: true }, formLow: { wait: 999 }, formHigh: { wait: 999 }, unknown: { chance: 0.42 }, learned: { urgent: true },
   equip: { chance: 0.5, wait: 10 }, tryOther: { urgent: true, wait: 6 }, packFull: { urgent: true, wait: 30 }, noRoom: { wait: 36 }, tipped: { wait: 36 }, webCut: { chance: 0.25, wait: 24 },
   potion: { urgent: true }, deeper: { chance: 0.58, wait: 24 }, gather: { chance: 0.42, wait: 30 }, rest: { urgent: true }, spores: { chance: 0.5, wait: 12 },
 };
@@ -604,7 +611,8 @@ export class Narrator {
     if (this.rand() > chance) return null;
     const picked = this.pick(kind, this.choices(kind, about));
     if (!picked) return null;
-    const text = picked.native ? picked.text.replaceAll('{me}', this.name) : tongue(this.kin, picked.text, this.name);      // their own people's lines are already in their tongue
+    const words = picked.text.replaceAll('{who}', this.who || 'our friend');      // who: the companion being talked about, set by the run
+    const text = picked.native ? words.replaceAll('{me}', this.name) : tongue(this.kin, words, this.name);      // their own people's lines are already in their tongue
     this.last[kind] = t; this.spoke = t; this.quietUntil = t + (PAUSE + text.length * 0.03) / Math.min(1.6, Math.max(0.6, talk));
     return text;
   }

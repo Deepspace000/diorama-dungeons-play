@@ -18,6 +18,12 @@ export const GIVERS = {
   ivo:     { name: 'Ivo, who minds the stones', area: 1, place: 'circle', sprite: 'folk_stones', none: 'The stones are quiet tonight.' },
   celeste: { name: 'Celeste, the painter', area: 2, sprite: 'folk_painter', none: 'The paint has to dry.' },
   rusk:    { name: 'Captain Rusk', area: 2, sprite: 'folk_captain', none: 'All quiet on the bridge.' },
+  // Residents: they move in as the town's houses fill up (src/game/houses.js). people: how many residents it takes
+  // (log.people, kept by Game); home: which house they live in, the one that tips the number over.
+  mara:    { name: 'Mara, the weaver', area: 1, people: 5, home: 2, sprite: 'folk_weaver', none: 'Nothing today. The loom is busy.' },
+  fenn:    { name: 'Fenn, the carpenter', area: 1, people: 15, home: 5, sprite: 'folk_carpenter', none: 'Nothing to mend today.' },
+  edith:   { name: 'Edith, the schoolteacher', area: 1, people: 30, home: 9, sprite: 'folk_teacher', none: 'The children are at their letters. Nothing to ask.' },
+  ada:     { name: 'Ada, the lamplighter', area: 1, people: 45, home: 12, sprite: 'folk_lamplighter', none: 'Every lamp in town is lit.' },
 };
 
 export const QUESTS = {
@@ -62,8 +68,23 @@ export const QUESTS = {
   cinder:  { by: 'rusk', title: 'Wanted: Cinder', level: 9, type: 'hunt', n: 1, mob: 'salamander', name: 'Cinder', icon: 'find:fire scale', ask: 'Cinder, a fire lizard. Wanted for burning down two hay carts and a toll booth. Hides in the Orange Kilns.', thanks: 'The hay carts are safe.', gold: 660, finds: { 'fire scale': 3 } },
   ninth:   { by: 'rusk', title: 'Wanted: the Ninth Guard', level: 11, type: 'hunt', n: 1, mob: 'golem', name: 'The Ninth Guard', icon: 'find:golem brick', ask: 'The Citrine Keep had eight stone guards. Somebody has counted nine. Find the extra one and stop it.', thanks: 'Eight again. I can sleep.', gold: 1300, finds: { 'golem brick': 4 } },
 };
+// The residents' quests. Pay is higher than the older ones because the dungeons they ask for are further on (levels 12 to 16 earn far more).
+Object.assign(QUESTS, {
+  // Mara, the weaver (5 people)
+  silk:    { by: 'mara', title: 'Silk for the loom', level: 4, type: 'find', n: 4, thing: 'spool of silk thread', icon: 'find:spider silk', ask: 'I am out of silk thread, and the best is spun in Spinner\'s Deep. Four spools would keep the loom going all winter.', thanks: 'Strong and fine. Thank you.', gold: 700, finds: { 'spider silk': 4 } },
+  cloth:   { by: 'mara', title: 'The lost bolt of cloth', level: 7, type: 'find', n: 1, thing: 'bolt of cloth', icon: 'q:parcel', ask: 'A bolt of blue cloth went down the Peachstone Steps on the back of a peddler. It was meant for a wedding dress.', thanks: 'A little damp, and the right blue. The wedding is saved.', gold: 1100, gems: 3 },
+  // Fenn, the carpenter (15 people)
+  nails:   { by: 'fenn', title: 'Nails for the new roofs', level: 9, type: 'find', n: 3, thing: 'bundle of nails', icon: 'q:crate', ask: 'The new houses need a great many nails. A smith in the Orange Kilns left three bundles behind. Please bring them.', thanks: 'Straight and sharp. That is two roofs.', gold: 1800, finds: { 'fire scale': 3 } },
+  beam:    { by: 'fenn', title: 'The beam thief', level: 11, type: 'hunt', n: 1, mob: 'golem', name: 'The Beam Thief', icon: 'find:golem brick', ask: 'A stone guard in the Citrine Keep keeps carrying off my roof beams. Stop it, and I will not charge you for the next fence.', thanks: 'The beams are back. Most of them.', gold: 2600, gems: 4, finds: { 'golem brick': 4 } },
+  // Edith, the schoolteacher (30 people)
+  glass:   { by: 'edith', title: 'Glass for the window', level: 12, type: 'find', n: 3, thing: 'piece of coloured glass', icon: 'find:lamp glass', ask: 'The school window is plain, and the children would like it coloured. There is plenty of old glass in the Glass Cathedral. Three pieces, please.', thanks: 'The classroom is red and blue all morning now.', gold: 6000, gems: 6 },
+  tortoise: { by: 'edith', title: 'The school tortoise', level: 13, type: 'rescue', n: 1, thing: 'school tortoise', icon: 'q:snail', ask: 'The class tortoise walked into the Mosaic Grottoes on the last day of term. It is slow, so it will not have got far. Please bring it back.', thanks: 'Gerald! The children will cheer.', gold: 8500, gems: 8 },
+  // Ada, the lamplighter (45 people)
+  oil:     { by: 'ada', title: 'Oil for the lamps', level: 14, type: 'find', n: 4, thing: 'jar of lamp oil', icon: 'q:jar', ask: 'The town has so many lamps now that I run out of oil. There are sealed jars of it in the Obsidian Spire. Four will last a month.', thanks: 'They burn clean and bright. The new streets look lovely.', gold: 12000, gems: 10 },
+  snuffer: { by: 'ada', title: 'The lamp snuffer', level: 16, type: 'hunt', n: 1, mob: 'wisp', name: 'The Lamp Snuffer', icon: 'find:lamp glass', ask: 'A wisp comes out of the Garnet Citadel at night and puts out my lamps one by one. It lives down there. Beat it.', thanks: 'Not one lamp out tonight. Not one.', gold: 18000, gems: 12 },
+});
 for (const [id, q] of Object.entries(QUESTS)) q.id = id;
-export const QUESTS_AT_ONCE = 4, ASK_AGAIN = 1200;      // how many can be under way together; seconds before somebody who has had all theirs done asks again
+export const QUESTS_AT_ONCE = 4, ASK_AGAIN = 8 * 3600;      // how many can be under way together; seconds before a quest that has been done is asked for again
 const listOf = (by) => Object.values(QUESTS).filter((q) => q.by === by);
 
 // Places off the trails that cannot be seen until somebody looks behind the trees. Each holds something, and somebody.
@@ -79,17 +100,18 @@ export const PLACES_HIDDEN = {
 
 // What somebody has to say at the moment: { state: 'offer' | 'active' | 'ready' | 'wait' | 'none', quest, entry, again }
 export function askOf(by, log, found = [], now = 0) {
-  const G = GIVERS[by]; if (!G || (G.place && !found.includes(G.place))) return { state: 'none' };
+  const G = GIVERS[by]; if (!G || (G.place && !found.includes(G.place)) || (G.people && (log.people || 0) < G.people)) return { state: 'none' };      // a resident has not moved in yet
   const list = listOf(by), entry = log.active.find((e) => QUESTS[e.id] && QUESTS[e.id].by === by);
   if (entry) { const quest = QUESTS[entry.id]; return { state: entry.got >= quest.n ? 'ready' : 'active', quest, entry, again: !!log.done[entry.id] }; }
   const fresh = list.find((q) => !log.done[q.id]); if (fresh) return { state: 'offer', quest: fresh, again: false };
-  const wait = (log.wait[by] || 0) - now; if (wait > 0) return { state: 'wait', wait };
-  const quest = list[list.reduce((n, q) => n + log.done[q.id], 0) % list.length];
+  const left = (q) => ((log.back || {})[q.id] || 0) - now, ready = list.filter((q) => left(q) <= 0);      // each one done comes round again after a while
+  if (!ready.length) return { state: 'wait', wait: Math.min(...list.map(left)) };
+  const quest = ready[ready.reduce((n, q) => n + log.done[q.id], 0) % ready.length];
   return { state: 'offer', quest, again: true };
 }
 // What a quest pays. One done before pays half the gold, and nothing that cannot be had twice.
 export function payOf(quest, again) { return again ? { gold: Math.round(quest.gold / 2 / 10) * 10, gems: 0, finds: quest.finds || {}, gift: null } : { gold: quest.gold, gems: quest.gems || 0, finds: quest.finds || {}, gift: quest.gift || null }; }
-export const taskOf = (q) => (q.type === 'find' ? `Find ${q.n > 1 ? `${q.n} ${q.thing.startsWith('lump') ? 'lumps of blue clay' : q.thing === 'yellow chalk' ? 'pieces of yellow chalk' : q.thing + 's'}` : `the ${q.thing}`}` : q.type === 'rescue' ? `Bring home the ${q.thing}` : `Beat ${q.name}`);
+export const taskOf = (q) => (q.type === 'find' ? `Find ${q.n > 1 ? `${q.n} ${q.thing.startsWith('lump') ? 'lumps of blue clay' : q.thing === 'yellow chalk' ? 'pieces of yellow chalk' : q.thing.includes(' of ') ? q.thing.replace(' of ', 's of ') : q.thing + 's'}` : `the ${q.thing}`}` : q.type === 'rescue' ? `Bring home the ${q.thing}` : `Beat ${q.name}`);
 // The quests that go along with a run of a dungeon: what is still wanted there, unless somebody is already out after it.
 export function questsFor(level, log, runs) {
   return log.active.filter((e) => QUESTS[e.id] && QUESTS[e.id].level === level && e.got < QUESTS[e.id].n && !runs.some((r) => (r.quests || []).some((q) => q.id === e.id)))

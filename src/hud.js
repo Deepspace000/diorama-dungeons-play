@@ -1,13 +1,26 @@
 import { touch } from './touch.js';
 import { LOOK } from './look.js';
 import { WEAPONS, STACK, plainOf } from './sim/gear.js';
+// The personalities a new adventurer can have, as offered when the very first one arrives (the keys are VOICES in sim/barks.js).
+export const PERSONALITIES = {
+  optimistic: { label: 'Optimistic', hint: 'Expects the best. Drinks a draught late.' },
+  angry:      { label: 'Angry', hint: 'Quick to anger. Drinks a draught very late.' },
+  funny:      { label: 'Funny', hint: 'Always making jokes.' },
+  chatty:     { label: 'Chatty', hint: 'Talks all the time.' },
+  quiet:      { label: 'Quiet', hint: 'Says very little.' },
+  rigid:      { label: 'Rigid', hint: 'Likes rules and things done properly.' },
+  dark:       { label: 'Dark', hint: 'Grim jokes about death.' },
+  depressed:  { label: 'Depressed', hint: 'Low and gloomy. A loss hits hard.' },
+  neurotic:   { label: 'Neurotic', hint: 'Worries about everything. Drinks a draught early.' },
+  scared:     { label: 'Scared', hint: 'Easily frightened. Drinks a draught early.' },
+};
 
 // Everything drawn over the scene, in a hand-made pixel font on a small canvas that is scaled up
 // crisply: the stat block, speech bubbles, damage numbers, health bars, buttons, the name prompt
 // and the report card.
 
 // Each glyph is rows of '#' and '.', separated by '/'. Seven rows sit on the line; two more hang below.
-const GLYPHS = {
+export const GLYPHS = {
   A: '.###./#...#/#...#/#####/#...#/#...#/#...#', B: '####./#...#/#...#/####./#...#/#...#/####.',
   C: '.###./#...#/#..../#..../#..../#...#/.###.', D: '####./#...#/#...#/#...#/#...#/#...#/####.',
   E: '#####/#..../#..../####./#..../#..../#####', F: '#####/#..../#..../####./#..../#..../#....',
@@ -119,7 +132,7 @@ export class Hud {
     this.least = least; this.bigger = bigger;
     this.canvas = canvas; this.ctx = canvas.getContext('2d');
     this.floats = []; this.bubble = null; this.buttons = []; this.mouse = { x: -1, y: -1 };
-    this.report = null; this.naming = null; this.titleT = 0; this.warnT = 0; this.time = 0; this.bannerT = 0; this.bannerText = ''; this.streak = 0; this.streakT = 0;
+    this.report = null; this.naming = null; this.picking = null; this.titleT = 0; this.warnT = 0; this.time = 0; this.bannerT = 0; this.bannerText = ''; this.streak = 0; this.streakT = 0;
   }
   resize(cssW, cssH) {
     if (this.css && (this.css[0] !== cssW || this.css[1] !== cssH)) this.shrink = 0;      // a window of another size: work out the lettering afresh
@@ -128,11 +141,12 @@ export class Hud {
     this.canvas.width = Math.ceil(cssW / this.zoom); this.canvas.height = Math.ceil(cssH / this.zoom);
   }
   // ── things the game tells the HUD ──
-  say(text) { this.bubble = { text, lines: wrapText(text, 132), age: 0, hold: Math.max(2.4, 1.2 + text.length * 0.06) }; }
+  say(text, who = 0) { this.bubble = { text, who, lines: wrapText(text, 132), age: 0, hold: Math.max(2.4, 1.2 + text.length * 0.06) }; }      // who: which companion, 0 for the leader
   float(text, wx, wy, color, big = false) { this.floats.push({ text, wx: wx + (Math.random() - 0.5) * 0.3, wy, color, big, age: 0 }); }
   // notes: extra lines under the loot, each { text, color }
   showReport(result, buttons, notes = []) { this.report = { result, buttons, age: 0, shown: 0, notes: notes.flatMap((n) => wrapText(n.text, 222).map((text) => ({ text, color: n.color }))) }; }
   askName(suggestion) { this.naming = { text: suggestion || '', age: 0 }; }
+  askVoice(name) { this.picking = { name }; }      // then their personality, from all of them (PERSONALITIES)
   // A box of advice that waits for any key. Hints are turned off in Settings, on the title screen.
   // floating: it sits near the top while the game carries on under it, types itself out, and closes itself after a while.
   showHint(text, prompt = touch.on ? 'Tap to start' : 'Press any key to start', floating = false) { this.hint = { text, prompt, floating, age: 0 }; }
@@ -158,7 +172,7 @@ export class Hud {
   }
   // A whole party along the foot of the window: for each of them everything one adventurer's block shows.
   partyBoxes(view, dt, W, H) {
-    const c = this.ctx, all = [view.hero, ...view.mates], n = all.length, bw = Math.min(146, Math.floor((W - 6) / n) - 3), tight = bw < 124, top = H - PARTY_H + 4, fit = (t, room) => { while (t && textWidth(t) > room) t = t.slice(0, -1); return t; };
+    const c = this.ctx, all = [view.hero, ...view.mates.filter((m) => !m.out)], n = all.length, bw = Math.min(146,      /* whoever dropped out has gone home, and leaves the line-up */ Math.floor((W - 6) / n) - 3), tight = bw < 124, top = H - PARTY_H + 4, fit = (t, room) => { while (t && textWidth(t) > room) t = t.slice(0, -1); return t; };
     all.forEach((p, i) => {
       const x = 4 + i * (bw + 3), tx = x + 4, room = bw - 8, out = !!p.out, hp = Math.max(0, p.hp), low = hp / p.hpMax < 0.35, blink = low && !out && Math.floor(this.time * 4) % 2; let y = top + 4;
       const bh = PARTY_H - 8; c.fillStyle = i ? 'rgba(138,120,196,0.6)' : 'rgba(255,203,82,0.85)'; c.fillRect(x - 1, top - 1, bw + 2, 1); c.fillRect(x - 1, top + bh, bw + 2, 1); c.fillRect(x - 1, top, 1, bh); c.fillRect(x + bw, top, 1, bh);
@@ -291,7 +305,7 @@ export class Hud {
         else {
           const shown = Math.floor(b.age * 34); let left = shown;
           const bw = Math.max(...b.lines.map((l) => textWidth(l))) + 10, bh = b.lines.length * 10 + 7;
-          const [hx, hy] = at(h.x, h.y + 2.05);
+          const sp = (b.who && (view.mates || []).find((c) => c.mate === b.who)) || h, [hx, hy] = at(sp.x, sp.y + 2.05);
           const bx = Math.max(3, Math.min(W - bw - 3, hx - Math.round(bw / 2))), by = Math.max(3, hy - bh - 5);
           c.fillStyle = '#17111f'; c.fillRect(bx - 1, by, bw + 2, bh); c.fillRect(bx, by - 1, bw, bh + 2);
           c.fillStyle = '#f6f0df'; c.fillRect(bx, by, bw, bh);
@@ -356,7 +370,7 @@ export class Hud {
       if (!this.report) place('nudges', view.nudges ? 'Nudges on' : 'Nudges off');
       if (view.nudges && !this.report) place('retreat', 'Call back', this.warnT > 0 && Math.floor(this.time * 3) % 2 ? { fill: 'rgba(150,40,50,0.95)', edge: '#ffb0a8', color: '#ffffff' } : undefined);
       // where and when, shortened if the window is too narrow to fit it beside the buttons
-      const long = `Level ${L.level}  ${L.name}  ${view.floors > 1 ? `Floor ${view.floor}/${view.floors}  ` : ''}${mm}:${ss}`;
+      const long = `Level ${L.level}  ${L.name}  ${view.floors > 1 ? `Floor ${view.floor}/${view.floors}  ` : ''}${mm}:${ss}${view.monsters ? `  Monsters ${view.monsters.left} of ${view.monsters.max}` : ''}`;
       drawText(c, textWidth(long) < bx - 12 ? long : `${mm}:${ss}`, 8, textWidth(long) < bx - 12 || bx > 40 ? 8 : 22, '#cfc8e8');
       // what they have been asked to see to down here
       (view.quests || []).forEach((q, i) => { const done = q.got >= q.n; drawText(c, `★ ${q.title}${q.n > 1 ? ` ${q.got}/${q.n}` : ''}${done ? ': done' : ''}`, 8, (textWidth(long) < bx - 12 || bx > 40 ? 20 : 34) + i * 11, done ? '#92e56c' : '#ffe36a'); });
@@ -364,6 +378,7 @@ export class Hud {
     if (view.look && !this.report) this.drawLook(view.look, W);
     if (view.veil > 0) { c.fillStyle = `rgba(4,2,10,${Math.min(1, view.veil)})`; c.fillRect(0, 0, W, H); if (view.floors > 1 && view.veil > 0.25) { const text = `Floor ${view.floor}`; drawText(c, text, Math.round((W - textWidth(text, 2)) / 2), Math.round(H / 2) - 8, '#cfc8e8', 2); } }
     if (this.naming) this.drawNaming(dt, W, H);
+    if (this.picking) this.drawPicking(W, H);
     if (this.hint) this.drawHint(dt, W, H);
     if (this.report) this.drawReport(dt, W, H);
   }
@@ -421,6 +436,12 @@ export class Hud {
     n.typed = Math.min(n.text.length, n.floating ? Math.floor(n.age * 26) : n.text.length);
     if (!n.floating || n.age > typing) drawText(c, n.prompt, x + Math.round((w - textWidth(n.prompt)) / 2), y + h - 18, !n.floating && Math.floor(n.age * 2) % 2 ? '#b8741a' : '#7a5a3a', 1, false);      // it glows on and off, and never goes away
     if (n.floating) this.buttons.push({ id: 'hintbox', x, y, w, h });       // a click anywhere on it closes it
+  }
+  drawPicking(W, H) {
+    const c = this.ctx, rows = Object.entries(PERSONALITIES), w = 350, h = 44 + rows.length * 15, x = Math.round((W - w) / 2), y = Math.max(4, Math.round((H - h) / 2) - 6);
+    this.panel(x, y, w, h);
+    const head = `What is ${this.picking.name} like?`; drawText(c, head, x + Math.round((w - textWidth(head)) / 2), y + 12, '#3d2c22', 1, false);
+    rows.forEach(([id, p], i) => { const yy = y + 30 + i * 15; this.button(`voice:${id}`, p.label, x + 12, yy, { fill: '#3d2c22', edge: '#8a744e', color: '#f6f0df' }); drawText(c, p.hint, x + 92, yy + 3, '#7a5a3a', 1, false); });
   }
   drawNaming(dt, W, H) {
     const c = this.ctx, n = this.naming; n.age += dt;

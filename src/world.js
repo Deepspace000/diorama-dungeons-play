@@ -11,6 +11,7 @@ import { rng } from './sim/rng.js';
 import { THEMES } from './themes.js';
 import { BONDS, layBricks, cutTris } from './masonry.js';
 import { planHills } from './hillprops.js';
+import { plan3 } from './area3/props3.js';
 
 export const GLOW = {
   teal: new THREE.Color(0x2dffc8), violet: new THREE.Color(0x9a5cff), pink: new THREE.Color(0xff4fa3),
@@ -93,7 +94,7 @@ function cobwebTex() {
 
 // floor: one floor of a dungeon (src/sim/gen.js or src/level1.js). daylight: the top floor has the sky above its ladder.
 // theme: which kind of dungeon this is (src/themes.js).
-export function buildWorld(floor, { seed: floorSeed = 1, daylight = true, theme = 'glowcap' } = {}) {
+export function buildWorld(floor, { seed: floorSeed = 1, daylight = true, theme = 'glowcap', village = null, paint = null } = {}) {
   const level = floor, G = level.grid, W = G.w, H = G.h, group = new THREE.Group(), rand = rng(floorSeed * 1000 + 7);
   const T = THEMES[theme] || THEMES.glowcap, trand = rng(floorSeed * 77 + 5);       // the theme has dice of its own, so adding to it never disturbs the rest
   const space = (x, y) => x >= 0 && x < W && y >= 0 && y < H && G.get(x, y) !== '#';     // a room, a step, a ladder, the secret wall
@@ -145,10 +146,13 @@ export function buildWorld(floor, { seed: floorSeed = 1, daylight = true, theme 
   // coloured washes from out in front, so the cut face of the rock is never plain black
   for (const [x, y] of idols) addLight(T.idolGlow || 'teal', x + 0.5, y + 0.85, -0.5, 1.8, 3.6);
   for (const [x, y] of beams) { addLight(new THREE.Color(T.beams.color), x + 0.5, y + 0.4, 0.3, T.beams.power, 10); halos.push({ color: 'ice', x: x + 0.5, y: y - downFrom(x, y) + 1.2, z: 0.2, size: 3 }); }
-  const furnish = T.bond ? planHills({ T, level, G, W, H, dice: trand, rock, isAir, grounds, ceilings, spread, upFrom, downFrom, busy, cellKey, addLight, halos }) : null;
+  const furnish = T.bond ? (T.area3 ? plan3 : planHills)({ T, level, G, W, H, dice: trand, rock, isAir, grounds, ceilings, spread, upFrom, downFrom, busy, cellKey, addLight, halos }) : null;
+  // a visit (src/village.js): the village is built knowing where the dungeon's own things stand, and its lamps are lit before the stone is, so that the stone takes their glow too
+  const V = village ? village([...statues, ...idols, ...puddles, ...(furnish ? furnish.taken : [])]) : null;
+  if (V) for (const L of V.lights) addLight(L.color, L.x, L.y, L.z, L.power, L.range);
   const washes = T.washes;
   let n = 0;
-  for (let y = 5; y < H; y += 11) for (let x = 2; x < W + 4; x += 9) addLight(new THREE.Color(washes[(n++ + (y > 10 ? 2 : 0)) % 4]), x + (y > 10 ? 4 : 0), y, 6.5, T.bond ? 13 : 8, 25, true);
+  for (let y = 5; y < H; y += 11) for (let x = 2; x < W + 4; x += 9) addLight(new THREE.Color(washes[(n++ + (y > 10 ? 2 : 0)) % 4]), x + (y > 10 ? 4 : 0), y, 6.5, T.bond ? (T.area3 ? 6 : 13) : 8, 25, true);
   if (daylight) addLight(new THREE.Color(0xbcd6ff), level.start.x + 1, H + 5, 5, 36, 22, true);       // daylight spilling over the top
   else addLight(new THREE.Color(0x6a8cff), level.start.x + 0.5, H - 2, 0.6, 7, 9);                     // deeper down, only a cold glow from the shaft above
 
@@ -182,22 +186,25 @@ export function buildWorld(floor, { seed: floorSeed = 1, daylight = true, theme 
   // ───────── bricks ─────────
   const lit = [0, 0, 0];
   const newBuckets = () => ({ rock: [], moss: [], top: [], lichen: [], cracked: [], carved: [] });
+  let curZc = 1;      // which layer is being laid (paint: the cut face and the carved signs are trim, the tops of blocks floor, the rest walls)
   const pushBrick = (buckets, side, cx, cy, cz, w, h, tint) => {
     const sign = side === 'carved', uo = sign ? 0 : Math.floor(rand() * 64) / 64, vo = sign ? 0 : Math.floor(rand() * 64) / 64;      // a carved block shows exactly one sign
     const shape = bevelBoxTris(w - GAP, h - GAP, 1 - GAP, BEVEL);
     for (const tri of w * h > 2 ? cutTris(shape, 1.6) : shape) {
       const nn = tri.n, ax = Math.abs(nn[0]), ay = Math.abs(nn[1]), az = Math.abs(nn[2]), b = nn[1] > 0.9 && side !== 'cracked' && !sign ? buckets.top : buckets[side];
+      const pm = paint ? paint[b === buckets.top ? 'floor' : sign || curZc === 1 ? 'trim' : 'wall'] : null, tt = pm ? [tint[0] * pm[0], tint[1] * pm[1], tint[2] * pm[2]] : tint;      // a coat of paint from the dungeon folk's painters (game/folk.js)
       for (const p of tri.p) {
         const x = p[0] + cx, y = p[1] + cy, z = p[2] + cz;
         const [u, v] = ax > ay && ax > az ? [z, y] : ay > az ? [x, -z] : [x, y];
         lightAt(x, y, z, nn[0], nn[1], nn[2], lit);
-        b.push(x, y, z, nn[0], nn[1], nn[2], u / TEX_UNITS + uo, v / TEX_UNITS + vo, tint[0], tint[1], tint[2], lit[0], lit[1], lit[2]);
+        b.push(x, y, z, nn[0], nn[1], nn[2], u / TEX_UNITS + uo, v / TEX_UNITS + vo, tt[0], tt[1], tt[2], lit[0], lit[1], lit[2]);
       }
     }
   };
   const stone = newBuckets(), wallBricks = secrets.map(newBuckets), wallOf = (x, y) => wallBricks[Math.max(0, secrets.findIndex((s) => s.wall.some((c) => c[0] === x && c[1] === y)))] || stone;
   const key = (x, y) => x + ',' + y;
   for (const zc of [1, 0, -1, -2]) {
+    curZc = zc;
     const cells = new Set();
     for (let y = -3; y < H; y++) for (let x = -3; x < W + 3; x++) {
       if (space(x, y)) { if (zc === -2) cells.add(key(x, y)); continue; }
@@ -261,6 +268,18 @@ export function buildWorld(floor, { seed: floorSeed = 1, daylight = true, theme 
     }
   };
   meshFrom(stone, group);
+  if (V) {                                                 // a visit: the houses' bricks, lit the same way as the stone round them
+    const flatMats = new Map(), seen = [0, 0, 0];
+    for (const [name, data] of V.bricks.buckets) {
+      const n = data.length / 11, out = new Float32Array(n * 14), geo = new THREE.BufferGeometry();
+      for (let i = 0; i < n; i++) { const a = i * 11; out.set(data.subarray ? data.subarray(a, a + 11) : data.slice(a, a + 11), i * 14); lightAt(data[a], data[a + 1], data[a + 2], data[a + 3], data[a + 4], data[a + 5], seen); out.set(seen, i * 14 + 11); }
+      const buf = new THREE.InterleavedBuffer(out, 14);
+      geo.setAttribute('position', new THREE.InterleavedBufferAttribute(buf, 3, 0)); geo.setAttribute('normal', new THREE.InterleavedBufferAttribute(buf, 3, 3)); geo.setAttribute('uv', new THREE.InterleavedBufferAttribute(buf, 2, 6));
+      geo.setAttribute('color', new THREE.InterleavedBufferAttribute(buf, 3, 8)); geo.setAttribute('baked', new THREE.InterleavedBufferAttribute(buf, 3, 11));
+      if (name.startsWith('#') && !flatMats.has(name)) flatMats.set(name, takesBakedLight(new THREE.MeshStandardMaterial({ color: name, vertexColors: true, roughness: 0.9 }), true));
+      const mesh = new THREE.Mesh(geo, name.startsWith('#') ? flatMats.get(name) : stoneMat(name)); mesh.castShadow = true; mesh.receiveShadow = true; group.add(mesh);
+    }
+  }
   const secretWalls = wallBricks.map((b) => { const g = new THREE.Group(); meshFrom(b, g); group.add(g); return g; });       // one for each hidden room, taken away when it is broken down
 
   // ───────── props: every piece is gathered by material and joined into one mesh each ─────────
@@ -378,6 +397,10 @@ export function buildWorld(floor, { seed: floorSeed = 1, daylight = true, theme 
   }
 
   if (furnish) furnish({ add, box, propRock, wood, rope, capMats, gemMats, group, takesBakedLight });
+  if (V) {                                                 // windows and lanterns of the little houses: they shine by themselves
+    const glassMats = new Map();
+    for (const g of V.glass) { if (!glassMats.has(g.color)) glassMats.set(g.color, takesBakedLight(new THREE.MeshStandardMaterial({ color: new THREE.Color(g.color).multiplyScalar(0.35), emissive: new THREE.Color(g.color), emissiveIntensity: 1.05, roughness: 0.3 }), true)); add(glassMats.get(g.color), new THREE.BoxGeometry(g.w, g.h, g.d), g.x, g.y, g.z); }
+  }
 
   // rope ladders, one for each upright run of ladder cells
   for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) {
@@ -402,6 +425,10 @@ export function buildWorld(floor, { seed: floorSeed = 1, daylight = true, theme 
     s.position.set(h.x, h.y, h.z); s.scale.setScalar(h.size); group.add(s);
     haloSprites.push({ s, phase: rand() * 6.28, speed: 0.5 + rand() * 0.5 });
   }
+  (V ? V.halos : []).forEach((h, i) => {         // a soft glow round each lamp of a visit (not part of the dungeon's own dice)
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, color: new THREE.Color(h.color), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.09 }));
+    s.position.set(h.x, h.y, h.z); s.scale.setScalar(h.size); group.add(s); haloSprites.push({ s, phase: i * 1.9, speed: 0.6 + (i % 3) * 0.1 });
+  });
   const sx = level.start.x + 1;
   const sun = new THREE.SpotLight(0xbcd6ff, daylight ? 320 : 0, 0, 0.2, 0.85, 2);
   sun.position.set(sx, H + 6, 0.6); sun.target.position.set(sx + 0.2, H - 9, 0);
@@ -470,7 +497,7 @@ export function buildWorld(floor, { seed: floorSeed = 1, daylight = true, theme 
   const points = new THREE.Points(moteGeo, motes); points.frustumCulled = false; group.add(points);
 
   return {
-    group, size: { w: W, h: H }, centre: new THREE.Vector3(W / 2, H / 2 + 0.5, 0), secretWalls,
+    group, size: { w: W, h: H }, village: V ? V.info : null, centre: new THREE.Vector3(W / 2, H / 2 + 0.5, 0), secretWalls,
     // light for a flat sprite standing at a point
     // throw the whole floor away when the adventurer goes down to the next
     dispose() { group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m.dispose()); }); if (group.parent) group.parent.remove(group); },

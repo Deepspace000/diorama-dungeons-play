@@ -1,5 +1,6 @@
 // Shows a run: puts a sprite on every creature and thing the simulation knows about, and turns
 // the simulation's events into sparks, sounds, numbers and speech.
+import { PETS } from './game/pets.js';
 import * as THREE from 'three';
 import { PixelSprite } from './sprite.js';
 import { softTex, PX, ASSETS } from './assets.js';
@@ -13,7 +14,8 @@ const SPARK = {            // spark colours; values above 1 glow
   beetle: [0.5, 0.8, 1.6], sporeling: [1.7, 0.5, 1.3], bossBeetle: [0.5, 0.8, 1.6], bossBat: [1.1, 0.5, 1.7], bossSpider: [1.2, 0.3, 0.9], bossSpore: [1.7, 0.5, 1.3],
   white: [2.2, 2.0, 1.6], gold: [2.4, 1.7, 0.4], dust: [0.5, 0.48, 0.56], stone: [0.42, 0.4, 0.5], heal: [0.5, 2.2, 2.0], web: [1.5, 1.5, 1.7], moth: [2.4, 2.2, 1.0],
   wasp: [2.0, 1.4, 0.4], frog: [0.5, 1.3, 2.0], crab: [2.0, 0.8, 0.6], mimic: [1.6, 1.0, 0.4], salamander: [0.6, 0.8, 2.0], wisp: [2.2, 2.0, 1.0], golem: [1.6, 1.3, 0.5],
-  bossWasp: [2.2, 0.8, 1.1], bossFrog: [0.5, 1.3, 2.0], bossCrab: [2.0, 0.8, 0.6], bossSalamander: [2.2, 1.0, 0.4], bossWisp: [2.2, 2.0, 1.0], bossGolem: [1.6, 1.3, 0.5],
+  bossWasp: [2.2, 0.8, 1.1], bossFrog: [0.5, 1.3, 2.0], bossCrab: [2.0, 0.8, 0.6], bossSalamander: [2.2, 1.0, 0.4], bossWisp: [2.2, 2.0, 1.0], bossGolem: [1.6, 1.3, 0.5], bossTile: [0.3, 1.8, 1.8], bossGargoyle: [2.4, 1.7, 0.5],
+  bossMinotaur: [0.5, 1.9, 1.5], bossGarnet: [2.4, 0.5, 0.7],
   fire: [2.6, 1.1, 0.3], water: [0.5, 1.6, 2.2], steel: [1.8, 1.8, 2.2],
   spores: [0.7, 1.6, 0.5], teal: [0.4, 2.0, 1.6], cyan: [0.6, 1.6, 2.4],
 };
@@ -187,13 +189,17 @@ export class RunView {
     if (this.shadowTurn++ % 2 === 0) this.lantern.shadow.needsUpdate = true;
     this.halo.position.set(this.lampAt.x, this.lampAt.y, 0.3); this.halo.material.opacity = 0.14 * flicker;
 
+    let lineUp = 1.9;                                      // companions trail behind the leader in a line, big ones with more room
     (run.goats || []).forEach((g, i) => {
       const v = this.goats[i]; if (!v) return;
-      const s = v.sprite, x = mix(g.px, g.x), y = mix(g.py, g.y), ladder = g.state === 'climb'; if (g.out) v.gone += dt;
+      const pk = PETS[g.kind] || PETS.goat, room = pk.room || 1.4;
+      let x = mix(g.px, g.x); const y = mix(g.py, g.y);
+      if (!g.out) { const at = lineUp + room / 2; lineUp += room; if (!g.butt && g.state !== 'climb' && g.state !== 'fall' && Math.abs(g.y - run.hero.y) < 0.6) x = run.hero.x - (run.hero.face || 1) * at; }
+      const s = v.sprite, ladder = g.state === 'climb'; if (g.out) v.gone += dt;
       const show = !g.out || v.gone < 1.6; s.group.visible = show; v.shadow.visible = show && !ladder && g.state !== 'fall'; if (!show) return;
       const off = g.out ? -g.face * v.gone * 3 : 0;          // hurt: it bolts back the way it came
-      s.group.position.set(x + off, y, -0.3 - 0.05 * i);
-      if (!g.out && Math.random() < dt / 28) { this.hud.float('Baah', x, y + 1.1, '#f4f0ff'); sfx('bleat'); }      // now and then, for no reason
+      s.group.position.set(x + off, y + (pk.fly && !ladder ? 0.45 : 0), -0.3 - 0.05 * i); s.group.scale.setScalar(pk.size || 1);
+      if (!g.out && (!g.kind || g.kind === 'goat') && Math.random() < dt / 28) { this.hud.float('Baah', x, y + 1.1, '#f4f0ff'); sfx('bleat'); }      // now and then, for no reason
       const pose = g.out || g.state === 'retreat' ? 'walk' : g.hurt > 0.08 ? 'hurt' : { walk: 'walk', climb: 'climb', fall: 'fall', attack: 'attack', cheer: 'cheer' }[g.state] || 'idle';
       s.play(pose); s.face(g.out || g.state === 'retreat' ? -g.face : g.face); s.flash = g.hurt > 0.14 ? 0.8 : 0; s.update(ladder && g.still ? 0 : dt);
       s.setLight(this.world.spriteLight(x, y + 0.5, this.tmp)); v.shadow.position.set(x + off, y + 0.02, 0.1);
@@ -275,7 +281,7 @@ export class RunView {
     }
     if (quiet) return;
     switch (e.type) {
-      case 'say': hud.say(e.text); break;
+      case 'say': hud.say(e.text, e.who || 0); break;
       case 'swing': {
         this.attackT = 0.36; this.hero.play('attack', true); sfx('swing');
         this.slash.group.position.set(e.x + e.face * 0.35, e.y + 0.72, 0.25); this.slash.face(e.face, true); this.slash.play('sweep', true); this.slash.group.visible = true;
@@ -285,13 +291,13 @@ export class RunView {
         const few = run.many > 1;                            // with everyone swinging at once, fewer sparks each, or they hide the fight
         if (!few || e.crit) sp.burst(e.x, e.y, 0.3, SPARK.white, { count: few ? 4 : e.crit ? 14 : 7, speed: 3.2, life: 0.35 });
         sp.burst(e.x, e.y, 0.3, SPARK[e.kind] || SPARK.white, { count: few ? 2 : 6, speed: 2.4 });
-        hud.float(e.dmg + (e.weak ? '!' : ''), e.x, e.y + 0.3, e.crit ? '#ff9a3a' : e.weak ? '#ffe36a' : e.resist ? '#9aa0b8' : '#ffffff', e.crit);
-        sfx(e.crit ? 'crit' : e.weak ? 'weak' : 'hit'); if (!e.who && !e.sweep) this.freeze = e.crit ? 0.07 : 0.035; this.shake = Math.max(this.shake, e.crit ? 0.14 : 0.05);
+        hud.float(e.dmg + (e.weak ? '!' : ''), e.x, e.y + 0.3, e.poison ? '#8ae85a' : e.crit ? '#ff9a3a' : e.weak ? '#ffe36a' : e.resist ? '#9aa0b8' : '#ffffff', e.crit);
+        sfx(e.crit ? 'crit' : e.weak ? 'weak' : 'hit'); if (!e.who && !e.sweep && !e.poison) this.freeze = e.crit ? 0.07 : 0.035; this.shake = Math.max(this.shake, e.crit ? 0.14 : 0.05);
         break;
       }
       case 'miss': sp.burst(e.x, e.y, 0.3, SPARK.dust, { count: 3, speed: 1.2, life: 0.3 }); break;
-      case 'goatSwing': { sfx('bleat'); const g = run.goats.find((q) => q.id === e.id); if (g && Math.random() < 0.4) hud.float('Baah!', g.x, g.y + 1.2, '#ffffff'); break; }
-      case 'goatOut': hud.float(`${e.name} goes home to graze`, e.x, e.y + 1.5, '#ff8a6a'); sfx('bleat'); break;
+      case 'goatSwing': { const g = run.goats.find((q) => q.id === e.id), goat = !e.kind || e.kind === 'goat'; sfx(goat ? 'bleat' : e.how === 'fire' ? 'crit' : 'swing'); if (goat && g && Math.random() < 0.4) hud.float('Baah!', g.x, g.y + 1.2, '#ffffff'); if (e.how === 'fire') sp.burst(e.x + e.face * 2.2, e.y + 0.9, 0.3, SPARK.fire, { count: 26, speed: 3.4, life: 0.5, spread: 0.5 }); break; }
+      case 'goatOut': hud.float(`${e.name} goes home to ${!e.kind || e.kind === 'goat' ? 'graze' : 'rest'}`, e.x, e.y + 1.5, '#ff8a6a'); sfx('bleat'); break;
       case 'mateSwing': { const v = this.mates[e.who - 1]; if (v) { v.attackT = 0.36; v.sprite.play('attack', true); sfx('swing'); if (e.face) { v.slash.group.position.set(e.x + e.face * 0.35, e.y + 0.72, 0.22); v.slash.face(e.face, true); v.slash.play('sweep', true); v.slash.group.visible = true; } } break; }
       case 'downed': hud.float(`${e.name} is down`, e.x, e.y + 2.0, '#ff8a6a', true); sp.burst(e.x, e.y + 0.6, 0.3, SPARK.dust, { count: 14, speed: 1.8, up: 0.8, life: 0.7 }); sfx('retreat'); this.shake = 0.2; break;
       case 'helpUp': hud.float(`${e.by} helps ${e.name} up, +${e.amount} ♥`, e.x, e.y + 2.0, '#92e56c'); sp.burst(e.x, e.y + 0.8, 0.3, SPARK.heal, { count: 20, speed: 1.6, up: 1.6, gravity: -0.6, life: 0.9, spread: 0.5 }); sfx('levelup'); break;

@@ -1,0 +1,67 @@
+{
+  "frameW": 48,
+  "frameH": 36,
+  "count": 6,
+  "pxPerUnit": 16,
+  "anchorX": 24,
+  "baseline": 33,
+  "anims": {
+    "idle": {
+      "frames": [
+        0,
+        0,
+        0,
+        5,
+        0,
+        0
+      ],
+      "fps": 2
+    },
+    "walk": {
+      "frames": [
+        0,
+        1,
+        0,
+        2
+      ],
+      "fps": 7
+    },
+    "attack": {
+      "frames": [
+        3,
+        3,
+        4,
+        4,
+        0
+      ],
+      "fps": 14,
+      "once": true
+    },
+    "hurt": {
+      "frames": [
+        3
+      ],
+      "fps": 1
+    },
+    "fall": {
+      "frames": [
+        1
+      ],
+      "fps": 1
+    },
+    "climb": {
+      "frames": [
+        1,
+        2
+      ],
+      "fps": 5
+    },
+    "cheer": {
+      "frames": [
+        0,
+        5
+      ],
+      "fps": 6
+    }
+  }
+}

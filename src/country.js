@@ -41,6 +41,29 @@ export function cottage(P, rand, x, z, n, lamp) {
   P.add(DARK, x + 2.1, 0.3, z + 2.14, 0.74, 0.16, 0.2, flat); for (const [dx, c] of [[1.86, C.red], [2.1, C.sun], [2.34, C.pink]]) P.add('leaves_pale', x + dx, 0.44, z + 2.16, 0.16, 0.16, 0.16, { plain: true, tint: c });      // a window box
   lamp(0xffb060, x + 1.6, 1.0, z + 3.0, 6, 6); lamp(0xffb060, x + 3.9, 1.0, z + 1, 4, 5);
 }
+// A residents' house (src/game/houses.js): a cottage with something of its own. n is the house's number from 0; a quarter of them each
+// get a porch, a woodshed, a dormer window with a second chimney, or a bench with a barrel and a milk churn. The walls and roof are not
+// the ones the first cottages have (cottage takes n + 7), and the colours go round differently.
+export function residence(P, rand, x, z, n, lamp) {
+  cottage(P, rand, x, z, n + 7, lamp);
+  const high = (n + 7) % 3 === 1 ? 3 : 2, roof = ROOFS[(n + 7) % ROOFS.length], wall = WALLS[(n + 7) % WALLS.length], v = n % 4, tint = dim(roof, rand, 0.9);
+  if (v === 0) {         // a porch over the door: two posts and a roof
+    for (const px of [x + 0.15, x + 1.45]) P.add(DARK, px, 0.85, z + 2.75, 0.14, 1.7, 0.14, o);
+    P.add('plaster', x + 0.8, 1.78, z + 2.4, 1.7, 0.14, 1.1, { tint, gap: 0.01 }); P.add('planks', x + 0.8, 0.06, z + 2.5, 1.5, 0.12, 0.9, { bevel: 0.03 });
+    lamp(0xffb060, x + 0.8, 1.5, z + 3.0, 5, 5);
+  } else if (v === 1) {  // a woodshed against the side wall, logs stacked in it
+    for (const [px, pz] of [[x + 3.9, z + 0.05], [x + 3.9, z + 1.95]]) P.add(DARK, px, 0.7, pz, 0.12, 1.4, 0.12, o);
+    P.add('planks', x + 3.5, 1.45, z + 1.0, 1.0, 0.1, 2.2, { tint, gap: 0.01 });
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) P.add('bark', x + 3.45 + (j % 2) * 0.12, 0.17 + i * 0.3, z + 0.3 + j * 0.38, 0.5, 0.26, 0.3, { bevel: 0.06 });
+  } else if (v === 2) {  // a dormer in the roof and a second chimney
+    P.add('plaster', x + 1.5, high + 0.52, z + 1.3, 0.9, 0.7, 0.7, { tint: dim(wall, rand, 0.9) }); P.add(LIT, x + 1.5, high + 0.52, z + 1.68, 0.4, 0.36, 0.06, flat);
+    P.add('plaster', x + 1.5, high + 1.0, z + 1.3, 1.1, 0.14, 0.9, { tint, gap: 0.01 }); P.add('rock', x + 2.4, high + 1.1, z + 0.7, 0.42, 1.1, 0.42, { tint: [0.8, 0.8, 0.85] });
+  } else {               // a bench by the door, a barrel and a milk churn
+    P.add(DARK, x + 2.4, 0.34, z + 2.55, 1.1, 0.08, 0.34, o); for (const dx of [-0.45, 0.45]) P.add(DARK, x + 2.4 + dx, 0.17, z + 2.55, 0.08, 0.34, 0.3, o);
+    P.add('planks', x + 3.35, 0.36, z + 1.7, 0.56, 0.72, 0.56, { bevel: 0.07 }); P.add('#3a3a46', x + 3.35, 0.2, z + 1.7, 0.6, 0.06, 0.6, o); P.add('#3a3a46', x + 3.35, 0.56, z + 1.7, 0.6, 0.06, 0.6, o);
+    P.add('#cfd2dc', x + 3.3, 0.3, z + 0.7, 0.32, 0.6, 0.32, { bevel: 0.08 }); P.add('#aab0c0', x + 3.3, 0.66, z + 0.7, 0.2, 0.12, 0.2, { bevel: 0.04 });
+  }
+}
 // What people put round their houses: beds of flowers, vines up the walls, and the tools they left out.
 // It has its own chance and gives every box its own place on the texture, so that nothing else in the town moves.
 // open(x, z): is this bit of ground free?

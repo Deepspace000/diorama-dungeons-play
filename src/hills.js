@@ -29,7 +29,7 @@ export function buildHills({ Bricks, through, road, group, halo, flies, sheetOfW
   // ── the ways: over the bridge, up the middle to a crossing, then out to each mouth from the south ──
   const spine = through([gate, [MID, 77.5], hub], 301, 1.6), bridge = [[MID, 49.5], [MID, 52.5], [MID, 55.5], [MID, 58.5], [MID, 61]];
   const mouth = (f) => [[f.x + 0.5, f.z + 6.5], [f.x + 0.5, f.z + 2.6]], join = { 6: 0.55, 7: 0.55 };
-  const ways = {}, trails = [spine];
+  const north = through([hub, [MID, 108.5], [MID, 121.4]], 777, 1.2), ways = {}, trails = [spine, north];           // the way on to the High Crags (src/area3/island.js)
   for (const f of FIELD) {
     const cut = join[f.dungeon] ? Math.round(spine.length * join[f.dungeon]) : spine.length - 1, start = spine[cut];
     const bend = f.dungeon === 8 ? [[18.5, 93.5]] : f.dungeon === 9 ? [[60.5, 93.5]] : f.dungeon > 9 ? [[MID + Math.sign(f.x - MID) * 5, 106.5]] : [];
@@ -158,7 +158,7 @@ export function buildHills({ Bricks, through, road, group, halo, flies, sheetOfW
     const trunk = shape === 'flat' ? 2.2 : shape === 'tall' ? 0.7 : 1.2; P.add('bark', x, y + trunk / 2 * s, z, 0.32 * s, trunk * s, 0.32 * s, { bevel: 0.06 });
     if (shape === 'flat') { add(2.3, 2.5, 0.5); add(2.7, 1.6, 0.4); } else if (shape === 'tall') { add(1.2, 1.1, 1.0); add(2.1, 1.25, 1.0); add(3.0, 0.95, 0.9); add(3.8, 0.5, 0.8); } else { add(1.55, 1.9, 0.9); add(2.3, 1.45, 0.8); add(2.95, 0.8, 0.6); }
   };
-  const room = (x, z, r) => { const cx = Math.floor(x), cz = Math.floor(z); return land(cx, cz) && edge(cx, cz) >= 1 && !secretAt(x, z, 0.9) && !laneCells.has(key(cx, cz)) && !nearTrail(x, z, r) && !poolAt(cx, cz) && !stoneAt(cx, cz)[0] && Math.hypot(x - hub[0], z - hub[1]) > 3.4 && !FIELD.some((f) => Math.abs(x - f.x - 0.5) < (f.theme === 'citrine' ? 5 : 2.6) && z > f.z - 2 && z < f.z + 8); };
+  const room = (x, z, r) => { const cx = Math.floor(x), cz = Math.floor(z); return land(cx, cz) && edge(cx, cz) >= 1 && !secretAt(x, z, 0.9) && !laneCells.has(key(cx, cz)) && !nearTrail(x, z, r) && !poolAt(cx, cz) && !stoneAt(cx, cz)[0] && Math.hypot(x - hub[0], z - hub[1]) > 3.4 && !FIELD.some((f) => Math.abs(x - f.x - 0.5) < 6.5 && z > f.z - 2 && z < f.z + 11); };
   const trunks = [];
   for (let tries = 0; tries < 14000 && trunks.length < 420; tries++) {
     const x = X0 + 1.5 + rand() * (W - 3), z = Z0 + 1.5 + rand() * (D - 3); if (!room(x, z, 1.9) || trunks.some((q) => Math.hypot(q[0] - x, q[1] - z) < 1.8)) continue;
@@ -189,10 +189,11 @@ export function buildHills({ Bricks, through, road, group, halo, flies, sheetOfW
 
   const kiln = FIELD[3];
   return {
-    ways, lightAt: (...a) => B.lightAt(...a), secrets, folk: { celeste: [hub[0] - 2.2, hub[1] + 2.4], rusk: [MID + 2.4, Z0 + 4.5] }, centre: new THREE.Vector3(X0 + W / 2 + 1.5, 0, Z0 + D / 2 + 2), edge: 54, far: Z0 + D, chimney: new THREE.Vector3(kiln.x + 2.4, stoneAt(kiln.x + 2, kiln.z - 1)[1] + 3.8, kiln.z - 0.6),
+    northWay: [...road, ...bridge, ...spine, ...north.slice(1)], ways, lightAt: (...a) => B.lightAt(...a), secrets, folk: { celeste: [hub[0] - 2.2, hub[1] + 2.4], rusk: [MID + 2.4, Z0 + 4.5] }, centre: new THREE.Vector3(X0 + W / 2 + 1.5, 0, Z0 + D / 2 + 2), edge: 54, far: Z0 + D, chimney: new THREE.Vector3(kiln.x + 2.4, stoneAt(kiln.x + 2, kiln.z - 1)[1] + 3.8, kiln.z - 0.6),
     stroll: [...road, ...bridge.slice(0, 2), [MID + 1.2, 56.4]],
     sites: [
       ...secrets.map((s) => ({ id: 'secret:' + s.id, secret: s.id, area: 2, at: new THREE.Vector3(s.x, 1.2, s.z), reach: 4.4 })),
+      { id: 'roadnorth', name: 'The bridge to the High Crags', area: 2, at: new THREE.Vector3(MID, 0.6, Z0 + D - 2), reach: 1.7 },
       { id: 'roadback', name: 'The road to town', area: 2, at: new THREE.Vector3(MID, 0.6, Z0 + 1.6), reach: 1.7 },
       ...FIELD.map((f) => ({ id: 'cave' + f.dungeon, name: f.name, area: 2, at: new THREE.Vector3(f.x + 0.5, 1.6, f.z + 2.2), reach: 2.4, level: f.level, dungeon: f.dungeon })),
     ],

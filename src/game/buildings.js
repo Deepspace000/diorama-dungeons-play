@@ -2,6 +2,7 @@
 // their time off. The tavern is there from the start; the rest go up on the staked plots.
 // They are dear on purpose: each is several good runs' worth of gold (docs/progression.md has the chart).
 import { DRUNK } from '../sim/gear.js';
+import { SHOP_COST } from './pets.js';
 
 export const BUILDINGS = {
   tavern:   { name: 'The tavern', cost: 0, blurb: 'Socialise, booze, sleep.' },
@@ -12,9 +13,13 @@ export const BUILDINGS = {
   green:    { name: 'Outdoor area', cost: 1000, blurb: 'A quiet corner for drawing and other restful skills, which get better with practice.' },
   library:  { name: 'Library', cost: 2200, blurb: 'Reading up on creatures: knowledge without the bruises.' },
   herbs:    { name: 'Herbatorium', cost: 1800, blurb: 'Sells healing draughts for less than the bar asks, tonics for the next run, and teas. Brews draughts from glowcaps.' },
+  hunter:   { name: 'Monster hunter', cost: 1600, blurb: 'Sells eradication pellets, nets and cages, and buys the monsters your adventurers catch.' },
+  hall:     { name: 'Dungeon Hiring Hall', cost: 40000, blurb: 'Hires dungeon folk: dwellers who grow and sell flowers and herbs, designers who make a dungeon beautiful, and painters. Send them to dungeons that have no monsters left.' },
+  creatures: { name: 'Creature Shop', cost: 30000, blurb: 'Sells peaceful animals to let loose in a settled dungeon: butterflies, rabbits, cats, dogs, deer and more.' },
+  pets:     { name: 'Pet shop', cost: SHOP_COST, blurb: 'Sells battle pets that go down dungeons with an adventurer: up to 3 each. They need feeding on every run.' },
   loft:     { name: 'Tavern loft', cost: 2000, blurb: 'Two more beds under the roof, so room for two more adventurers.' },
 };
-export const PLOTS = ['park', 'trader', 'smith', 'armourer', 'green', 'library', 'herbs'];      // one staked plot for each, in this order
+export const PLOTS = ['park', 'trader', 'smith', 'armourer', 'green', 'library', 'herbs', 'hunter', 'hall', 'creatures', 'pets'];      // one staked plot for each, in this order
 
 // The shops, in the order their names are shown. face: the shopkeeper's sprite.
 export const SHOPS = {
@@ -23,7 +28,15 @@ export const SHOPS = {
   armourer: { name: 'Armourer', tab: 'Armourer', face: 'keeper_armourer', hello: 'Head, hands and feet. I take old pieces in trade, at half price.', sold: 'A good fit.' },
   trader:   { name: 'Trader', tab: 'Trader', face: 'keeper_trader', hello: 'Packs and charms. I buy finds, and take old charms in trade.', sold: 'A pleasure.' },
   herbs:    { name: 'Herbatorium', tab: 'Herbs', face: 'keeper_herbs', hello: 'Draughts, tonics and teas, all fresh.', sold: 'Drink it all. It tastes awful.' },
+  pets:     { name: 'Pet shop', tab: 'Pets', face: 'keeper_pets', hello: 'Battle pets. Each adventurer can have 3. They eat on every run, and a pet that is badly hurt goes home to rest.', sold: 'Look after it.' },
+  hunter:   { name: 'Monster hunter', tab: 'Hunter', face: 'keeper_hunter', hello: 'Pellets thin a dungeon out. Nets and cages bring monsters home alive. I pay well for those.', sold: 'Good hunting.' },
 };
+// The monster hunter's goods. Pellets lower a dungeon's monsters at once by a share of all that live there (cost: that many
+// monsters at twice the gold an average kill there pays, so they help and do not replace the adventurers). A net and an empty
+// cage turn one beaten monster into one caught: it is taken home in the cage and sold to the hunter for catchTimes the gold a kill
+// pays, and catchPlus more. Nets and cages come in bundles and are carried apart from the pack, up to max of each.
+export const HUNT = { share: 1 / 40, pay: 2, bundle: 3, max: 9, net: 6, cage: 10, catchTimes: 5, catchPlus: 10 };
+export const catchWorth = (gold, pay = 1) => Math.round((gold * HUNT.catchTimes + HUNT.catchPlus) * pay);
 // Building a shop up: what it costs, what has to be brought back for it, and what it then sells. The first
 // entry is the second level. A shop's level is kept in "built": true or 1 is a plain one, 2 and 3 the better ones.
 export const UPGRADES = {

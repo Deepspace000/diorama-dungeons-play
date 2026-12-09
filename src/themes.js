@@ -1,3 +1,4 @@
+import { THEMES3 } from './area3/index.js';
 // What makes each kind of dungeon look like itself: its stone, the shape of its bricks, the signs
 // carved in its walls, and what grows, stands, drips or drifts in it. src/world.js reads these.
 //
@@ -15,6 +16,7 @@
 //   bond      the Painted Hills: the shape of brick and how it is laid (src/masonry.js), in place of wide and tall
 //   dress     and their furnishings (src/hillprops.js): how many of each to a floor, and their colours
 export const THEMES = {
+  ...THEMES3,
   glowcap: {
     tex: null, wide: 0.38, tall: 0.24, mix: [0.56, 0.88], pattern: (x, y) => (x * 3 + y * 5) % 23 === 0,
     washes: [0x7a5cff, 0xff4f9a, 0x22e0c8, 0x49a8ff], ambient: 0x4a3f8a, fill: 0x6a64c8,

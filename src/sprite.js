@@ -21,6 +21,12 @@ export async function loadSprites(ids) {
   }));
 }
 
+// A sheet drawn in the page rather than loaded from a file (src/folkart.js): the people, animals and flowers of the dungeon folk.
+export function addSheet(id, canvas, glowCanvas, meta) {
+  const make = (c) => { const t = new THREE.CanvasTexture(c); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace; return t; };
+  sheets.set(id, { meta, tex: make(canvas), glow: make(glowCanvas) });
+}
+
 // Stone only lights the side that faces a lamp. A flat cut-out would go black whenever a lamp is
 // beside or behind it, so sprites take light from both sides, and very close lamps are softened
 // so a held lantern does not bleach its owner white.

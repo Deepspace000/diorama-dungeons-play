@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Diorama Dungeons</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="apple-mobile-web-app-title" content="Diorama">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="theme-color" content="#0a0818">
+  <link rel="apple-touch-icon" href="../assets/icon/apple-touch-icon.png">
+  <link rel="icon" href="../assets/icon/icon-192.png">
+  <link rel="manifest" href="../assets/icon/manifest.webmanifest">
+  <link rel="stylesheet" href="./page.css">
+  <script type="importmap">
+    { "imports": { "three": "../node_modules/three/build/three.module.js", "three/addons/": "../node_modules/three/examples/jsm/" } }
+  </script>
+</head>
+<body data-page="./visit.js" data-files="250">
+  <canvas id="gl"></canvas>
+  <canvas id="hud"></canvas>
+  <input id="name" type="text" maxlength="12" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="go" aria-label="Name of your adventurer">
+  <script type="module" src="./loading.js"></script>
+</body>
+</html>

@@ -22,7 +22,7 @@ export function planHills({ T, level, G, W, H, dice, rock, isAir, grounds, ceili
   else if (t.kind === 'water') addLight(T.water || 'aqua', (t.x0 + t.x1 + 1) / 2, t.y + 1.1, 0.3, 3, 6);
   for (const t of traps) if (t.roof !== undefined && t.kind === 'flame') addLight('orange', (t.x0 + t.x1 + 1) / 2, t.y + 0.4, 0.2, 2, 4);
 
-  return ({ add, box, propRock, wood, rope, capMats, gemMats, group, takesBakedLight }) => {
+  const draw = ({ add, box, propRock, wood, rope, capMats, gemMats, group, takesBakedLight }) => {
     const plain = (color, extra = {}) => takesBakedLight(new THREE.MeshStandardMaterial({ color, roughness: 0.95, ...extra }), true);
     const iron = plain(0x55505f, { roughness: 0.55, metalness: 0.3 }), steel = plain(0xc6c8d6, { roughness: 0.4, metalness: 0.35, flatShading: true }), dark = plain(0x1c1622);
     const B = (mat, w, h, d, x, y, z, rot) => add(mat, new THREE.BoxGeometry(w, h, d), x, y, z, rot);
@@ -85,7 +85,7 @@ export function planHills({ T, level, G, W, H, dice, rock, isAir, grounds, ceili
 
     // ── platforms: a thin ledge, held up from behind or hung from the roof ──
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      if (G.get(x, y) !== '-' || G.get(x - 1, y) === '-') continue;
+      if (level.calm || G.get(x, y) !== '-' || G.get(x - 1, y) === '-') continue;
       let x1 = x; while (G.get(x1 + 1, y) === '-') x1++;
       const w = x1 - x + 1, cx = x + w / 2, top = y + 1, up = upFrom(x, y + 1);
       if (D.ledge === 'stone') { for (let k = x; k <= x1; k++) box(propRock, 0.97, 0.22, 2.3, k + 0.5, top - 0.11, -0.3); } else for (let k = 0; k < 6; k++) B(wood, w - 0.04, 0.13, 0.36, cx + (dice() - 0.5) * 0.08, top - 0.065, -1.3 + k * 0.4);
@@ -110,4 +110,6 @@ export function planHills({ T, level, G, W, H, dice, rock, isAir, grounds, ceili
       else if (t.kind === 'rock') for (const s of [-1, 1]) B(dark, px(1), 0.02, 1.2, t.x0 + 0.5 + s * 0.5, t.roof - 0.01, 0);
     }
   };
+  draw.taken = [...ovens, ...planters, ...jars];      // where the houses of a visit must not stand (src/village.js)
+  return draw;
 }

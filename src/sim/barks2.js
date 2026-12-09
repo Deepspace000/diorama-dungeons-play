@@ -52,6 +52,7 @@ export const HILL_BARKS = {
     bossCrab: ['A crab the size of a boat.', 'The Cistern King. Those claws are longer than me.', 'It has been growing down here for years.', 'That shell is as thick as a wall.', 'So this is why nobody cleans the cistern.'],
     bossSalamander: ['So that is who keeps the ovens lit.', 'The Kilnmother. She is glowing.', 'I can feel the heat from here.', 'A fire lizard as long as the room.', 'She is hotter than the ovens.'],
     bossWisp: ['That is the biggest light in here.', 'The Pale Lamp. It is looking at me.', 'It lights up the whole vault.', 'All the little lights came from that one.', 'Wait until it is bright, then hit it.'],
+    bossTile: ['That lizard is made of broken tiles.', 'The Tile Wyrm. It glitters.', 'Every colour in the cave is on its back.', 'A lizard as long as the room, and shiny.', 'Mind the sparks it spits.'],
     bossGolem: ['The wall just stood up.', 'The Keep Warden. It is made of the keep.', 'One of those fists is bigger than I am.', 'It has guarded this place a long time.', 'That is a tower with arms.'],
   },
   seeAgain: {

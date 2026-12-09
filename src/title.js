@@ -1,8 +1,7 @@
-// The title page: the name of the game over a slow view of the town, and the main menu.
+// The title page: the name of the game in gemstones over the moonlit ramparts of the Glass Cathedral (the real dungeon scenery, drifting slowly), and the main menu.
 // A placeholder for now. Start game, Continue, Load, Settings, Exit to desktop. The Windows version
 // also has Check for update, and shows a new version coming down at the foot of the page.
 import * as THREE from 'three';
-import { buildTown, YAW } from './town.js';
 import { loadSprites } from './sprite.js';
 import { Lens } from './post.js';
 import { Governor } from './pace.js';
@@ -21,22 +20,35 @@ window.addEventListener('unhandledrejection', (e) => console.error('page error:'
 const params = new URLSearchParams(location.search), rad = THREE.MathUtils.degToRad, clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const desk = window.desk || webDesk(), desktop = !!window.desk;
 
-// ── the picture behind the menu: the town, seen from a little further off, drifting ──
+// ── the picture behind the menu: the rampart on the fifth floor of the Glass Cathedral (dungeon 12), by night, drifting ──
 const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('gl'), antialias: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 renderer.setSize(window.innerWidth, window.innerHeight, false);
 renderer.shadowMap.enabled = true;
-renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.15;
+renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.0;
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0a0818);
-const FOV = 20, PITCH = rad(34), camera = new THREE.PerspectiveCamera(FOV, window.innerWidth / window.innerHeight, 5, 400);
+const FOV = 24, PITCH = rad(16), RAMPART = { x: 89.4, y: 31, h: 13, ...(params.has('cam') ? Object.fromEntries(params.get('cam').split(',').map((v, i) => [['x', 'y', 'h'][i], Number(v)])) : {}) }, camera = new THREE.PerspectiveCamera(FOV, window.innerWidth / window.innerHeight, 3, 520);      // h: how many blocks tall the picture is, on a wide window
 progress(60);
-await loadSprites(['door', 'window', 'sign', 'fire']);
+await loadSprites(['glowcap', 'vein', 'fire', 'chest', 'cocoon', 'spring']);
 progress(68); await painted();
-// the town's pictures arrive on their own once it is built; the loading screen stays until they are in
+// the scenery's pictures arrive on their own once it is built; the loading screen stays until they are in
 const pictures = new Promise((go) => { const m = THREE.DefaultLoadingManager; m.onProgress = (url, got, all) => progress(80 + 15 * got / all); m.onLoad = go; setTimeout(go, 15000); });
-const town = buildTown(); scene.add(town.group);
+// The picture is the cover (tools/cover/scene.js renders it: the name hewn out of gem-coloured rock in the Glass Cathedral). A wide one for wide
+// windows, a squarer one for the rest; on a tall window it sits at the top with the menu under it.
+const PICS = { wide: { src: '../assets/title/wide.jpg', w: 2403, h: 1354 }, tall: { src: '../assets/title/cover.jpg', w: 1580, h: 1254 } };
+{ const loader = new THREE.TextureLoader(); for (const pc of Object.values(PICS)) { pc.tex = loader.load(pc.src); pc.tex.colorSpace = THREE.SRGBColorSpace; } }
+const plane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ toneMapped: false })); scene.add(plane);
+const flat = new THREE.OrthographicCamera(-0.5, 0.5, 0.5, -0.5, -1, 1);
+let picBottom = 1;                                   // how far down the window the picture reaches, 0 to 1
+function placePicture(t) {
+  const a = window.innerWidth / window.innerHeight, pc = a >= 1.45 ? PICS.wide : PICS.tall, pa = pc.w / pc.h;
+  if (plane.material.map !== pc.tex) { plane.material.map = pc.tex; plane.material.needsUpdate = true; }
+  if (a < 1) { const h = a / pa; plane.scale.set(1, h, 1); plane.position.set(0, 0.5 - h / 2, 0); picBottom = h; return; }      // a tall window: the whole picture across the top
+  const w = Math.max(1, pa / a) * 1.03, h = Math.max(1, a / pa) * 1.03; picBottom = 1;                                          // otherwise it fills the window, drifting a little
+  plane.scale.set(w, h, 1); plane.position.set(Math.sin(t * 0.05) * 0.008, -(h - 1.03) * 0.2 + Math.sin(t * 0.037 + 1) * 0.006, 0);
+}
 progress(80); await painted();
-const lens = new Lens(renderer, { flat: true }), governor = new Governor(renderer, lens), hud = new Hud(document.getElementById('hud'));
+const lens = new Lens(renderer), governor = new Governor(renderer, lens), hud = new Hud(document.getElementById('hud'), { bigger: 0.5 });
 
 let state = await desk.state();
 if (state.settings.muted || params.has('mute')) setMuted(true);
@@ -61,7 +73,7 @@ picker.addEventListener('change', async () => {
   told = `Loaded: ${got.script.adds.length} new, ${got.script.edits.length} changed` + (got.skipped ? `, ${got.skipped} left out.` : '.');
 });
 
-// ── sliders ──  how much adventurers talk, and the light in the dungeons. While Settings is open the town behind it shows the light.
+// ── sliders ──  how much adventurers talk, and the light in the dungeons. While Settings is open the scenery behind it shows the light.
 const talkOf = () => state.settings.talk ?? TALK, talkWord = (n) => (!n ? 'None' : n < 3 ? 'Rare' : n < 5 ? 'Now and then' : n < 8 ? 'Often' : 'Frequent');
 let sliding = null, lit = '';
 function slide(cssX) {
@@ -69,7 +81,7 @@ function slide(cssX) {
   if (sliding === 'talk') { if (n !== talkOf()) { state.settings.talk = n; desk.setting('talk', n); sfx('click'); } }
   else if (n !== lookOf(state.settings)[k]) { state.settings.look = { ...lookOf(state.settings), [k]: n }; desk.setting('look', state.settings.look); sfx('click'); }
 }
-function showLight() { const l = lookOf(panel === 'settings' ? state.settings : null), key = JSON.stringify(l); if (key !== lit) { lit = key; applyLook(renderer, lens, 1.15, l); } }
+function showLight() { const l = lookOf(panel === 'settings' ? state.settings : null), key = JSON.stringify(l); if (key !== lit) { lit = key; applyLook(renderer, lens, 1.0, l); } }
 window.addEventListener('pointermove', (e) => { if (sliding) slide(e.clientX); });
 for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, () => { sliding = null; });
 
@@ -155,28 +167,18 @@ for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type,
 function draw(dt) {
   const c = hud.ctx, W = hud.canvas.width, H = hud.canvas.height, ink = '#3d2c22', faint = '#8a744e', dark = { fill: '#3d2c22', edge: '#8a744e', color: '#f6f0df' };
   hud.time += dt; c.clearRect(0, 0, W, H); hud.buttons = []; hud.dialog = null;
-  const veil = c.createLinearGradient(0, 0, 0, H);
-  veil.addColorStop(0, 'rgba(6,4,14,0.78)'); veil.addColorStop(0.5, 'rgba(6,4,14,0.36)'); veil.addColorStop(1, 'rgba(6,4,14,0.8)');
-  c.fillStyle = veil; c.fillRect(0, 0, W, H);
-
-  // the name of the game: on one line if it fits, otherwise on two
-  const s = clamp(Math.floor((W - 16) / 97), 2, 5), lines = textWidth('DIORAMA DUNGEONS', 3) < W - 16 ? ['DIORAMA DUNGEONS'] : ['DIORAMA', 'DUNGEONS'], big = lines.length > 1 ? clamp(Math.floor((W - 16) / 49), 2, 5) : s;
-  let y = Math.round(H * (lines.length > 1 ? 0.08 : 0.13));
-  for (const line of lines) {
-    const x = Math.round((W - textWidth(line, big)) / 2);
-    drawText(c, line, x + big, y + big, '#1a0f2e', big, false); drawText(c, line, x, y, '#ffcb52', big, false);
-    c.save(); c.beginPath(); c.rect(0, y, W, big * 3); c.clip(); drawText(c, line, x, y, '#fff2a8', big, false); c.restore();      // a lighter top edge to the letters
-    y += big * 9;
-  }
-  y += Math.round(H * 0.08) + 6;
-
-  // the menu
-  const ms = W >= 380 && H >= 300 ? 2 : 1, step = 9 * ms + 7;
+  const ms = W >= 380 && H >= 300 ? 2 : 1, step = 9 * ms + 7, z = hud.zoom;
   const items = [['start', 'Start game', true], ['continue', 'Continue', hasGame()], ['load', 'Load', true], ['settings', 'Settings', true], ...(update ? [['update', update.phase === 'ready' ? 'Restart to update' : 'Check for update', !['checking', 'loading'].includes(update.phase)]] : []), ['exit', 'Exit to desktop', true]];
+  // the name of the game is in the picture. The menu stands at the left, in the game's own letters, on a soft shadow; on a tall window it goes under the picture
+  const menuH = items.length * step, tall = window.innerWidth < window.innerHeight, left = tall ? null : Math.max(10, Math.round(W * 0.05));
+  let y = tall ? Math.min(H - menuH - 22, Math.round(picBottom * H) + 14) : Math.min(H - menuH - 26, Math.round(H * 0.55)); hotAt = null;
+  if (!tall) { const r = menuH * 0.95; c.save(); c.translate(left + 44 * ms, y + menuH / 2 - 4); c.scale(1.7, 1); const g = c.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(0, 'rgba(6,4,14,0.78)'); g.addColorStop(0.6, 'rgba(6,4,14,0.5)'); g.addColorStop(1, 'rgba(6,4,14,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, r, 0, 6.2832); c.fill(); c.restore(); }
+
+  // the menu: the pointed item in gold, with a small gem on each side
   for (const [id, label, on] of items) {
-    const w = textWidth(label, ms), x = Math.round((W - w) / 2), hot = on && !panel && hud.mouse.x >= x - 10 && hud.mouse.x < x + w + 10 && hud.mouse.y >= y - 3 && hud.mouse.y < y + step - 3;
-    if (hot) { c.fillStyle = 'rgba(255,203,82,0.16)'; c.fillRect(x - 10, y - 3, w + 20, step - 1); drawText(c, '▸', x - 8 * ms, y, '#ffcb52', ms); }
-    drawText(c, label, x, y, !on ? '#5e5878' : hot ? '#ffffff' : '#d6ccf2', ms);
+    const w = textWidth(label, ms), x = left === null ? Math.round((W - w) / 2) : left, hot = on && !panel && hud.mouse.x >= x - 10 && hud.mouse.x < x + w + 10 && hud.mouse.y >= y - 3 && hud.mouse.y < y + step - 3;
+    if (hot) { const r = Math.max(5, 3 * ms * z); hotAt = { x1: (x - 5) * z - r - 4, x2: (x + w + 5) * z + r + 4, y: (y + 3.5 * ms) * z, r }; }
+    drawText(c, label, x, y, !on ? '#8a84a6' : hot ? '#ffd76a' : '#f2ecff', ms);
     if (on && !panel) hud.buttons.push({ id, x: x - 10, y: y - 3, w: w + 20, h: step - 1 });
     y += step;
   }
@@ -188,7 +190,7 @@ function draw(dt) {
   // the small pages
   if (panel === 'news') drawNews(c, W, H);
   else if (panel) {
-    if (panel !== 'settings') { c.fillStyle = 'rgba(6,4,14,0.55)'; c.fillRect(0, 0, W, H); }      // the town stays in plain sight behind the light settings
+    if (panel !== 'settings') { c.fillStyle = 'rgba(6,4,14,0.55)'; c.fillRect(0, 0, W, H); }      // the picture stays in plain sight behind the light settings
     const w = Math.min(250, W - 12), rows = [];
     let heading = '', buttons = [['back', 'Back']];
     if (panel === 'confirm') { heading = 'Start a new game?'; rows.push(...wrapText('The game you have now will be lost: your adventurers, their kit and everything they have found.', w - 24).map((t) => [t])); buttons = [['startover', 'Start over'], ['back', 'Keep my game']]; }
@@ -226,19 +228,14 @@ window.addEventListener('resize', resize); resize();
 
 await pictures; progress(95); await painted();
 window.__hud = hud;                                  // testing aid
-let last = performance.now(), t = 0;
+let last = performance.now(), t = 0, hotAt = null;
 function frame(now) {
   governor.frame((now - last) / 1000);
   const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
-  const viewH = Math.max(town.view * 0.8, town.view * 1.45 / camera.aspect), dist = viewH / (2 * Math.tan(rad(FOV / 2)));
-  const tx = town.centre.x + Math.sin(t * 0.05) * 7, tz = town.centre.z + Math.cos(t * 0.04) * 4;                 // a slow drift across the island
-  camera.position.set(tx + Math.sin(YAW) * Math.cos(PITCH) * dist, Math.sin(PITCH) * dist, tz + Math.cos(YAW) * Math.cos(PITCH) * dist);
-  camera.lookAt(tx, 0.6, tz); camera.updateMatrixWorld();
-  town.update(t, dt, renderer.domElement.height, FOV);
-  showLight(); lens.render(scene, camera, 0.5, 0.2);
+  placePicture(t); showLight(); renderer.setRenderTarget(null); renderer.render(scene, flat);
   draw(dt);
   window.__frames = (window.__frames || 0) + 1;
-  if (window.__frames === 2) ready();                  // the first picture is the slow one
+  if (window.__frames === 2) { ready(); }                  // the first picture is the slow one
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
