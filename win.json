@@ -1,5 +1,5 @@
 {
- "version": "0.0.22",
+ "version": "0.0.23",
  "shell": 1,
  "files": {
   "boot.js": [
@@ -79,8 +79,8 @@
    5698
   ],
   "src/game/state.js": [
-   "99f67be9c9efbad413577e1bddf6832213da0cb98d6abd163a5ac6a281501013",
-   48379
+   "81bfb8762eb6e7110cbaa324faf4ae264c77720382e5bf012051101ec68f3a7f",
+   48943
   ],
   "src/game/talk.js": [
    "99fb2e1049aea3f53487a561a02f1491abefcc29ed466c486de663113b7f58f4",
@@ -123,8 +123,8 @@
    3044
   ],
   "src/news.js": [
-   "9c213085302d0576691519f94ec17ef7bfbecfb068fb90a42fa651eb8c8baa6e",
-   4314
+   "6f98b7408eb7975a15ba2c14c2723fe613ef521cfb8845454c0e70e898f7b2f4",
+   4489
   ],
   "src/pace.js": [
    "2e4309a8722cb878c8eb5332c2485377be660851686e4d7fd164f66e7f9b8d88",
@@ -211,8 +211,8 @@
    59991
   ],
   "src/townwin.js": [
-   "9896be78dfa0523cc4a2780b2d6f1a12eafb7e0bd75ed6bf5df33e244c468a0c",
-   145043
+   "b2c9beecb331b9d3932d737acf2205b4d8221614ffb6b9ba33a9194ee7cd2b2c",
+   145225
   ],
   "src/trapview.js": [
    "c123618fe0bbedee4967bbc7a44abc0a312d686d6add6caf6c3e14edc3f6d945",
@@ -2263,7 +2263,7 @@
    1081
   ],
   "package.json": [
-   "0f3c350cf6a3a5bdc5d118eda7753a46526268ad0f89515bf280947fb5cb24a6",
+   "838966a5af5342fa0ae4a3c557e340f349619c71043ec1499d7d18364356966b",
    190
   ]
  }

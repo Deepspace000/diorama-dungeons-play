@@ -511,7 +511,7 @@ class TownHud extends Hud {
     else if (view.chosen) this.card(view.chosen, s, now, W, H, view);
     // news from while the game was closed
     if (s.away.length) {
-      const w = 230, h = 44 + s.away.length * 22, x = Math.round((W - w) / 2), yy = Math.round((H - h) / 2) - 10;
+      const half = s.away.some((a) => a.halfPay), w = 230, h = 44 + s.away.length * 22 + (half ? 12 : 0), x = Math.round((W - w) / 2), yy = Math.round((H - h) / 2) - 10;
       this.panel(x, yy, w, h, 'awayok');
       drawText(c, 'While you were away', x + Math.round((w - textWidth('While you were away')) / 2), yy + 10, '#3d2c22', 1, false);
       s.away.forEach((a, i) => {
@@ -519,6 +519,7 @@ class TownHud extends Hud {
         drawText(c, `${a.heroName}: ${trips}${best}`, x + 12, yy + 26 + i * 22, '#3d2c22', 1, false);
         drawText(c, `+${a.gold} ●   +${a.fame} ★` + (a.levelUp ? `   now level ${a.level}!` : '') + (a.failed ? '   limped home' : ''), x + 12, yy + 36 + i * 22, '#7a5a3a', 1, false);
       });
+      if (half) drawText(c, 'Half pay while the game was closed', x + 12, yy + 26 + s.away.length * 22, '#9a7a5a', 1, false);
       this.button('awayok', 'Good', x + Math.round((w - 32) / 2), yy + h - 17, { fill: '#3d2c22', edge: '#8a744e', color: '#f6f0df' });
     } else if (s.settings.notify === null && !(view.chosen && ['sheet', 'shop', 'quests', 'where', 'board'].includes(view.chosen.id)) && s.heroes.length && window.desk && window.desk.state) {
       const w = 222, x = W - w - 8, yy = 26;

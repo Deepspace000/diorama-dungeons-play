@@ -2,6 +2,7 @@
 // by itself the first time it starts after an update. The first entry must be for the version in package.json
 // (tools/game-test.mjs checks). Write it for players: what they will notice, in a line or two each.
 export const NEWS = [
+  { version: '0.0.23', lines: ['While the game is closed, adventurers bring home half the gold they would if you were watching. Time away still counts for up to 8 hours.'] },
   { version: '0.0.22', lines: ['Everything costs more: every building is now at least 1,000 gold, and gear costs more, the better it is. Things you already own stay yours.'] },
   { version: '0.0.21', lines: ['Nearly eighty lines of dialogue have been reworded so that they make more sense.', 'Nobody talks about caves or slimes in dungeons that have none.'] },
   { version: '0.0.20', lines: ['The game is now simply called Diorama Dungeons.'] },

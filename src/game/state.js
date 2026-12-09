@@ -21,6 +21,7 @@ export const LOOKS = CAST.length - 1;      // how many different-looking adventu
 export const BEDS = 3;                       // a small tavern sleeps three; the loft takes it to five
 export const MAX_HEROES = 5;                 // as many adventurers as there can be, for now
 export const AWAY_CAP = 8 * 3600;            // runs make at most this many seconds of progress while the game is closed
+export const AWAY_PAY = 0.5;                 // and a run that ends while it is closed brings home only this share of its gold
 const PATCH_UP = 90;                         // seconds of bandaging after being carried home
 const FAME = { S: 5, A: 4, B: 3, C: 2, D: 1 };
 const REST_BETWEEN_REPEATS = 8;              // seconds at the tavern before going out again on a standing order
@@ -156,7 +157,7 @@ export function summarise(done) {
   const by = new Map();
   for (const d of done) {
     const s = by.get(d.heroId) || { heroName: d.heroName, levelName: d.levelName, trips: 0, gold: 0, fame: 0, best: null, failed: 0, level: d.level, levelUp: false };
-    s.trips++; s.gold += d.gold; s.fame += d.fame; s.level = d.level; s.levelUp = s.levelUp || d.levelUp; s.levelName = d.levelName;
+    s.trips++; s.gold += d.gold; if (d.halfPay) s.halfPay = true; s.fame += d.fame; s.level = d.level; s.levelUp = s.levelUp || d.levelUp; s.levelName = d.levelName;
     if (d.kind === 'failed') s.failed++;
     if (d.kind === 'won' && (!s.best || 'SABCD'.indexOf(d.letter) < 'SABCD'.indexOf(s.best))) s.best = d.letter;
     by.set(d.heroId, s);
@@ -174,6 +175,7 @@ export class Game {
     this.fillOffers(now);
     // time away from the game counts, but only up to a limit
     const gone = (now - this.lastSeen) / 1000;
+    this.closed = gone > 60 ? { from: now - Math.min(gone, AWAY_CAP) * 1000, to: now } : null;      // the stretch counted while it was closed (not saved)
     if (gone > AWAY_CAP) {
       const shift = (gone - AWAY_CAP) * 1000;
       for (const r of this.runs) r.startedAt += shift;
@@ -206,7 +208,7 @@ export class Game {
       settings: { nudges: old.nudges !== false, notify: null, muted: false },
     };
   }
-  toJSON() { const { sims, ...rest } = this; return { version: 2, ...rest }; }
+  toJSON() { const { sims, closed, ...rest } = this; return { version: 2, ...rest }; }
   hero(id) { return this.heroes.find((h) => h.id === id); }
   run(id) { return this.runs.find((r) => r.id === id); }
 
@@ -544,6 +546,7 @@ export class Game {
     this.fame += fame;
     for (const r of result.goats || []) { const g = this.goats.find((q) => q.id === r.id); if (g) { g.fed = Math.max(0, g.fed - GOAT.trip - (r.out ? GOAT.hurt : 0)); g.health = r.out ? GRAZE.home : r.health; g.grazed = at; } }      // hungry work, and they come home as hurt as they were
     this.runs = this.runs.filter((r) => r.id !== rec.id); this.sims.delete(rec.id);
+    if (this.closed && at > this.closed.from && at <= this.closed.to) { result.loot.gold = Math.floor(result.loot.gold * AWAY_PAY); result.halfPay = true; }      // nobody was watching: half pay
     const there = crew.filter(Boolean).length || 1, each = Math.floor(result.loot.gold / there);
     let again = false, morale = 0, given = 0;
     crew.forEach((hero, i) => {
@@ -579,7 +582,7 @@ export class Game {
     const errands = (result.quests || []).filter((q) => q.got >= q.n).map((q) => q.title);
     const names = crew.filter(Boolean).map((h) => h.name);
     return { runId: rec.id, heroId: rec.heroId, heroName: names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : rec.hero.name, levelName: result.level.name, kind: result.kind, letter: result.letter, gold: result.loot.gold, fame, at,
-      level: result.hero.level, levelUp: result.hero.levelsGained > 0, again, morale, ...(errands.length ? { quests: errands } : {}) };
+      level: result.hero.level, levelUp: result.hero.levelsGained > 0, again, morale, ...(result.halfPay ? { halfPay: true } : {}), ...(errands.length ? { quests: errands } : {}) };
   }
 }
 
