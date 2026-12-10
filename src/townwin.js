@@ -971,7 +971,7 @@ class TownHud extends Hud {
     put(`feed:${hero.id}`, `Feed ${meal.cost} ●`, !away && !hero.haul && !busy && s.gold >= meal.cost);
     put(`treats:${hero.id}`, 'Treat...', !away && !hero.haul && !busy);
     put(`reward:${hero.id}`, `Reward ${REWARD.cost} ●`, !away && !(wait > 0) && s.gold >= REWARD.cost && hero.morale < 99.5);
-    put(`shop:${shopsOpen(s.built || { tavern: true }).find((id) => id !== 'tavern') || 'tavern'}:${hero.id}:person`, 'Shop', true);
+    put(`shop:${(!hero.belt && 'tavern') || shopsOpen(s.built || { tavern: true }).find((id) => id !== 'tavern') || 'tavern'}:${hero.id}:person`, 'Shop', true);      // the innkeeper first, while they have no stout belt
     if (away) put(`watch:${hero.runId}`, 'Watch', true); else put(`pick:${hero.id}`, 'Send', free(hero, now));
     this.buttons.push({ id: 'nothing', x, y, w, h });
   }

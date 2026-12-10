@@ -65,7 +65,7 @@ export const TOPICS = [
     { g: 'heroes' },
     { t: `New adventurers are on the notice board inside the tavern. Each needs a free bed. You can have ${MAX_HEROES} at most.` },
     { t: 'Power is one number for how strong an adventurer is: level, weapon, armour and mood together. Every dungeon shows the power it is rated for. Send somebody whose power is inside that range, or above it.' },
-    { n: BELT.name, c: gp(BELT.cost), p: 'g:belt', d: `From the innkeeper, from the first day. +${BELT.atk} attack and +${BELT.hp} health, which is 1 more power. One for each adventurer.` },
+    { n: BELT.name, c: gp(BELT.cost), p: 'g:belt', d: `From the innkeeper, from the first day: go into the tavern and click the innkeeper, or press Shop on an adventurer. +${BELT.atk} attack and +${BELT.hp} health, which is 1 more power. One for each adventurer.` },
     { t: 'Send: choose a dungeon, and who goes along. Others can go with the leader as a party. The gold is shared between them.' },
     { t: 'Repeat: when it is on, the adventurer goes back to the same dungeon by themselves after each run, once they are fit.' },
     { t: `Health is kept from one run to the next. It comes back slowly about the village, faster in bed, and with a meal or a healing draught. Straight after a run they can be sent again only with more than ${pc(AGAIN)} of their health.` },

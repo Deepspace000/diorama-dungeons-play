@@ -28,6 +28,7 @@ for (const type of ['pointerdown', 'keydown']) window.addEventListener(type, (e)
 
 function draw(now) {
   const dt = Math.max(0, now - last) / 1000; last = now;      // true time, however few frames there are: a slow computer must not wait longer for the bar than for the game
+  if (!done && !failed) target = Math.max(target, target + (97 - target) * Math.min(dt, 1) * 0.035);      // a big file can take a while to arrive: the bar creeps on meanwhile, slower as it nears the end, and real news overtakes it
   shown = Math.min(target, shown + Math.max(done ? 200 : 12, (target - shown) * 7) * Math.min(dt, done ? 1 : 0.1));
   const cssW = window.innerWidth, cssH = window.innerHeight, zoom = clamp(Math.round(Math.min(cssH / 330, cssW / 300)), 1, 3), W = Math.ceil(cssW / zoom), H = Math.ceil(cssH / zoom);
   if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }

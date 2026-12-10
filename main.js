@@ -85,11 +85,31 @@ protocol.registerSchemesAsPrivileged([
 let game = null, stateModule = null, townWin = null;
 const runWins = new Map();            // run id (or 'intro') → window
 const allWindows = () => [townWin, ...runWins.values()].filter((w) => w && !w.isDestroyed());
+// The title, the town and the first dungeon take turns as the game's one big window. Each is a new window, so each
+// takes the place and size the last one was left at (and is maximised or full screen if that was), also after a restart.
+const placeNote = path.join(saveDir, 'window.json');
+let place = null; try { if (!testing) place = JSON.parse(fs.readFileSync(placeNote, 'utf8')); } catch { /* the first start: the usual size, centred */ }
+let placeTimer = null;
+function keepPlace(win) {
+  const note = () => {
+    if (win.isDestroyed() || win.isMinimized()) return;
+    const max = win.isMaximized(), full = win.isFullScreen();
+    place = { ...(max || full ? (place || {}) : { bounds: win.getNormalBounds() }), max, full };
+    if (!place.bounds) place.bounds = win.getNormalBounds();
+    clearTimeout(placeTimer); placeTimer = setTimeout(() => { try { fs.writeFileSync(placeNote, JSON.stringify(place)); } catch { /* not worth stopping for */ } }, 500);
+  };
+  for (const ev of ['move', 'resize', 'maximize', 'unmaximize', 'enter-full-screen', 'leave-full-screen']) win.on(ev, note);
+}
+function inSight(b) {      // a screen that has since been unplugged must not keep the window out of sight
+  const { screen } = require('electron');
+  return screen.getAllDisplays().some((d) => { const a = d.workArea; return b.x + 80 < a.x + a.width && b.x + b.width - 80 > a.x && b.y >= a.y - 20 && b.y + 40 < a.y + a.height; });
+}
 
 function openWindow(page, opts) {
   const win = new BrowserWindow({
     width: opts.width, height: opts.height, useContentSize: true, backgroundColor: '#000000',
     title: opts.title, autoHideMenuBar: true, show: false, x: opts.x, y: opts.y,
+    ...(opts.main && place && place.bounds && !testing && inSight(place.bounds) ? { ...place.bounds, useContentSize: false } : {}),
     webPreferences: { contextIsolation: true, backgroundThrottling: false, ...(opts.bare ? {} : { preload: path.join(ROOT, 'preload.js') }) },      // bare: no desktop app behind the page, as in a browser
   });
   win.webContents.on('console-message', (m) => {
@@ -97,20 +117,21 @@ function openWindow(page, opts) {
   });
   if (testing) win.setPosition(-6000, 100);               // out of sight: tests never get in the way of whoever is using the computer
   if (testing) win.webContents.setAudioMuted(true);       // a test run never makes a sound, whatever the page is told
-  win.once('ready-to-show', () => (testing ? win.showInactive() : win.show()));
+  if (opts.main && !testing) keepPlace(win);
+  win.once('ready-to-show', () => { if (testing) win.showInactive(); else { if (opts.main && place && place.max) win.maximize(); win.show(); if (opts.main && place && place.full) win.setFullScreen(true); } });
   win.loadURL('game://app/' + page);
   return win;
 }
 function openTown() {
   if (townWin && !townWin.isDestroyed()) { townWin.focus(); return townWin; }
-  townWin = openWindow('src/town.html' + (query ? '?' + query : ''), { width: (testing && Number(arg('width'))) || 1280, height: (testing && Number(arg('height'))) || 760, title: 'Diorama Dungeons', tag: 'town' });
+  townWin = openWindow('src/town.html' + (query ? '?' + query : ''), { width: (testing && Number(arg('width'))) || 1280, height: (testing && Number(arg('height'))) || 760, title: 'Diorama Dungeons', tag: 'town', main: true });
   townWin.on('closed', () => { townWin = null; });
   return townWin;
 }
 function openTitle() {
   const had = runWins.get('title');
   if (had && !had.isDestroyed()) { had.focus(); return had; }
-  const win = openWindow('src/title.html' + (query ? '?' + query : ''), { width: 1280, height: 760, title: 'Diorama Dungeons', tag: 'title' });
+  const win = openWindow('src/title.html' + (query ? '?' + query : ''), { width: 1280, height: 760, title: 'Diorama Dungeons', tag: 'title', main: true });
   runWins.set('title', win);
   win.on('closed', () => { for (const [k, w] of runWins) if (w === win) runWins.delete(k); });
   return win;
@@ -120,7 +141,7 @@ function openRun(id) {
   if (had && !had.isDestroyed()) { had.focus(); return had; }
   const n = runWins.size, rec = game && game.run(id);
   const win = openWindow(`src/dungeon.html?${id === 'intro' ? 'intro=1' : 'run=' + id}${query ? '&' + query : ''}`, {
-    width: 1100, height: 620, x: 80 + n * 48, y: 60 + n * 44, tag: 'run' + id,
+    width: 1100, height: 620, x: 80 + n * 48, y: 60 + n * 44, tag: 'run' + id, main: id === 'intro',
     title: rec ? `${rec.hero.name} in ${stateModule.levelName(rec.levelId)}` : 'Diorama Dungeons',
   });
   runWins.set(id, win);
