@@ -10,6 +10,7 @@ import { rng } from './rng.js';
 import { Narrator, misplaced } from './barks.js';
 import { WEAPONS, PACKS, STACK, POTION, HARM_KIND, KNOW_AT, STYLES, KIN, DRUNK, slotsUsed, gearOf, kitOf, plainOf, armourFor, armourOf, armOf, draughtWorth, GOD_HAND } from './gear.js';
 import { slur, talkNow } from './barks.js';
+import { ART, ARTEFACTS, artefactsAt } from '../game/artefacts.js';
 import { BUTT } from '../game/goats.js';
 import { PETS, petGrow } from '../game/pets.js';
 
@@ -163,7 +164,7 @@ export const secretsOf = (f) => f.secrets || (f.secret ? [f.secret] : []);
 export class DungeonRun {
   constructor(level, heroSave, seed = 1, opts = {}) {
     this.level = level;
-    this.rand = rng(seed); this.voice = new Narrator(seed, heroSave.voice, heroSave.kin || null, heroSave.name || 'Me', heroSave.said || null);      // said: which lines they have used on earlier runs, so they are not heard again too soon
+    this.rand = rng(seed); this.artDice = rng(seed * 31 + level.id * 7919 + 3); this.voice = new Narrator(seed, heroSave.voice, heroSave.kin || null, heroSave.name || 'Me', heroSave.said || null);      // said: which lines they have used on earlier runs, so they are not heard again too soon
     this.voice.misplaced = misplaced(level);
     this.t = 0; this.events = []; this.finished = false; this.result = null; this.ending = null;
     this.allowNudges = opts.nudges !== false; this.nudgesUsed = 0; this.repeat = !!opts.repeat;
@@ -984,7 +985,9 @@ export class DungeonRun {
   lootSecret() {
     const S = this.secret.at, h = this.hero;
     const gems = this.stow('gems', S.gems * this.many), gold = this.stow('gold', Math.round(this.paid(S.gold) * (this.style.finds || 1))); this.secret.state = 'looted'; this.stats.secrets++;
-    this.emit('chest', { which: 'secret', secret: this.secrets.indexOf(this.secret), x: S.chest.x, y: S.chest.y, gold, gems }); this.say('secretLoot');
+    const pool = artefactsAt(this.level.id), roll = this.artDice(), art = pool.length && roll < ART.chance ? pool[Math.floor(this.artDice() * pool.length)] : null;      // now and then an old thing lies with the gold (own dice, so the rest of the run goes as it would have)
+    if (art) { this.byHand['art:' + art] = (this.byHand['art:' + art] || 0) + 1; this.stats.artefacts = (this.stats.artefacts || 0) + 1; }      // carried by hand: it takes no room in the pack
+    this.emit('chest', { which: 'secret', secret: this.secrets.indexOf(this.secret), x: S.chest.x, y: S.chest.y, gold, gems, art: art ? ARTEFACTS[art].name : null }); this.say('secretLoot');
   }
 
   // Reaching one of the floor's stops. Each kind does its own thing; most then move on to the next.

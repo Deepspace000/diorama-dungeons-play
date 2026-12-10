@@ -33,6 +33,7 @@ import { BUILDINGS, ACTIVITIES, BREW, SHOPS, MATERIAL_PRICE, describe, UPGRADES,
 import { heroStats, heroPower, partyPower, MOBS, HARD, CROWD, ratedOf } from './sim/run.js';
 import { HOUSES, HOUSE_COUNT, nextHouse, residentsOf, populationOf, gold as gp } from './game/houses.js';
 import { GIVERS, QUESTS, PLACES_HIDDEN, QUESTS_AT_ONCE, askOf, payOf, taskOf } from './game/quests.js';
+import { COLLECTORS, ARTEFACTS, wantedBy, artPay, setWorth } from './game/artefacts.js';
 import { DRUNK, WEAPONS, PACKS, KNOW_AT, CREATURE, STYLES, KIN, SKILLS, WORN, PLACES, TONICS, KIT, TIERS, armourFor, HARM_NAMES, kitOf, roman, armOf, wornOf, doesWorn, levelled, lvOf } from './sim/gear.js';
 
 window.addEventListener('error', (e) => console.error('page error:', e.message));
@@ -64,7 +65,7 @@ scene.background = new THREE.Color(0x0a0818);
 const FOV = 20, PITCH = rad(36);
 const camera = new THREE.PerspectiveCamera(FOV, window.innerWidth / window.innerHeight, 10, 900);
 
-await loadSprites([...Array.from({ length: LOOKS }, (_, i) => (i ? 'hero' + (i + 1) : 'hero')), 'door', 'window', 'sign', 'fire', 'keeper', ...GOATS.map((g) => g.coat), ...Object.values(GIVERS).map((g) => g.sprite)]);
+await loadSprites([...Array.from({ length: LOOKS }, (_, i) => (i ? 'hero' + (i + 1) : 'hero')), 'door', 'window', 'sign', 'fire', 'keeper', ...GOATS.map((g) => g.coat), ...Object.values(GIVERS).map((g) => g.sprite), ...Object.values(COLLECTORS).map((g) => g.sprite)]);
 const spriteOf = (look) => (look > 1 ? 'hero' + look : 'hero');
 const portraits = {};                 // the same sprite sheets as flat pictures, for the posters
 for (let look = 1; look <= LOOKS; look++) { const img = new Image(); img.src = `${ASSETS}sprites/${spriteOf(look)}.png`; portraits[look] = img; }
@@ -97,8 +98,10 @@ scene.add(town.group, inside.group, upper.group);
 let place = params.get('place') === 'inside' ? 'inside' : 'outside', fade = 0;      // which of the two you are looking at
 // People with something to ask stand about the town, at the farms and in the hidden places. They can be pointed at like anything else.
 const folk = Object.entries(GIVERS).map(([id, G]) => ({ id: 'folk:' + id, giver: id, name: G.name, area: G.area, at: new THREE.Vector3(town.folk[id][0], 0.9, town.folk[id][1]), reach: 1.15 }));
+// The collectors of artefacts, in front of the tavern (src/game/artefacts.js): always there, pointed at like the folk.
+const dealers = Object.entries(COLLECTORS).map(([id, C]) => ({ id: 'collector:' + id, collector: id, name: C.name, at: new THREE.Vector3(town.collectors[id][0], 0.9, town.collectors[id][1]), reach: 1.15 }));
 const foundIt = (id) => (state.found || []).includes(id), here = (s) => !s.giver || ((!GIVERS[s.giver].place || foundIt(GIVERS[s.giver].place)) && ((state.quests && state.quests.people) || 0) >= (GIVERS[s.giver].people || 0));      // the people who have moved in to the new houses are only there once the houses are
-const sitesNow = () => (place === 'inside' ? (floor && hasUp() ? upper.sites : hasUp() ? [...inside.sites.filter((q) => q.id !== 'beds'), inside.stairsSite] : inside.sites) : [...folk.filter(here), ...town.sites.filter((q) => !q.house || q.house === (state.houses | 0) + 1)]);      // of the residents' houses, only the next one to buy can be pointed at
+const sitesNow = () => (place === 'inside' ? (floor && hasUp() ? upper.sites : hasUp() ? [...inside.sites.filter((q) => q.id !== 'beds'), inside.stairsSite] : inside.sites) : [...folk.filter(here), ...dealers, ...town.sites.filter((q) => !q.house || q.house === (state.houses | 0) + 1)]);      // of the residents' houses, only the next one to buy can be pointed at
 // who moves in as the houses fill: the people marked with a number of residents in quests.js
 const nextMover = (before, after) => {
   const people = Object.values(GIVERS).filter((g) => g.people).sort((p, q) => p.people - q.people), now = people.find((g) => g.people > before && g.people <= after), later = people.find((g) => g.people > after);
@@ -133,8 +136,8 @@ const shorten = (text, room) => { if (textWidth(text) <= room) return text; let 
 const powerOf = (h) => heroPower({ ...h, mood: moodOf(h) }) - (isDrunk(h, Date.now()) ? 1 : 0);        // their power as it stands: morale, drink and all
 const free = (h, now) => !h.runId && !h.haul && !(h.doing && h.doing.until > now && h.doing.what !== 'rest') && h.morale >= MORALE.spent && !h.weary;      // anyone not busy may be sent, however hurt
 
-for (const f of folk) {
-  const sprite = new PixelSprite(GIVERS[f.giver].sprite, { glow: 2.4 }), shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.8), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, opacity: 0.55 })), [x, z] = town.folk[f.giver];
+for (const f of [...folk, ...dealers]) {
+  const sprite = new PixelSprite(f.giver ? GIVERS[f.giver].sprite : COLLECTORS[f.collector].sprite, { glow: 2.4 }), shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.8), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, opacity: 0.55 })), [x, z] = f.giver ? town.folk[f.giver] : town.collectors[f.collector];
   sprite.group.position.set(x, 0.02, z); sprite.group.rotation.set(-0.3, YAW, 0, 'YXZ'); sprite.clock = Math.random(); sprite.setLight(town.spriteLight(x, 0.9, z, [0, 0, 0])); shadow.rotation.x = -Math.PI / 2; shadow.position.set(x, 0.04, z); scene.add(sprite.group, shadow); Object.assign(f, { sprite, shadow });
 }
 // Walk the view over to something, and open its card.
@@ -173,7 +176,7 @@ function wanderTo(a, hero) {
 }
 let yaw = YAW + rad(Number(params.get('turn') || 0)), spin = null;                        // which way the town is seen from: turned with the right mouse button
 const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));        // which way is "right" on screen, on the ground
-function turnTo(a) { yaw = a; right.set(Math.cos(yaw), 0, -Math.sin(yaw)); town.turn(yaw); for (const f of folk) f.sprite.group.rotation.y = yaw; for (const g of guardsAll) g.sprite.group.rotation.y = yaw; }
+function turnTo(a) { yaw = a; right.set(Math.cos(yaw), 0, -Math.sin(yaw)); town.turn(yaw); for (const f of [...folk, ...dealers]) f.sprite.group.rotation.y = yaw; for (const g of guardsAll) g.sprite.group.rotation.y = yaw; }
 turnTo(yaw);
 function freeSpot(but) {
   const taken = [...actors.values()].filter((a) => a !== but && a.spot !== undefined).map((a) => a.spot);
@@ -446,7 +449,7 @@ class TownHud extends Hud {
       if (place !== 'inside' && (site.area || 1) !== area && site !== view.hover) continue;                // the other island's names wait until you look that way
       if (!(site.id === 'tavern' || site.dungeon || site.id === 'board' || site.id === 'door' || site.id === 'pot' || site.house || (site.building && (s.built || {})[site.building]) || (site.secret && foundIt(site.secret)) || (site.plot && site.building && (building() || (s.works || {})[site.building])) || site === view.hover || site === view.chosen)) continue;
       if (site.house && zoom < 0.5 && site !== view.hover && site !== view.chosen) continue;      // too many names when the whole island is in view
-      if (site.giver) continue;                              // people have marks of their own, below
+      if (site.giver || site.collector) continue;                              // people have marks of their own, below
       let [sx, sy] = at(site.at.x, site.at.y + (site.id === 'tavern' ? 4.2 : site.plot || site.house || place === 'inside' ? 1.4 : 2.2), site.at.z);
       const listed = 51 + s.heroes.length * 77, pinned = site === view.chosen || site === view.hover;
       if (!pinned && (sx < 0 || sx > W || sy < 34 || sy > H - 4 || (sx < 130 && sy < listed && s.heroes.length))) continue;      // off the edge, or well behind the list of adventurers
@@ -466,6 +469,11 @@ class TownHud extends Hud {
       if (!here(f) || (f.area !== area && f !== view.hover)) continue;
       const a = askOf(f.giver, s.quests, s.found, now), [fx, fy] = at(f.at.x, 2.3, f.at.z), bob = Math.round(Math.sin(this.time * 4 + f.at.x) * 1.5), under = fx < 190 && fy < 51 + s.heroes.length * 77, mark = a.state === 'offer' ? ['!', questNeeds(a.quest, s.heroes) ? '#8f88aa' : '#ffe36a'] : a.state === 'ready' ? ['★', '#92e56c'] : a.state === 'active' && !GIVERS[f.giver].people ? ['...', '#9aa0b8'] : null;      // a resident shows a mark only with a quest to offer or to hand in
       if (mark && !under && (zoom >= 0.7 || f === view.hover)) { const w2 = textWidth(mark[0]); c.fillStyle = mark[1]; c.fillRect(fx - 6, fy - 9 + bob, 13, 13); c.fillRect(fx - 1, fy + 4 + bob, 3, 2); c.fillStyle = 'rgba(16,10,32,0.95)'; c.fillRect(fx - 5, fy - 8 + bob, 11, 11); drawText(c, mark[0], Math.round(fx + 1 - w2 / 2), fy - 6 + bob, mark[1]); }
+      if (f === view.hover || f === view.chosen) this.tag(f.name, fx, fy - 22, '#fff2a8');
+    }
+    if (place !== 'inside') for (const f of dealers) {          // a collector shows a mark when something they want is waiting at home
+      const [fx, fy] = at(f.at.x, 2.3, f.at.z), bob = Math.round(Math.sin(this.time * 4 + f.at.x) * 1.5), has = wantedBy(f.collector).some((a) => (s.materials || {})['art:' + a.id] > 0);
+      if (has && (zoom >= 0.7 || f === view.hover)) { c.fillStyle = '#9af0ff'; c.fillRect(fx - 6, fy - 9 + bob, 13, 13); c.fillRect(fx - 1, fy + 4 + bob, 3, 2); c.fillStyle = 'rgba(16,10,32,0.95)'; c.fillRect(fx - 5, fy - 8 + bob, 11, 11); drawText(c, '◆', Math.round(fx + 1 - textWidth('◆') / 2), fy - 6 + bob, '#9af0ff'); }
       if (f === view.hover || f === view.chosen) this.tag(f.name, fx, fy - 22, '#fff2a8');
     }
     const potSite = place === 'inside' ? null : sitesNow().find((q) => q.id === 'pot'), pw0 = textWidth(`● ${view.pot}`) + 8; this.potTag = null;
@@ -558,6 +566,7 @@ class TownHud extends Hud {
     else if (view.chosen && view.chosen.id === 'critters') drawCritters(this, s, view.chosen, W, H, now, view.pot);
     else if (view.chosen && view.chosen.id === 'garden') drawGarden(this, s, view.chosen, W, H, now, view.pot);
     else if (view.chosen && view.chosen.giver) this.giver(view.chosen, s, now, W, H);
+    else if (view.chosen && view.chosen.collector) this.collector(view.chosen, s, W, H);
     else if (view.chosen) this.card(view.chosen, s, now, W, H, view);
     if (cdx || cdy) { c.restore(); this.mouse.x += cdx; this.mouse.y += cdy; for (let i = this.buttons === listBefore ? countBefore : 0; i < this.buttons.length; i++) { this.buttons[i].x += cdx; this.buttons[i].y += cdy; } if (this.dialog && this.dialog !== boxBefore) this.dialog = { ...this.dialog, x: this.dialog.x + cdx, y: this.dialog.y + cdy }; }
     // news from while the game was closed
@@ -821,7 +830,7 @@ class TownHud extends Hud {
     // what you can bring to the counter: old weapons, finds, glowcaps to brew from
     const bring = [];
     if (open && site.shop === 'smith') for (const id of hero.owned) if (hero.owned.length > 1 && hero.weapons[0] !== id) bring.push({ icon: id, name: WEAPONS[id].name, gives: hero.weapons.includes(id) ? 'in the pack' : 'left at home', act: `sell:${hero.id}:${id}`, label: `Sell ${Math.max(5, Math.floor(WEAPONS[id].cost / 2))} ●`, ok: true });
-    if (open && site.shop === 'trader') for (const [k, v] of Object.entries(s.materials)) if (v) bring.push({ icon: 'find:' + k, name: some(v, k), gives: `${MATERIAL_PRICE[k] || 3} ● each`, act: `sellfinds:${k}`, label: `Sell ${v * (MATERIAL_PRICE[k] || 3)} ●`, ok: true });
+    if (open && site.shop === 'trader') for (const [k, v] of Object.entries(s.materials)) if (v && !k.startsWith('art:')) bring.push({ icon: 'find:' + k, name: some(v, k), gives: `${MATERIAL_PRICE[k] || 3} ● each`, act: `sellfinds:${k}`, label: `Sell ${v * (MATERIAL_PRICE[k] || 3)} ●`, ok: true });
     if (open && site.shop === 'herbs') { const have = s.materials[BREW.item] || 0, room = hero.weapons.length + hero.potions < slotsOf(hero); bring.push({ icon: 'potion', name: 'Brew a draught', gives: `${BREW.amount} ${BREW.item}s, you have ${have}`, act: `brew:${hero.id}`, label: 'Brew', ok: have >= BREW.amount && room, why: have >= BREW.amount ? 'Pack is full' : '' }); }
     if (open && site.shop === 'hunter') {                // caged monsters waiting to be sold
       const held = Object.entries(s.caught || {}), n = held.reduce((a, [, q]) => a + q.n, 0), gold = held.reduce((a, [, q]) => a + q.gold, 0);
@@ -1026,6 +1035,29 @@ class TownHud extends Hud {
     else drawText(c, s.heroes.length >= s.hire.beds ? 'no bed' : 'too expensive', x + 6, y + h + 7, '#b9b0d6');
   }
   // Somebody with a quest: what they want, where it is, what they give for it.
+  // A collector of artefacts: what they want, which they have, and a Sell button for any waiting at home.
+  collector(site, s, W, H) {
+    const c = this.ctx, C = COLLECTORS[site.collector], got = s.collected || {}, paid = (s.setsPaid || {})[site.collector], ink = '#3d2c22', soft = '#7a5a3a', good = '#3d7a3a', dark = { fill: ink, edge: '#8a744e', color: '#f6f0df' };
+    const list = wantedBy(site.collector), w = Math.min(340, W - 8), tw = w - 62, words = wrapText(paid ? C.done : C.hello, tw), rowH = 14;
+    const have = list.filter((a) => got[a.id]).length, foot = paid ? `The whole collection: ${have} of ${list.length}.` : `${have} of ${list.length}. The whole collection pays ${setWorth(site.collector)} ● more.`;
+    const h = 30 + Math.max(3, words.length) * 10 + 6 + list.length * rowH + 16, x = Math.round((W - w) / 2), y = Math.max(4, H - h - 8);
+    this.panel(x, y, w, h, 'closecard'); drawText(c, C.name, x + 10, y + 8, '#a8641a', 1, false);
+    c.fillStyle = '#d6c8a6'; c.fillRect(x + w - 46, y + 8, 36, 36); const img = folkImg[C.sprite]; if (img && img.complete) { c.imageSmoothingEnabled = false; c.drawImage(img, 0, 0, 32, 32, x + w - 44, y + 10, 32, 32); }
+    words.forEach((t, i) => drawText(c, t, x + 10, y + 22 + i * 10, ink, 1, false));
+    let yy = y + 28 + Math.max(3, words.length) * 10;
+    for (const a of list) {
+      const n = (s.materials || {})['art:' + a.id] || 0, mine = got[a.id];
+      c.fillStyle = mine ? '#cfe0b0' : '#d9cfae'; c.fillRect(x + 8, yy, w - 16, rowH - 2);
+      drawText(c, mine ? '✓' : '·', x + 12, yy + 3, mine ? good : soft, 1, false);
+      drawText(c, a.name, x + 22, yy + 3, mine ? good : ink, 1, false);
+      drawText(c, shorten(DUNGEONS[a.at].name, 108), x + 22 + 104, yy + 3, soft, 1, false);
+      if (n) { const label = `Sell ${artPay(a.id, got)} ●${n > 1 ? ` (${n})` : ''}`; this.button(`sellart:${a.id}`, label, x + w - 14 - textWidth(label) - 8, yy, { fill: good, edge: '#b6f08a', color: '#f6fff0' }); }
+      else { const t = mine ? 'In the collection' : `${a.price} ●`; drawText(c, t, x + w - 14 - textWidth(t), yy + 3, mine ? good : soft, 1, false); }
+      yy += rowH;
+    }
+    drawText(c, shorten(foot, w - 20), x + 10, yy + 3, paid ? good : soft, 1, false);
+    this.buttons.push({ id: 'nothing', x, y, w, h });
+  }
   giver(site, s, now, W, H) {
     const c = this.ctx, G = GIVERS[site.giver], a = askOf(site.giver, s.quests, s.found, now), q = a.quest, ink = '#3d2c22', soft = '#7a5a3a', dark = { fill: ink, edge: '#8a744e', color: '#f6f0df' }, w = Math.min(292, W - 8), tw = w - 62, lines = [], buttons = [];
     let gift = null;
@@ -1180,7 +1212,7 @@ class TownHud extends Hud {
     this.buttons.push({ id: 'nothing', x, y, w, h });
   }
 }
-const folkImg = Object.fromEntries([...Object.values(GIVERS).map((g) => g.sprite), 'folk_brother'].map((id) => { const i = new Image(); i.src = `${ASSETS}sprites/${id}.png`; return [id, i]; }));
+const folkImg = Object.fromEntries([...Object.values(GIVERS).map((g) => g.sprite), ...Object.values(COLLECTORS).map((g) => g.sprite), 'folk_brother'].map((id) => { const i = new Image(); i.src = `${ASSETS}sprites/${id}.png`; return [id, i]; }));
 const hud = new TownHud(document.getElementById('hud'), { least: 420 });
 const xpFrom = (level) => { let t = 0; for (let l = 1; l < level; l++) t += Math.round(500 * Math.pow(1.6, Math.min(l, 8) - 1) / 10) * 10; return t; };
 
@@ -1258,6 +1290,7 @@ async function press(hit) {
   else if (what === 'build') { const shop = chosen && chosen.id === 'shop'; if (await desk.act('build', a)) { sfx('chime'); if (!shop) chosen = null; } }
   else if (what === 'sellfinds') { if (await desk.act('sellfinds', a)) sfx('coin'); }
   else if (what === 'sellcaught') { if (await desk.act('sellcaught')) sfx('coin'); }
+  else if (what === 'sellart') { const r = await desk.act('sellart', a); if (r) { sfx('coin'); if (r.bonus) { sfx('jinglebig'); sfx('chime'); } } }
   else if (what === 'pellet') { if (await desk.act('pellet', Number(a))) sfx('chime'); }
   else if (what === 'ask') { if (chosen) chosen.ask = b; }                    // a drink or a bed: show what it does first
   else if (what === 'asknot') { if (chosen && chosen.from === 'person') chosen = person(chosen.heroId); else if (chosen) chosen.ask = null; }
@@ -1499,7 +1532,7 @@ desk.onChange((s) => {
 settled(); sync(true);
 if (params.has('lengths')) console.log('error lengths ' + JSON.stringify(Object.fromEntries(Object.entries(town.ways).map(([k, w]) => [k, Math.round(w.reduce((n, p, i) => (i ? n + Math.hypot(p[0] - w[i - 1][0], p[1] - w[i - 1][1]) : 0), 0))]))), Math.round(performance.now()));
 window.__guide = guide;
-window.__show = (id, card = true, z = 1.8) => { const site = [...town.sites, ...folk].find((q) => q.id === id); if (site) { showSite(site, card); zoomTo = z; } return !!site; }; window.__herd = herd; window.__town = town; window.__hud = hud; window.__actors = actors; window.__project = project; window.__showAll = (mode) => { for (const r of state.runs) openFrame(r.id, mode); };       // testing aids
+window.__show = (id, card = true, z = 1.8) => { const site = [...town.sites, ...folk, ...dealers].find((q) => q.id === id); if (site) { showSite(site, card); zoomTo = z; } return !!site; }; window.__herd = herd; window.__town = town; window.__hud = hud; window.__actors = actors; window.__project = project; window.__showAll = (mode) => { for (const r of state.runs) openFrame(r.id, mode); };       // testing aids
 
 let last = performance.now(), t = 0, smoke = 0;
 let turn = 0;
@@ -1511,7 +1544,7 @@ function frame(now) {
   if (!open) governor.frame((now - last) / 1000);
   const dt = Math.max(0, Math.min(open ? 0.2 : 0.05, (now - last) / 1000)); last = now;      // never backwards: the first frame after a long load can carry a time from before it
   t += dt;
-  moveActors(dt); moveGoats(dt); glowPlots(t, dt); for (const f of folk) f.sprite.update(dt); for (const g of guardsAll) g.sprite.update(dt);
+  moveActors(dt); moveGoats(dt); glowPlots(t, dt); for (const f of [...folk, ...dealers]) f.sprite.update(dt); for (const g of guardsAll) g.sprite.update(dt);
   smoke -= dt;
   if (Math.random() < dt * 1.6 && place !== 'inside') { const s = town.sites.filter((q) => q.secret && !foundIt(q.secret)); if (s.length) { const q = s[Math.floor(Math.random() * s.length)]; sparks.burst(q.at.x + (Math.random() - 0.5) * 5, 3.4, q.at.z + (Math.random() - 0.5) * 5, [2.2, 2.0, 1.0], { count: 3, speed: 0.4, up: 0.8, gravity: -0.3, life: 1.6, spread: 0.6 }); } }      // now and then something glints behind the trees
   if (smoke <= 0 && area === 2) { const k = town.hills.chimney; sparks.burst(k.x, k.y, k.z, [0.6, 0.42, 0.34], { count: 1, speed: 0.25, up: 1.0, gravity: -0.35, life: 3.2, spread: 0.2, size: 3 }); }

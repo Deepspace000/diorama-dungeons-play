@@ -32,7 +32,7 @@ export default {
     build: () => FLOORS.map((F, i) => makeCastle({
       seed: 15100 + i * 977, legs: F.legs, rooms: ROOMS, traps: ['spikes', 'dart', 'blade', 'rock', 'flame'], pit: 'water',
       creatures: F.boss ? cycle(['golem', 'crab', 'wisp', 'mimic', 'frog'], F.creatures, i) : cycle(['frog', 'golem', 'crab', 'mimic', 'wasp', 'salamander', 'golem', 'wisp', 'frog', 'crab'], F.creatures, i * 3),
-      gather: F.gather, chests: F.chests, chestGold: 52 + i * 5, fountain: F.fountain, rest: F.rest, cocoon: i === 2 || i === 4, secrets: F.secrets,
+      gather: F.gather, chests: F.chests, chestGold: 52 + i * 5, fountain: F.fountain, rest: F.rest, cocoon: i === 2 || i === 4, secrets: F.secrets + 2,
       boss: F.boss ? { kind: 'bossMinotaur', name: 'The Brazen Minotaur', gold: 1800, materials: { 'crystal shard': 12, 'golem brick': 6 } } : null,
       glow: ['teal', 'amber'], gems: ['cyan', 'amber'],
     })),

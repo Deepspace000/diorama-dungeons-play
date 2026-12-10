@@ -26,7 +26,7 @@ export default {
     build: () => FLOORS.map((F, i) => makeCastle({
       seed: 13100 + i * 953, legs: F.legs, traps: ['spikes', 'dart', 'blade', 'rock', 'flame'], pit: i % 2 ? 'water' : 'spikes',
       creatures: F.boss ? cycle(['frog', 'salamander', 'crab', 'wasp', 'mimic'], F.creatures, i) : cycle(['frog', 'salamander', 'crab', 'wasp', 'mimic', 'spider', 'frog', 'bat', 'salamander', 'crab', 'golem'], F.creatures, i * 3),
-      gather: F.gather, chests: F.chests, chestGold: 44 + i * 4, fountain: F.fountain, rest: F.rest, cocoon: i === 1 || i === 3, secrets: F.secrets,
+      gather: F.gather, chests: F.chests, chestGold: 44 + i * 4, fountain: F.fountain, rest: F.rest, cocoon: i === 1 || i === 3, secrets: F.secrets + 2,
       boss: F.boss ? { kind: 'bossTile', name: 'The Tile Wyrm', gold: 1500, materials: { 'crystal shard': 10, 'fire scale': 5 } } : null,
       glow: ['sky', 'lemon', 'rose'], gems: ['sky', 'lemon'],
     })),

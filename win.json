@@ -1,5 +1,5 @@
 {
- "version": "0.0.38",
+ "version": "0.0.39",
  "shell": 1,
  "files": {
   "boot.js": [
@@ -23,28 +23,28 @@
    5922
   ],
   "src/area3/d12.js": [
-   "d10e45c7c0d6ca16ea1bccde76b9250060a26d61ae4c82ed8d628654f512c422",
-   4631
+   "8fb75b3c73c753abe7dfb99637a6738f8905828ded14a35a018b9a388f2ea586",
+   4635
   ],
   "src/area3/d13.js": [
-   "21195171512c86b6180550672eaa0c2d5ebca351e446ab8860545996812c057e",
-   4469
+   "d127cddef1306d90b492491442461f68e22c6d0d08347125966801debe8bd12d",
+   4473
   ],
   "src/area3/d13.md": [
    "31788d4ba36b4515c0a6dd0072d817459bee84a2c6bd75bd41d2e95f2c8524d7",
    1831
   ],
   "src/area3/d14.js": [
-   "ac86b7bb03990b34ad093b50b36fdd8a91b7a7c26b5a61a36ee63fb4c62cbd90",
-   6994
+   "abb2610cd78d0dc4c71ab9a175b396b9c142ceb96c5a37c6b1b3f854baed0469",
+   6998
   ],
   "src/area3/d14.md": [
    "b1e425cf83f8d2c1efd9cdef19caa03ddf05ad41ee23e941179a893883203821",
    2324
   ],
   "src/area3/d15.js": [
-   "b9e56b38652a2bde6920406883c9fa60caee27f9abd69912639da40fe2754519",
-   4940
+   "803861d7cfcce072b059f425f6d7b67d3a89fd741aca2f77222bbef163e9e9bb",
+   4944
   ],
   "src/area3/d15.md": [
    "c7d877fc4c9da8e9df94b56a8580c1146677d7c6511659c6e5603663f41145e2",
@@ -59,16 +59,16 @@
    7515
   ],
   "src/area3/d16.js": [
-   "a9ba604a1b5a978fc447eb2f9a547cde04b060d5c0826fdfc51f6e65c06ed64e",
-   11196
+   "05dab1bb6c7ffe5b96fc5cdb34ed2e84b5dc8cd6716130bc26256edef096150c",
+   11200
   ],
   "src/area3/d16.md": [
    "87d31f89f44a19945b5f581d52bc29f79fd87b8783444e826d62a226cd8ae713",
    2362
   ],
   "src/area3/gen3.js": [
-   "3d44e83aa39b6ae29a42a85eae0963e9d43270b61ea22e1cc700720e398666a3",
-   18313
+   "ed65c030293b45c9978e250fd2162be5700751b47dd516f1e635d94cf682afb1",
+   18599
   ],
   "src/area3/index.js": [
    "a8cdafe79e85113f42bca4763d696f3c5e7ec18d16885b1208d7110ec2a8a9f1",
@@ -103,20 +103,20 @@
    26082
   ],
   "src/area4/d17.js": [
-   "5eed2298b3a9056351b20a74d2ebd2dbf2f4edbef9444d23f95e1a0402abe0d3",
-   6749
+   "f4676352b92cefd26a16399a5f1901ce44cdcdb742f96e1f4a68283171d625c8",
+   6753
   ],
   "src/area4/d18.js": [
-   "05d943fb290a8bc88fc24ff59b6b41229c537d3f035930ec60cad16d86e348c2",
-   5823
+   "625d7f6962759b648573f95dc378201f0ceb0155959a11171e894c898137a6d8",
+   5827
   ],
   "src/area4/d19.js": [
-   "9a848a992eb6c7f406a9007f46cf5ecb22268252473aa31f3f4c0f3bfc81128a",
-   5748
+   "9ceb6cfeb2326534c0f0da1d9545bc9401f96e9a6cd27720daaa5acc7e6b13e8",
+   5752
   ],
   "src/area4/d20.js": [
-   "9a012c5698361b1f6b71839095e8fc916296575475db7159df0c71e8dadb841b",
-   8049
+   "739aef3a2783b715e7f8032eea04f44097925fb5163c1819adf9f7685f9dec2c",
+   8053
   ],
   "src/area4/desert4.js": [
    "346ecbda5285db7593ee9d2eced2406db19ab248add078854d3b0044a2ed3495",
@@ -190,9 +190,13 @@
    "84dface6006db8d065d83f2e43bd869395bbff0eda86e3be371c42c70a495e30",
    3644
   ],
+  "src/game/artefacts.js": [
+   "b92ce6efcd5447a7634d40dbbabce2e801dde0217fcc92d7b907068d72e7d8cf",
+   5554
+  ],
   "src/game/buildings.js": [
-   "d955ee1014f3a53107c2330e90806bc395c6b8b537a621492641674b3b6bff72",
-   10843
+   "ba894f31a75f3d06644509856dd63e8fec175cad8e8932797f44470db1b9a26d",
+   10934
   ],
   "src/game/conduct.js": [
    "a3cf2076e082e339a7cc11e76af1eafac5538061008aab6b90e597222b4a71ae",
@@ -239,8 +243,8 @@
    5698
   ],
   "src/game/state.js": [
-   "3f7a42233097abdf79bbe17b57204545301783cbcf0495ff8118ce03b509ad0c",
-   76945
+   "b6cddca0d784c5685ed73585021ba5a7c7da182b065d74ce70dc7db7bf627025",
+   77910
   ],
   "src/game/talk.js": [
    "99fb2e1049aea3f53487a561a02f1491abefcc29ed466c486de663113b7f58f4",
@@ -259,8 +263,8 @@
    2123
   ],
   "src/guide.js": [
-   "6868187f2e7f9cc1c7d418b8310b1ecd6338c7e805cd8e7cd059d601ac57c6b9",
-   26405
+   "d02e4c58217f43aac3c23e4198775292ecd61da43d78e72e5029a17ce8f6e684",
+   27378
   ],
   "src/guidewin.js": [
    "31d086fd8f31944d2010c59b7f13ddd7087728c654a7e90dd6eb97e9ecb96fba",
@@ -275,8 +279,8 @@
    22716
   ],
   "src/hud.js": [
-   "2c2435512fb9651cb0f30e9302dee2a0a4c2d781d10e67a288bb2e45b53d4421",
-   50324
+   "2df4afc32aa57f6beb11a2104fea9a70df5f02d1cbb1546f7490f4410afd4cc3",
+   50545
   ],
   "src/index.html": [
    "3ac94be2a4c1ef77e74b776d571581a648c27c5ddc718615ff98eb4377994d6f",
@@ -291,8 +295,8 @@
    4999
   ],
   "src/levels.js": [
-   "78221377299817987007eae4e9fe1977428ff53f4cc5cc4120b7486964e5a998",
-   15051
+   "652c49c64a7932862e13661c10a3b8f3b558dfcec78f0e27a19b00b27726bf4c",
+   15018
   ],
   "src/loading.js": [
    "c903c4dd1a65b215c72057d9d9ee6690ebc247c7fab7648b7b7bca04262c4dfb",
@@ -307,8 +311,8 @@
    3044
   ],
   "src/news.js": [
-   "1a8ff9b20bb86bc1925cd93737aca2c27c45b1f1d005590f7cb1e45ddd2c63e4",
-   15833
+   "1ebeea13b1ff6eae19b976465d3c02f8a7bf957dafac4ab04ed888cfe81443fd",
+   16247
   ],
   "src/pace.js": [
    "2e4309a8722cb878c8eb5332c2485377be660851686e4d7fd164f66e7f9b8d88",
@@ -347,8 +351,8 @@
    28313
   ],
   "src/sim/gen.js": [
-   "48a99e6169838208eeafd3f48220669d79f4b38b9dc7e07db16e0db24784225c",
-   20797
+   "2124f2586a6fcbeaf86c50493b47e0cc59508c53e00ef2d136b68bc37d81488a",
+   21027
   ],
   "src/sim/grid.js": [
    "ef8f61f2f7800f7ca4eb0cd17b041b2319f8681bcd46f7258bafb40684d6e490",
@@ -363,8 +367,8 @@
    19954
   ],
   "src/sim/run.js": [
-   "e299e77ffd9a13e2f90ec3cbb95c8124624a96345666876b8eea18c72f57d5a6",
-   128453
+   "819976334cb47183aa0ba732031a8b39ef0b9c0f6384c7e071ac82bf53450d6c",
+   129080
   ],
   "src/sprite.js": [
    "f9c64672e32ab053d824260416eb98c447e7dcba02fc4410a7242b6d9918ecdc",
@@ -395,24 +399,24 @@
    5361
   ],
   "src/town.js": [
-   "300187f77e86ed10943cb18c8e486c903a4f3024852bccad25272c79283eb21c",
-   95418
+   "85775c27fa77c2a1d307354db26dfac52b4962d393658451a494cca69ee75ee4",
+   95691
   ],
   "src/townhouses.js": [
    "805277a9bfe43dc9b1cc689f6e7767fffece49cde100944acf369dda7de0919c",
    9850
   ],
   "src/townwin.js": [
-   "0c57bc5e1f4e4079a6d51f7444c00a3f51e54c95a5d6cb4729e27d3035c1337d",
-   179791
+   "c453fc9b9b4c3063e4302ec95cb83393b96ab39de2d6f0a8ce761b9c96964ab1",
+   183804
   ],
   "src/trapview.js": [
    "13faf86548eb9638b4de45cdd22a8ea1febb773ac040633bb565447a105d192b",
    7718
   ],
   "src/view.js": [
-   "4eff5596c63424ce25b3dc167867b68bd38ce18b7548f3b0a17ca00204bea8e6",
-   37163
+   "023beb4c67e758c66350ab0ba3f18d501e95166585d662777bc883a76ddc1b59",
+   37318
   ],
   "src/village.js": [
    "ec750894bc4b5091a165f5b76d5d5364e10930503169b27c7a2efba99d0b8a4a",
@@ -2046,6 +2050,18 @@
    "c39deba906251043ec4f5f24294e496b4d8eb6690b5615735b104c79cd40dd7e",
    191
   ],
+  "assets/sprites/folk_antiquary.json": [
+   "26c84b4aba8f332f2221f22689cebca26e4124899dfdc00124da27345aef8988",
+   225
+  ],
+  "assets/sprites/folk_antiquary.png": [
+   "9ef3100798c42d0fe76c3a1950840d2ee299759ad946074e41d4de58dd341360",
+   498
+  ],
+  "assets/sprites/folk_antiquary_glow.png": [
+   "56560eea2bb590b9e6ec2d0ce7162b0ae51cbc834431acf1d1c0bcb9534307dd",
+   118
+  ],
   "assets/sprites/folk_bees.json": [
    "26c84b4aba8f332f2221f22689cebca26e4124899dfdc00124da27345aef8988",
    225
@@ -2093,6 +2109,18 @@
   "assets/sprites/folk_carpenter_glow.png": [
    "0bfca4ba043412d51cda471dcdcef5bec69fc0d04dec1f7e6e9b8c4bc6622898",
    152
+  ],
+  "assets/sprites/folk_curios.json": [
+   "26c84b4aba8f332f2221f22689cebca26e4124899dfdc00124da27345aef8988",
+   225
+  ],
+  "assets/sprites/folk_curios.png": [
+   "b41db78311952577a578ede87e56914fc4ac67419ba4960aba8b87c4700ebdab",
+   449
+  ],
+  "assets/sprites/folk_curios_glow.png": [
+   "56560eea2bb590b9e6ec2d0ce7162b0ae51cbc834431acf1d1c0bcb9534307dd",
+   118
   ],
   "assets/sprites/folk_farmer.json": [
    "26c84b4aba8f332f2221f22689cebca26e4124899dfdc00124da27345aef8988",
@@ -2189,6 +2217,30 @@
   "assets/sprites/folk_post_glow.png": [
    "577426dd6abd4a436e0aa954699ef6d11a207bf76239e6867d4a3cb4db160f09",
    149
+  ],
+  "assets/sprites/folk_professor.json": [
+   "26c84b4aba8f332f2221f22689cebca26e4124899dfdc00124da27345aef8988",
+   225
+  ],
+  "assets/sprites/folk_professor.png": [
+   "9f1c8b8b237bdc66f616d541d36ba5c8bbbfd9b0720bc5b38c0df864b6c9d56f",
+   500
+  ],
+  "assets/sprites/folk_professor_glow.png": [
+   "6e89e973628026156ee9d5259d56aacd756cea82467012584991d39c64dcd9e8",
+   152
+  ],
+  "assets/sprites/folk_stargazer.json": [
+   "26c84b4aba8f332f2221f22689cebca26e4124899dfdc00124da27345aef8988",
+   225
+  ],
+  "assets/sprites/folk_stargazer.png": [
+   "8bf80ded5a98d02f9971b24108cf065d61cd12d72f2f24f0cc523c6df49e0c17",
+   492
+  ],
+  "assets/sprites/folk_stargazer_glow.png": [
+   "56560eea2bb590b9e6ec2d0ce7162b0ae51cbc834431acf1d1c0bcb9534307dd",
+   118
   ],
   "assets/sprites/folk_stones.json": [
    "26c84b4aba8f332f2221f22689cebca26e4124899dfdc00124da27345aef8988",
@@ -3907,7 +3959,7 @@
    1081
   ],
   "package.json": [
-   "c1724c84aa3f36840cbf6658adf14ce2b93092d503b6b5c7a7e578ed1a802134",
+   "b793632c822d8608ca4b586bac069f7c4bd486998ca1e9b230d4da2196128007",
    190
   ]
  }

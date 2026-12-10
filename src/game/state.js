@@ -21,6 +21,7 @@ import { tickVillagers } from './villagers.js';
 import { fitFolk, advanceFolk, hireFolk, letGoFolk, sendFolk, buyCritter, releaseCritter, orderPaint, hiredIn } from './folk.js';
 import { HOUSE_COUNT, HOUSE_SCORE, nextHouse, residentsOf, populationOf } from './houses.js';
 import { BUILDINGS, ACTIVITIES, BREW, SHOPS, TEAS, UPGRADES, HUNT, catchWorth, findsWorth, describe, levelOf, upgradeOf, lacking, some, spend } from './buildings.js';
+import { ARTEFACTS, artPay, collectorOf, wantedBy, setWorth, isArt } from './artefacts.js';
 
 export const HIRE_COST = 240;              // a typical price; each poster names its own
 export const LOOKS = CAST.length - 1;      // how many different-looking adventurers there are sprites for
@@ -365,7 +366,7 @@ export class Game {
   stats(hero) { return heroStats(hero.level, hero.traits, kitOf(hero), moodOf(hero)); }
 
   // What both kinds of window need to see of this, besides what they list for themselves.
-  shared() { return { hard: this.hard, found: this.found, quests: this.quests, goats: this.goats, pets: this.pets, caught: this.caught, houses: this.houses, folk: this.folk, nextBed: this.nextBed(), extraBeds: this.extraBeds(), works: this.works || {} }; }
+  shared() { return { hard: this.hard, found: this.found, quests: this.quests, goats: this.goats, pets: this.pets, caught: this.caught, collected: this.collected || {}, setsPaid: this.setsPaid || {}, houses: this.houses, folk: this.folk, nextBed: this.nextBed(), extraBeds: this.extraBeds(), works: this.works || {} }; }
   population() { return populationOf(this.houses); }
   // ── quests ──
   // quest: accept (who asks), drop (quest id) or handin (quest id, the adventurer who gets what is given to wear)
@@ -455,7 +456,15 @@ export class Game {
     }
     if (what === 'hard') { const L = Number(args[0]), n = Number(args[1]); if (!DUNGEONS[L] || !(n >= 0) || n > hardestOpen(this.clears[L], this)) return false; if (n) this.hard[L] = n; else delete this.hard[L]; return true; }
     if (what === 'seenboard') { if (!this.newFaces) return false; this.newFaces = 0; return true; }
-    if (what === 'sellfinds') { const one = args[0], lot = one ? { [one]: this.materials[one] || 0 } : this.materials, sum = findsWorth(lot); if (!this.built.trader || !sum) return false; this.gold += sum; if (one) delete this.materials[one]; else this.materials = {}; return sum; }
+    if (what === 'sellfinds') { const one = args[0], lot = one ? { [one]: this.materials[one] || 0 } : this.materials, sum = findsWorth(lot); if (!this.built.trader || !sum) return false; this.gold += sum; if (one) delete this.materials[one]; else for (const k of Object.keys(this.materials)) if (!isArt(k)) delete this.materials[k]; return sum; }
+    if (what === 'sellart') {                            // one artefact to the collector who wants it: full price the first time, half after; a finished set pays its worth again, once
+      const id = args[0], A = ARTEFACTS[id], k = 'art:' + id; if (!A || !(this.materials[k] > 0)) return false;
+      this.collected ||= {}; this.setsPaid ||= {};
+      let gold = artPay(id, this.collected); this.collected[id] = true; this.materials[k]--; if (!this.materials[k]) delete this.materials[k];
+      const c = collectorOf(id), done = wantedBy(c).every((a) => this.collected[a.id]); let bonus = 0;
+      if (done && !this.setsPaid[c]) { this.setsPaid[c] = true; bonus = setWorth(c); }
+      this.gold += gold + bonus; return { gold, bonus };
+    }
     const hero = this.hero(args[0]); if (!hero) return false;
     this.settle(hero, now);
     if (what === 'plan') { const p = plansFor(this.built)[args[1]]; if (!p) return false; hero.plan = { fall: p.fall, ...(p.minutes ? { minutes: p.minutes } : {}), ...(p.activity ? { activity: p.activity } : {}) }; return true; }

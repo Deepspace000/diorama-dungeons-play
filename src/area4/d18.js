@@ -38,7 +38,7 @@ export default {
       if (F.mini) creatures[Math.floor(creatures.length * 0.6)] = F.mini;
       return makeCastle({
         seed: 18100 + i * 977, legs: F.legs, deepFrom: F.deepFrom, rooms: DESERT, minds: MINDS, outdoor: true, traps: ['spikes', 'dart', 'rock'], pit: i % 2 ? 'spikes' : 'water', widest: 900, tallest: 260,
-        creatures, gather: F.gather, chests: F.chests, chestGold: 60 + i * 6, fountain: F.fountain, rest: F.rest, cocoon: false, secrets: F.secrets,
+        creatures, gather: F.gather, chests: F.chests, chestGold: 60 + i * 6, fountain: F.fountain, rest: F.rest, cocoon: false, secrets: F.secrets + 2,
         boss: F.boss ? { kind: 'bossScorpion', name: 'The Scorpion Queen', gold: 2200, materials: { 'crystal shard': 14, 'lamp glass': 7 } } : null,
         glow: ['amber', 'pink', 'gold'], gems: ['amber', 'pink'],
       });

@@ -30,7 +30,7 @@ export default {
     build: () => FLOORS.map((F, i) => makeCastle({
       seed: 12100 + i * 977, legs: F.legs, traps: ['spikes', 'dart', 'blade', 'rock', 'flame'], pit: i % 2 ? 'water' : 'spikes',
       creatures: F.boss ? cycle(['wisp', 'golem', 'wisp', 'mimic', 'bat'], F.creatures, i) : cycle(['wisp', 'golem', 'mimic', 'bat', 'wasp', 'golem', 'wisp', 'spider', 'frog', 'wisp'], F.creatures, i * 3),
-      gather: F.gather, chests: F.chests, chestGold: 40 + i * 4, fountain: F.fountain, rest: F.rest, cocoon: i === 1 || i === 3, secrets: F.secrets,
+      gather: F.gather, chests: F.chests, chestGold: 40 + i * 4, fountain: F.fountain, rest: F.rest, cocoon: i === 1 || i === 3, secrets: F.secrets + 2,
       boss: F.boss ? { kind: 'bossGolem', name: 'The Glass Bishop', gold: 1400, materials: { 'crystal shard': 10, 'lamp glass': 5 } } : null,
       glow: ['sky', 'rose', 'lemon'], gems: ['sky', 'rose'],
     })),

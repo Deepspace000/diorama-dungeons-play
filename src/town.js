@@ -820,6 +820,8 @@ export function buildTown(opts = {}) {
     spots: [[fire.x - 1.1, fire.z - 0.9], [fire.x + 1.2, fire.z - 1.0], [fire.x - 0.9, fire.z + 1.2], [fire.x + 1.4, fire.z + 0.8], [hub[0] + 0.3, hub[1] - 1.2]],
     hills: hillLand, crags: cragLand, lookAt, openTo, turn(yaw) { flame.group.rotation.y = yaw; },
     // where the people with something to ask stand
+    // where the collectors of artefacts stand (src/game/artefacts.js): about the front of the tavern
+    collectors: { wynn: [tx - 1.4, tz + T.d + 1.6], rosa: [tx + T.w * 0.35, tz + T.d + 3.0], quill: [tx + T.w * 0.75, tz + T.d + 3.2], nova: [tx - 1.8, tz + T.d + 3.4] },
     folk: { jory: [tx + T.w + 1.5, tz + T.d + 1.4], agnes: [yard.mill.x + 1.6, yard.mill.z + 2.0], dill: [yard.barn.x + 1.2, yard.barn.z + 2.6], hettie: [yard.hives.x + 1.0, yard.hives.z + 1.6],
       ...Object.fromEntries(secrets.map((s) => [{ orchard: 'orla', shrine: 'moss', cove: 'nan', circle: 'ivo' }[s.id], [s.x + (s.id === 'cove' ? 0.2 : 2.5), s.z + (s.id === 'cove' ? 1.2 : 2.6)]]).filter(([k]) => k)), ...hillLand.folk, ...houseFolk },
     setFound(found = [], done = {}) { let changed = false; for (const v of [...secretViews, ...hillLand.secrets]) { const open = found.includes(v.id); if (v.open.visible !== open) { v.open.visible = open; v.cover.visible = !open; changed = true; } for (const [q, g] of Object.entries(v.parts || {})) if (g.visible !== !!done[q]) { g.visible = !!done[q]; changed = true; } } if (changed) sun.shadow.needsUpdate = true; },

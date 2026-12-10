@@ -21,6 +21,7 @@ import { HOUSES, BASE_POPULATION } from './game/houses.js';
 import { PETS, PET_TAGS, PET_LIMIT } from './game/pets.js';
 import { KINDS, SPECIES, SHELF, FLOWERS, HALL_SEATS, MOST_EACH, MOST_ALL } from './game/folk.js';
 import { QUESTS, GIVERS, QUESTS_AT_ONCE } from './game/quests.js';
+import { ART, COLLECTORS } from './game/artefacts.js';
 import { DUNGEONS, AREAS } from './levels.js';
 import { THEMES } from './themes.js';
 import { PERSONALITIES } from './personalities.js';
@@ -229,6 +230,12 @@ export const TOPICS = [
   { id: 'finds', name: 'Finds', colour: '#1f7a9a', icon: 'g:find:crystal shard', build: () => [
     { t: 'Finds come out of a dungeon\'s treasure. The trader buys them. Some shop upgrades and the best gear need them, so keep what you will need.' },
     ...Object.keys(MATERIAL_PRICE).map((k) => ({ n: up(k), c: `sells for ${MATERIAL_PRICE[k]}`, p: 'g:find:' + k, d: (FOUND_AT[k] ? `From ${dungeonNames(FOUND_AT[k])}.` : 'From treasure.') + (usedFor(k).length ? ` Needed for the ${list(usedFor(k))}.` : '') })),
+  ] },
+  { id: 'artefacts', name: 'Artefacts', colour: '#2a7a9a', icon: 's:folk_antiquary', build: () => [
+    { t: `Now and then a hidden room holds an artefact as well as its gold: an old thing somebody left behind. About ${pc(ART.chance)} of hidden rooms have one. It is carried home by hand and needs no room in the pack. An adventurer who fails a run loses it.` },
+    { t: 'Four collectors stand in front of the tavern. Each one wants the artefacts of some of the dungeons. A blue mark over a collector means you have something they want.' },
+    { t: `The first of each artefact goes into their collection and pays its full price. Any more of the same one pay ${pc(ART.again)}. A finished collection pays its whole worth again, once.` },
+    ...Object.values(COLLECTORS).map((C) => ({ n: C.name, d: `Wants the artefacts from ${DUNGEONS[C.from[0]].name} to ${DUNGEONS[C.from[1]].name}.`, p: 's:' + C.sprite })),
   ] },
   { id: 'quests', name: 'Quests and score', colour: '#a8741a', icon: 'g:q:letter', build: () => [
     { t: `People in the village with a mark over their head have a job for you. Click them to hear it. You can have ${QUESTS_AT_ONCE} quests at once. The Quests button lists them.` },

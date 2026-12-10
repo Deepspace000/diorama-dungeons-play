@@ -188,11 +188,12 @@ function tryCastle(o, fail) {
   // hidden rooms, behind cracked walls at the ends of things
   const gems = o.gems || ['cyan', 'magenta'], glow = o.glow || ['teal', 'violet', 'pink'], decor = floor.decor;
   const order = nooks.map((k) => ({ ...k, passed: way.has(k.h * W + k.ax), dice: r() })).sort((p, q) => (q.passed - p.passed) || (p.dice - q.dice));
-  for (const k of order) {
+  for (const k of [...order, ...order.map((q) => ({ ...q, small: true }))]) {      // a second pass fits small closets where a big room would not go
     if (floor.secrets.length >= (o.secrets || 0)) break;
-    const long = r() < 0.35 ? 7 : r() < 0.5 ? 5 : 4, high2 = long === 7 ? 4 : 3, cell = (i) => k.ax + k.d * i;
+    if (k.small && floor.secrets.some((s) => s.standAt[0] === k.ax && s.standAt[1] === k.h)) continue;
+    const long = k.small ? 3 : r() < 0.35 ? 7 : r() < 0.5 ? 5 : 4, high2 = long === 7 ? 4 : k.small ? 2 : 3, rim = k.small ? 1 : 2, cell = (i) => k.ax + k.d * i;
     let ok = nav0.node(k.ax, k.h) !== null && g.get(cell(1), k.h - 1) === '#';
-    for (let i = 1; i <= long + 2 && ok; i++) for (let y = k.h - 2; y <= k.h + high2 + 1; y++) if (cell(i) < 1 || cell(i) > W - 2 || y < 1 || y >= H || g.get(cell(i), y) !== '#') { ok = false; break; }
+    for (let i = 1; i <= long + rim && ok; i++) for (let y = k.h - rim; y <= k.h + high2 + rim - 1; y++) if (cell(i) < 1 || cell(i) > W - 2 || y < 1 || y >= H || g.get(cell(i), y) !== '#') { ok = false; break; }
     if (!ok) continue;
     const wall = [[cell(1), k.h], [cell(1), k.h + 1]]; for (const [x0, y0] of wall) g.set(x0, y0, '%');
     for (let i = 2; i <= long + 1; i++) for (let y = k.h; y < k.h + high2; y++) g.set(cell(i), y, '.');

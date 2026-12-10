@@ -105,7 +105,7 @@ export default {
     build: () => FLOORS.map((F, i) => { try { return makeCastle({
       seed: 16200 + i * 997, legs: F.legs, rooms: ROOMS, traps: ['spikes', 'dart', 'blade', 'rock', 'flame'], pit: i % 2 ? 'spikes' : 'embers', widest: 170, tallest: 125,
       creatures: F.boss ? cycle(['golem', 'salamander', 'mimic', 'wisp', 'golem', 'crab'], F.creatures, i) : cycle(MIX, F.creatures, i * 3),
-      gather: F.gather, chests: F.chests, chestGold: 70 + i * 6, fountain: F.fountain, rest: F.rest, cocoon: i === 2 || i === 5, secrets: F.secrets,
+      gather: F.gather, chests: F.chests, chestGold: 70 + i * 6, fountain: F.fountain, rest: F.rest, cocoon: i === 2 || i === 5, secrets: F.secrets + 2,
       boss: F.boss ? { kind: 'bossGarnet', name: 'The Garnet King', gold: 2400, materials: { 'crystal shard': 14, 'golem brick': 6, 'lamp glass': 6 } } : null,
       glow: ['rose', 'lemon', 'sky'], gems: ['rose', 'lemon'],
     }); } catch (e) { throw new Error('floor ' + (i + 1) + ': ' + e.message); } }),

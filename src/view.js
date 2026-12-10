@@ -378,6 +378,7 @@ export class RunView {
       case 'chest': {
         sp.burst(e.x, e.y + 0.6, 0.2, SPARK.gold, { count: e.which === 'treasure' ? 40 : e.which === 'secret' ? 22 : 12, speed: 3.6, up: 5, life: 2.4, home });
         hud.float(`+${e.gold} ●` + (e.gems ? `  +${e.gems} ◆` : ''), e.x, e.y + 1.2, '#ffcb52', e.which !== 'small'); sfx(e.which === 'small' ? 'coin' : 'chest');
+        if (e.art) { hud.float(`Artefact: ${e.art}`, e.x, e.y + 2.2, '#9af0ff', true); sfx('chime'); }      // an old thing for a collector in the village
         break;
       }
       case 'gather': sp.burst(e.x, e.y + 0.4, 0.2, e.item === 'glowcap' ? SPARK.teal : SPARK.cyan, { count: 12, speed: 2.4, up: 3, life: 1.6, home }); hud.float(`+${e.amount} ${e.item}`, e.x, e.y + 1.1, '#9fe8d8'); sfx('coin'); break;

@@ -87,7 +87,7 @@ export const ACTIVITIES = {
 export const MATERIAL_PRICE = { glowcap: 4, 'crystal shard': 8, 'beetle shell': 10, 'bat wing': 10, 'spider silk': 12, 'spore cap': 12, 'wasp wing': 16, 'frog skin': 18, 'crab claw': 20, 'fire scale': 24, 'lamp glass': 28, 'golem brick': 34 };      // what the trader pays
 export const FOUND_AT = { glowcap: [1, 5], 'crystal shard': [3, 4], 'beetle shell': [2], 'bat wing': [3], 'spider silk': [4], 'spore cap': [5], 'wasp wing': [6], 'frog skin': [7], 'crab claw': [8], 'fire scale': [9], 'lamp glass': [10], 'golem brick': [11] };      // the dungeons whose treasure holds it
 export const BREW = { item: 'glowcap', amount: 3 };              // what the herbatorium needs for one healing draught
-export const findsWorth = (materials) => Object.entries(materials || {}).reduce((a, [k, v]) => a + v * (MATERIAL_PRICE[k] || 3), 0);
+export const findsWorth = (materials) => Object.entries(materials || {}).reduce((a, [k, v]) => a + (k.startsWith('art:') ? 0 : v * (MATERIAL_PRICE[k] || 3)), 0);      // artefacts (art:) go to the collectors, not the trader
 
 // What a pastime does, in words, for the player to read before choosing it.
 export function describe(id, hero = {}) {

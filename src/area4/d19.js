@@ -38,7 +38,7 @@ export default {
       if (F.mini) creatures[Math.floor(creatures.length * 0.6)] = F.mini;
       return makeCastle({
         seed: 19100 + i * 977, legs: F.legs, rooms: CLOUD, minds: MINDS, outdoor: true, openAir: true, storm: F.storm, dim: 0.5, traps: ['dart'], pit: 'water', widest: 900, tallest: 300,
-        creatures, gather: F.gather, chests: F.chests, chestGold: 68 + i * 6, fountain: F.fountain, rest: F.rest, cocoon: false, secrets: F.secrets,
+        creatures, gather: F.gather, chests: F.chests, chestGold: 68 + i * 6, fountain: F.fountain, rest: F.rest, cocoon: false, secrets: F.secrets + 2,
         boss: F.boss ? { kind: 'bossRoc', hangs: true, name: 'The Thunder Roc', gold: 2600, materials: { 'crystal shard': 16, 'lamp glass': 8 } } : null,
         glow: ['gold', 'pink', 'cyan'], gems: ['gold', 'cyan'],
       });

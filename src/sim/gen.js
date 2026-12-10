@@ -213,8 +213,8 @@ function mirror(f) {
   for (const m of f.mobs) m.x = at(m.x);
   for (const s of f.stops) { s.x = at(s.x); s.standAt = [cell(s.standAt[0]), s.standAt[1]]; }
   for (const d of f.decor) d.x = at(d.x);
-  if (f.secret) {
-    const s = f.secret; s.wall = s.wall.map(([x, y]) => [cell(x), y]);
+  for (const s of f.secrets || (f.secret ? [f.secret] : [])) {
+    s.wall = s.wall.map(([x, y]) => [cell(x), y]);
     s.standAt = [cell(s.standAt[0]), s.standAt[1]]; s.noticeAt = [cell(s.noticeAt[0]), s.noticeAt[1]];
     s.chest = { x: at(s.chest.x), y: s.chest.y }; s.chestStandAt = [cell(s.chestStandAt[0]), s.chestStandAt[1]];
   }
@@ -303,16 +303,19 @@ function tryFloor(o) {
     return seen;
   };
   const way = walk(); if (!way) return null;
-  if (o.secret) {
+  floor.secrets = [];
+  for (let want = o.secret === true ? 1 : o.secret || 0; floor.secrets.length < want;) {      // o.secret: how many hidden rooms (true: one)
     const fits = (k) => { for (let i = 1; i <= 6; i++) for (let y = k.h - 1; y <= k.h + 3; y++) { const x = k.ax + k.d * i; if (x < 1 || x > g.w - 2 || g.get(x, y) !== '#') return false; } return true; };
     const passed = (k) => { const c = k.notice || [k.ax, k.h]; return way.has(c[1] * g.w + c[0]); };
     const ok = S.nooks.filter(fits), k = ok.find(passed) || ok[0];
-    if (k) {
+    if (!k) break;
+    {
       g.set(k.ax + k.d, k.h, '%'); g.set(k.ax + k.d, k.h + 1, '%');
       g.fill(Math.min(k.ax + k.d * 2, k.ax + k.d * 5), k.h, Math.max(k.ax + k.d * 2, k.ax + k.d * 5), k.h + 2);
-      floor.secret = { wall: [[k.ax + k.d, k.h], [k.ax + k.d, k.h + 1]], standAt: [k.ax, k.h], noticeAt: k.notice || [k.ax, k.h], chest: { x: k.ax + k.d * 4 + 0.5, y: k.h }, chestStandAt: [k.ax + k.d * 3, k.h], gold: 20 + Math.floor(r() * 15), gems: r() < 0.5 ? 1 : 0 };
+      floor.secrets.push({ wall: [[k.ax + k.d, k.h], [k.ax + k.d, k.h + 1]], standAt: [k.ax, k.h], noticeAt: k.notice || [k.ax, k.h], chest: { x: k.ax + k.d * 4 + 0.5, y: k.h }, chestStandAt: [k.ax + k.d * 3, k.h], gold: 20 + Math.floor(r() * 15), gems: r() < 0.5 ? 1 : 0 });
     }
   }
+  floor.secret = floor.secrets[0] || null;
   if (o.flip) { mirror(floor); if (!walk()) return null; }
   return floor;
 }

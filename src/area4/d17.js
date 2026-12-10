@@ -46,7 +46,7 @@ export default {
       if (F.mini) creatures[Math.floor(creatures.length * 0.6)] = F.mini;                     // the mini boss takes one creature's place, past the middle of the floor
       return makeCastle({
         seed: 17100 + i * 977, legs: F.legs, deepFrom: F.deepFrom, rooms: WOOD, minds: MINDS, outdoor: true, traps: ['spikes', 'dart', 'rock'], pit: i % 2 ? 'water' : 'spikes', widest: 900, tallest: 260,
-        creatures, gather: F.gather, chests: F.chests, chestGold: 52 + i * 5, fountain: F.fountain, rest: F.rest, cocoon: false, secrets: F.secrets,
+        creatures, gather: F.gather, chests: F.chests, chestGold: 52 + i * 5, fountain: F.fountain, rest: F.rest, cocoon: false, secrets: F.secrets + 2,
         boss: F.boss ? { kind: 'bossStag', name: 'The Stag of the Old Wood', gold: 1900, materials: { 'crystal shard': 12, 'lamp glass': 6 } } : null,
         glow: ['lime', 'teal', 'lemon'], gems: ['mint', 'lemon'],
       });

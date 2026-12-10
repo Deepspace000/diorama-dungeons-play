@@ -5,6 +5,7 @@ import { WEAPONS, STACK, plainOf, armOf } from './sim/gear.js';
 // hint: what they are like and something they might do. Funny, and never a reason to think one is worse than another.
 export { PERSONALITIES } from './personalities.js';
 import { PERSONALITIES } from './personalities.js';
+import { ARTEFACTS } from './game/artefacts.js';
 
 // Everything drawn over the scene, in a hand-made pixel font on a small canvas that is scaled up
 // crisply: the stat block, speech bubbles, damage numbers, health bars, buttons, the name prompt
@@ -549,7 +550,7 @@ export class Hud {
       c.fillStyle = '#b9a67e'; c.fillRect(x + 12, yy - 3, w - 24, 1);
       const bonus = r.handsOff ? `Hands-off bonus  +${r.handsOff}` : 'Nudged along the way';
       drawText(c, bonus, x + 14, yy + 2, r.handsOff ? '#3d7a3a' : faint, 1, false);
-      const mats = Object.entries(r.loot.materials).map(([k, v]) => `${v} ${k}`).join(', ');
+      const mats = Object.entries(r.loot.materials).map(([k, v]) => k.startsWith('art:') ? `artefact: ${(ARTEFACTS[k.slice(4)] || { name: k }).name}${v > 1 ? ` x${v}` : ''}` : `${v} ${k}`).join(', ');      // an artefact by its name, for a collector in the village
       drawText(c, `● ${r.loot.gold}` + (r.loot.gems ? `   ◆ ${r.loot.gems}` : '') + `   ✦ ${r.loot.xp}`, x + 14, yy + 15, ink, 1, false);
       if (mats) drawText(c, mats, x + 14, yy + 27, faint, 1, false);
       this.levelGauge(x + 14, yy + 40, r.hero, 0, ink);

@@ -59,7 +59,7 @@ export default {
     build: () => FLOORS.map((F, i) => makeCastle({
       seed: 14100 + i * 983, legs: F.legs, traps: ['spikes', 'dart', 'blade', 'rock', 'flame'], pit: i % 2 ? 'embers' : 'spikes',
       creatures: F.boss ? cycle(['golem', 'salamander', 'wisp', 'mimic', 'bat'], F.creatures, i) : cycle(['golem', 'salamander', 'bat', 'wisp', 'mimic', 'golem', 'spider', 'salamander', 'wisp', 'wasp'], F.creatures, i * 3),
-      gather: F.gather, chests: F.chests, chestGold: 48 + i * 5, fountain: F.fountain, rest: F.rest, cocoon: i === 1 || i === 3, secrets: F.secrets,
+      gather: F.gather, chests: F.chests, chestGold: 48 + i * 5, fountain: F.fountain, rest: F.rest, cocoon: i === 1 || i === 3, secrets: F.secrets + 2,
       boss: F.boss ? { kind: 'bossGargoyle', name: 'The Obsidian Gargoyle', gold: 1700, materials: { 'crystal shard': 12, 'lamp glass': 6 } } : null,
       rooms: ROOMS, lamps: 44, glow: ['lemon', 'violet', 'amber'], gems: ['violet', 'amber'],
     })),

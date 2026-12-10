@@ -52,8 +52,8 @@ export default {
       const shared = { seed: 20100 + i * 977, legs: F.legs, minds: MINDS, creatures, gather: F.gather, chests: F.chests, chestGold: 76 + i * 6, fountain: F.fountain, rest: F.rest, cocoon: false,
         boss: F.boss ? { kind: 'bossWarden', name: 'The Warden of the Ship', gold: 3000, materials: { 'crystal shard': 18, 'lamp glass': 9 } } : null };
       return F.ship
-        ? makeCastle({ ...shared, rooms: SHIP, theme: 'ship', traps: ['spikes', 'dart', 'blade', 'flame'], pit: 'spikes', widest: 300, tallest: 200, secrets: F.secrets, lamps: 60, glow: ['amber', 'cyan', 'amber', 'violet'], gems: ['cyan', 'violet'] })
-        : makeCastle({ ...shared, rooms: SPACE, outdoor: true, openAir: true, dim: 0.8, shipAhead: F.shipAhead, traps: ['dart'], pit: 'water', widest: 900, tallest: 300, secrets: 0, glow: ['cyan', 'violet', 'pink'], gems: ['cyan', 'violet'] });
+        ? makeCastle({ ...shared, rooms: SHIP, theme: 'ship', traps: ['spikes', 'dart', 'blade', 'flame'], pit: 'spikes', widest: 300, tallest: 200, secrets: F.secrets + 2, lamps: 60, glow: ['amber', 'cyan', 'amber', 'violet'], gems: ['cyan', 'violet'] })
+        : makeCastle({ ...shared, rooms: SPACE, outdoor: true, openAir: true, dim: 0.8, shipAhead: F.shipAhead, traps: ['dart'], pit: 'water', widest: 900, tallest: 300, secrets: 3, glow: ['cyan', 'violet', 'pink'], gems: ['cyan', 'violet'] });
     }),
   },
   // dark violet rock under the stars
