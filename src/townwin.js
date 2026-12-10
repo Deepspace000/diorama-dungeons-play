@@ -32,7 +32,7 @@ import { BUILDINGS, ACTIVITIES, BREW, SHOPS, MATERIAL_PRICE, describe, UPGRADES,
 import { heroStats, heroPower, partyPower, MOBS, HARD, CROWD, ratedOf } from './sim/run.js';
 import { HOUSES, HOUSE_COUNT, nextHouse, residentsOf, populationOf, gold as gp } from './game/houses.js';
 import { GIVERS, QUESTS, PLACES_HIDDEN, QUESTS_AT_ONCE, askOf, payOf, taskOf } from './game/quests.js';
-import { DRUNK, WEAPONS, PACKS, KNOW_AT, CREATURE, STYLES, KIN, SKILLS, WORN, PLACES, TONICS, KIT, TIERS, armourFor, HARM_NAMES, kitOf, roman } from './sim/gear.js';
+import { DRUNK, WEAPONS, PACKS, KNOW_AT, CREATURE, STYLES, KIN, SKILLS, WORN, PLACES, TONICS, KIT, TIERS, armourFor, HARM_NAMES, kitOf, roman, armOf, wornOf, doesWorn, levelled, lvOf } from './sim/gear.js';
 
 window.addEventListener('error', (e) => console.error('page error:', e.message));
 window.addEventListener('unhandledrejection', (e) => console.error('page error:', e.reason && (e.reason.stack || e.reason)));
@@ -653,7 +653,7 @@ class TownHud extends Hud {
     const ink = '#3d2c22', faint = '#8a744e', good = '#3d7a3a', bad = '#a8322a', dark = { fill: '#3d2c22', edge: '#8a744e', color: '#f6f0df' };
     const mood = moodOf(hero), st = heroStats(hero.level, hero.traits, kitOf(hero), mood), pack = { ...PACKS[hero.pack], slots: slotsOf(hero) }, away = !!hero.runId || !!hero.haul, style = STYLES[hero.style] || STYLES.steady;
     const built = s.built || { tavern: true }, plans = plansFor(built), plan = plans[planIndex(hero, built)];
-    const edge = WEAPONS[hero.weapons[0]].atk || 0, arms = [...hero.weapons, ...hero.owned.filter((id) => !hero.weapons.includes(id))], armsShown = arms.slice(0, 5), open = shopsOpen(built);
+    const edge = armOf(hero, hero.weapons[0]).atk || 0, arms = [...hero.weapons, ...hero.owned.filter((id) => !hero.weapons.includes(id))], armsShown = arms.slice(0, 5), open = shopsOpen(built);
     const w = Math.min(344, W - 8), two = w >= 330, colW = two ? 164 : w - 20;
     const need = (k) => KNOW_AT[MOBS[k].rank === 'boss' ? 'boss' : 'normal'], kinds = Object.keys(hero.knows).filter((k) => MOBS[k] && CREATURE[k]);
     const known = kinds.filter((k) => hero.knows[k] >= need(k)).map((k) => CREATURE[k]), learning = kinds.filter((k) => hero.knows[k] < need(k)).map((k) => `${CREATURE[k]} ${hero.knows[k]}/${need(k)}`);
@@ -690,7 +690,7 @@ class TownHud extends Hud {
     drawText(c, `${pack.slots - used} left for what they find`, x + 10, ly, pack.slots - used < 2 ? bad : faint, 1, false); ly += 13;
     for (const id of armsShown) {
       const wp = WEAPONS[id], carried = hero.weapons.includes(id), inHand = hero.weapons[0] === id;
-      drawIcon(c, id, x + 10, ly - 1, carried ? ink : '#b9a67e'); drawText(c, wp.short.length > 6 ? wp.short : `${wp.short}, ${wp.blow}`, x + 23, ly, carried ? ink : faint, 1, false);
+      drawIcon(c, id, x + 10, ly - 1, carried ? ink : '#b9a67e'); { const lvl = levelled(id) ? ' ' + roman(lvOf(hero, id)) : ''; drawText(c, (wp.short.length > 6 ? wp.short : `${wp.short}, ${wp.blow}`) + lvl, x + 23, ly, carried ? ink : faint, 1, false); }      // with its level
       let bx = x + 10 + colW;
       const put = (bid, label) => { bx -= textWidth(label) + 8; this.button(bid, label, bx, ly - 3, dark); bx -= 2; };
       if (!carried) put(`carry:${hero.id}:${id}`, 'Take');
@@ -726,7 +726,7 @@ class TownHud extends Hud {
     drawText(c, 'Gear', rx, ry, ink, 1, false); ry += 12;
     const line = (icon, name, does, have) => { if (icon) drawGoods(c, icon, rx - 1, ry - 1, !have); drawText(c, name, rx + 21, ry, have ? ink : '#b9a67e', 1, false); if (does) drawText(c, does, rx + 21, ry + 9, faint, 1, false); ry += 20; };
     for (const k of ['atk', 'hp', 'def']) { const n = (hero.kit || {})[k] || 0; line(k, n ? `${KIT[k].name} ${roman(n)}` : KIT[k].name, n ? `${KIT[k].gives.replace(/\d+/, (v) => v * n)}` : 'none yet', n > 0); }
-    for (const [at, label] of Object.entries(PLACES)) { const it = WORN[(hero.worn || {})[at]]; line(it ? hero.worn[at] : null, it ? it.name : label, it ? it.does : 'nothing', !!it); }
+    for (const [at, label] of Object.entries(PLACES)) { const id = (hero.worn || {})[at], it = wornOf(hero, id); line(it ? id : null, it ? it.name + (it.gift ? '' : ' ' + roman(it.level)) : label, it ? doesWorn(it) : 'nothing', !!it); }      // as it is at its level
     const tonic = TONICS[hero.tonic]; line(tonic ? hero.tonic : null, tonic ? tonic.name : 'Tonic', tonic ? tonic.does : 'none', !!tonic);
     drawText(c, 'Buy for them at:', rx, ry + 2, ink, 1, false); ry += 13;
     let sx = rx; for (const id of open) { const lw = textWidth(SHOPS[id].tab) + 8; if (sx + lw > right) { sx = rx; ry += 15; } sx += this.button(`shop:${id}:${hero.id}:sheet`, SHOPS[id].tab, sx, ry, dark) + 3; }
@@ -832,7 +832,7 @@ class TownHud extends Hud {
       if (needs.length && !blocked && !it.have) { let qx = end; for (const [k, n] of [...needs].reverse()) { const enough = (s.materials[k] || 0) >= n; qx -= 11; drawSmall(c, 'find:' + k, qx, cy + 12); qx -= textWidth(String(n)) + 1; drawText(c, String(n), qx, cy + 13, enough ? good : bad, 1, false); qx -= 3; } end = qx; if (it.gain > 0 && !it.best) { const t = `+${it.gain}`, tx = r - textWidth(it.label) - 14 - textWidth(t); if (tx > nx + textWidth(it.name) + 4) drawText(c, t, tx, cy + 3, good, 1, false); } }
       else if (it.gain > 0 && !blocked) { const t = `+${it.gain} power`, tx = end - textWidth(t); if (tx > cx + 26 + textWidth(it.gives)) { drawText(c, t, tx, cy + 12, good, 1, false); end = tx; } }
       drawText(c, shorten(it.gives, end - cx - 25), cx + 22, cy + 12, faint, 1, false);
-      if (hot) site.tip = [it.id.startsWith('pet:') ? `${it.name}: ${PETS[it.id.slice(4)].says} Eats ${it.keep} ● every run. Needs level ${PETS[it.id.slice(4)].need}.` : needs.length && !it.have ? `${it.name}: ${it.cost} ● and ${needsList(it.needs)}. You have ${needs.map(([k]) => s.materials[k] || 0).join(', ')}. Found in ${[...new Set(needs.map(([k]) => DUNGEONS[(FOUND_AT[k] || [1])[0]].name))].join(', ')}.` : it.old ? `${it.name}: ${it.old.name} is traded in for ${it.old.worth} ●` : it.have ? `${hero.name} has this already` : it.gain > 0 ? `${it.name}: ${it.gives}. ${hero.name} gains ${it.gain} power` : `${it.name}: ${it.gives}`, this.time];
+      if (hot) site.tip = [it.id.startsWith('pet:') ? `${it.name}: ${PETS[it.id.slice(4)].says} Eats ${it.keep} ● every run. Needs level ${PETS[it.id.slice(4)].need}.` : needs.length && !it.have ? `${it.name}: ${it.cost} ● and ${needsList(it.needs)}. You have ${needs.map(([k]) => s.materials[k] || 0).join(', ')}. Found in ${[...new Set(needs.map(([k]) => DUNGEONS[(FOUND_AT[k] || [1])[0]].name))].join(', ')}.` : it.old ? `${it.name}: ${it.old.name} is traded in for ${it.old.worth} ●` : it.have ? `${hero.name} has this at its top level` : it.gain > 0 ? `${it.name}: ${it.gives}. ${hero.name} gains ${it.gain} power` : `${it.name}: ${it.gives}`, this.time, it.steps ? it : null];
     });
     // the foot of the page: more about whatever is pointed at, and the other shops
     const by = y + h - 20; let ox = x + 10;
@@ -840,6 +840,16 @@ class TownHud extends Hud {
     let ex = x + w - 10 - textWidth('Done') - 8; this.button('closeshop', 'Done', ex, by, dark);
     if (pages > 1) { ex -= textWidth('More') + 11; this.button(`shoppage:${(page + 1) % pages}`, 'More', ex, by, dark); }
     if (!open && this.pot >= BUILDINGS[site.shop].cost) { ex -= textWidth('Build') + 11; this.button(`build:${site.shop}`, 'Build', ex, by, dark); }
+    if (site.tip && this.time - site.tip[1] < 0.1 && site.tip[2]) {      // something with levels: each level, what it does and costs, with the one they have and the one on offer marked
+      const it = site.tip[2], from = Math.max(0, Math.min(it.steps.length - 6, (it.lv || 0) - 2)), shown = it.steps.slice(from, from + 6);
+      const rows = shown.map((st) => [roman(st.level), st.does, st.cost ? `${st.cost} ●` : '', st.level <= (it.lv || 0) ? (st.level === it.lv ? 'has this' : '') : st.level === it.to && !it.have ? 'next' : '', st.level <= (it.lv || 0) ? '#9ff0b8' : st.level === it.to && !it.have ? '#fff2a8' : '#b8b0cc']);
+      const head = site.tip[0] + (it.now && !it.have ? `. Now: ${it.now}` : ''), w0 = Math.max(...rows.map((r) => textWidth(r[0]))) + 8, w1 = Math.max(...rows.map((r) => textWidth(r[1]))) + 10, w2 = Math.max(...rows.map((r) => textWidth(r[2]))) + 8, w3 = Math.max(...rows.map((r) => textWidth(r[3])));
+      const heads = wrapText(head, Math.max(w0 + w1 + w2 + w3, 220)), tw = Math.max(w0 + w1 + w2 + w3, ...heads.map((l) => textWidth(l))) + 12, th = heads.length * 10 + rows.length * 10 + 9;
+      const tx = Math.max(3, Math.min(W - tw - 3, this.mouse.x + 12)), ty = this.mouse.y + 14 + th < H ? this.mouse.y + 14 : Math.max(3, this.mouse.y - th - 6);
+      c.fillStyle = 'rgba(12,8,26,0.96)'; c.fillRect(tx, ty, tw, th); c.fillStyle = '#8a744e'; c.fillRect(tx, ty, tw, 1); c.fillRect(tx, ty + th - 1, tw, 1); c.fillRect(tx, ty, 1, th); c.fillRect(tx + tw - 1, ty, 1, th);
+      heads.forEach((l, i) => drawText(c, l, tx + 6, ty + 4 + i * 10, '#fff2a8'));
+      rows.forEach(([lv, does, cost, mark, col], i) => { const ry = ty + 6 + heads.length * 10 + i * 10; drawText(c, lv, tx + 6, ry, col); drawText(c, does, tx + 6 + w0, ry, col); drawText(c, cost, tx + 6 + w0 + w1 + w2 - 8 - textWidth(cost), ry, col); drawText(c, mark, tx + 6 + w0 + w1 + w2, ry, col); });
+    } else
     if (site.tip && this.time - site.tip[1] < 0.1) { const tw = textWidth(site.tip[0]) + 10, tx = Math.round((W - tw) / 2), ty = y + h + 18 < H ? y + h + 5 : y - 1; c.fillStyle = 'rgba(12,8,26,0.92)'; c.fillRect(tx, ty, tw, 13); drawText(c, site.tip[0], tx + 5, ty + 3, '#fff2a8'); }
     this.buttons.push({ id: 'nothing', x, y, w, h });
   }

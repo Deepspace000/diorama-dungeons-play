@@ -1,5 +1,5 @@
 {
- "version": "0.0.31",
+ "version": "0.0.32",
  "shell": 1,
  "files": {
   "boot.js": [
@@ -195,8 +195,8 @@
    5698
   ],
   "src/game/state.js": [
-   "f2383a0fd8b6f0826cde494622d7c5f1776fc1ddb0613c6fb84306487b325648",
-   65699
+   "84e1084460c5c9476dbbe45ef83ba5eeabbfd3dd7e430d4f9334241882c53090",
+   69197
   ],
   "src/game/talk.js": [
    "99fb2e1049aea3f53487a561a02f1491abefcc29ed466c486de663113b7f58f4",
@@ -219,8 +219,8 @@
    22716
   ],
   "src/hud.js": [
-   "ebdd9e1036a6734f63ea8b670fed35240153b6757ae0422d858d5b6ddeeb4c8d",
-   44002
+   "f584004d29c715d27db10d146f80ed680d5862ec3c1a93b47fbcce61b8f34ed8",
+   44026
   ],
   "src/index.html": [
    "3ac94be2a4c1ef77e74b776d571581a648c27c5ddc718615ff98eb4377994d6f",
@@ -239,8 +239,8 @@
    14829
   ],
   "src/loading.js": [
-   "bd419b9e308ceaff1d8a21a4310737b1d363dfcb33824ff72f2ae0f52b9142f7",
-   4804
+   "c903c4dd1a65b215c72057d9d9ee6690ebc247c7fab7648b7b7bca04262c4dfb",
+   5007
   ],
   "src/look.js": [
    "8068d3791e88a556f80dea5d413b79782714d01d979c67b0c2489a34fe522877",
@@ -251,8 +251,8 @@
    3044
   ],
   "src/news.js": [
-   "40e06c6f936dcedd5b5afceb5bc5985163a471592b526a746e4add95e0e76baf",
-   9455
+   "665525a018f2f07d5ca77810865d35b3876a6352f64148e1e2ddb4d2971d90e6",
+   10056
   ],
   "src/pace.js": [
    "2e4309a8722cb878c8eb5332c2485377be660851686e4d7fd164f66e7f9b8d88",
@@ -283,8 +283,8 @@
    7369
   ],
   "src/sim/gear.js": [
-   "6598428d1479424be4a3aa5737844fec85e3fb2512e84ff1dd1a81e82c8dcd21",
-   21439
+   "8d71e243bb6b9e4c13068d22cd6c6905c34a60a061dcb90ca153d5aba8ff45f7",
+   27161
   ],
   "src/sim/gen.js": [
    "48a99e6169838208eeafd3f48220669d79f4b38b9dc7e07db16e0db24784225c",
@@ -303,8 +303,8 @@
    19954
   ],
   "src/sim/run.js": [
-   "8e2862119fcea789e1190cb139224e6c9721ab64b7504f76a27c2ae9c650d83d",
-   114770
+   "e3e0da49b2f195b4e9810325a13fdf28f30d546d52be84dd1db37a5a4b0f52a6",
+   114953
   ],
   "src/sprite.js": [
    "24d7928b2972bf305929b9517ef8cb552debbc73a830a08e09dba513ec0d0fbd",
@@ -343,8 +343,8 @@
    9850
   ],
   "src/townwin.js": [
-   "1fe85f10a9632c6e58b9e2d6aa8dd3c8e2d31047b8292d0b33cde420d1c57034",
-   164686
+   "48da0ce14798ff7ea08b5c81cb7b0ba6e20ecedb630cb4e380779cd60d2e81b9",
+   166850
   ],
   "src/trapview.js": [
    "c123618fe0bbedee4967bbc7a44abc0a312d686d6add6caf6c3e14edc3f6d945",
@@ -2963,7 +2963,7 @@
    1081
   ],
   "package.json": [
-   "92487bfd056f7bc26c9055fb67e3d177f45962bcb42e48a2afcf2b7a9906ec2f",
+   "f1565621bf6582492e3e5ddef10d13688513bf53c03ddc9f318c1ea534e83372",
    190
   ]
  }

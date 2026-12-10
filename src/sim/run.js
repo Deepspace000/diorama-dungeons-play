@@ -8,7 +8,7 @@
 import { Nav } from './grid.js';
 import { rng } from './rng.js';
 import { Narrator, misplaced } from './barks.js';
-import { WEAPONS, PACKS, STACK, POTION, HARM_KIND, KNOW_AT, STYLES, KIN, DRUNK, slotsUsed, gearOf, kitOf, plainOf, armourFor, armourOf } from './gear.js';
+import { WEAPONS, PACKS, STACK, POTION, HARM_KIND, KNOW_AT, STYLES, KIN, DRUNK, slotsUsed, gearOf, kitOf, plainOf, armourFor, armourOf, armOf, draughtWorth } from './gear.js';
 import { slur, talkNow } from './barks.js';
 import { BUTT } from '../game/goats.js';
 import { PETS, petGrow } from '../game/pets.js';
@@ -57,11 +57,11 @@ export function heroStats(level, traits = [], kit = {}, mood = 0) {
 }
 // One number for how much dungeon an adventurer can take: their health, attack and defence, a
 // little for each further kind of blow they can deal and each healing draught. Dungeons are rated on the same scale.
-const edgeOf = (weapons) => Math.max(0, ...weapons.map((w) => (WEAPONS[w] ? (WEAPONS[w].atk || 0) + (WEAPONS[w].swing ? 0.8 : 0) : 0)));      // what the best weapon carried is worth
+const edgeOf = (weapons, who) => Math.max(0, ...weapons.map((w) => { const W = armOf(who, w); return W ? (W.atk || 0) + (W.swing ? 0.8 * (1 - W.swing) / (1 - WEAPONS[w].swing) : 0) : 0; }));      // what the best weapon carried is worth
 const spareOf = (weapons) => Math.max(0, new Set(weapons.filter((w) => WEAPONS[w]).map((w) => WEAPONS[w].blow)).size - 1);
-export function powerOf(stats, weapons = ['sword'], potions = 0, exact = false) { const p = (stats.hpMax / 10 + stats.atk + edgeOf(weapons) + stats.def) * 0.62 + 0.8 * spareOf(weapons) + 0.6 * potions; return exact ? p : Math.round(p); }
+export function powerOf(stats, weapons = ['sword'], potions = 0, exact = false, who = null) { const p = (stats.hpMax / 10 + stats.atk + edgeOf(weapons, who) + stats.def) * 0.62 + 0.8 * spareOf(weapons) + draughtWorth(who) * potions; return exact ? p : Math.round(p); }
 // The same for a saved adventurer: { level, traits, kit, worn, tonic, mood, weapons, potions }
-export function heroPower(hero, exact = false) { return powerOf(heroStats(hero.level || 1, hero.traits, kitOf(hero), hero.mood), hero.weapons || ['sword'], hero.potions || 0, exact); }
+export function heroPower(hero, exact = false) { return powerOf(heroStats(hero.level || 1, hero.traits, kitOf(hero), hero.mood), hero.weapons || ['sword'], hero.potions || 0, exact, hero); }
 // And for several going down together: their powers added up. The dungeon's rating goes up to match (see ratedOf).
 export function partyPower(heroes) { return heroes.reduce((a, h) => a + heroPower(h), 0); }
 
@@ -155,7 +155,7 @@ export class DungeonRun {
     this.hero = {
       name: heroSave.name || 'Adventurer', x: 0, y: 0, px: 0, py: 0, face: 1,
       hp: s.hpMax, hpMax: s.hpMax, atk: s.atk, def: s.def, level: heroSave.level || 1, xp: Math.max(heroSave.xp || 0, s.xpFrom), xpNext: s.xpNext, xpFrom: s.xpFrom,
-      gold: 0, gems: 0, materials: {}, weapons, wield: weapons[0], weapon: WEAPONS[weapons[0]].blow, traits, kit, gear, mood, power: powerOf(s, weapons, heroSave.potions || 0), potions: heroSave.potions || 0, heals: heroSave.heals || POTION.heals,
+      gold: 0, gems: 0, materials: {}, weapons, wield: weapons[0], weapon: WEAPONS[weapons[0]].blow, traits, kit, gear, mood, lv: heroSave.lv || null, power: powerOf(s, weapons, heroSave.potions || 0, false, heroSave), potions: heroSave.potions || 0, heals: heroSave.heals || POTION.heals,
       shield: armourOf(heroSave.worn, armourFor(level, opts.hard || 0)), slots: heroSave.slots || PACKS[0].slots, auto: heroSave.auto !== false, drinkAt: drinkAt(heroSave.voice), knows: { ...(heroSave.knows || {}) }, look: heroSave.look || 1, voice: this.voice.voice, voiceKnown: heroSave.voiceKnown !== false, style: heroSave.style || 'steady', kin: heroSave.kin || null, speed: (traits.includes('Hasty') ? 1.08 : 1) * (this.style.walk || 1) * gear.walk * ((PACE[heroSave.voice] || {}).walk || 1),
       state: 'climb', node: null, vy: 0, falling: false, cd: 0.4, hurt: 0, web: 0, act: null, attack: null, dodge: null, guard: 0, stepT: 0,
     };
@@ -240,8 +240,8 @@ export class DungeonRun {
     this.emit('equip', { weapon: w, why, x: h.x, y: h.y }); this.say(why === 'try' ? 'tryOther' : 'equip', plainOf(w));
   }
   // How much harm a weapon would do a creature in someone's hands, and the attack they have with what they hold.
-  worth(who, w, d) { const W = WEAPONS[w], b = W.blow; return (who.atk + (W.atk || 0)) * (b === d.weak ? 1.5 : b === d.resist ? 0.5 : 1) / (W.swing || 1); }
-  might(who) { return who.atk + (WEAPONS[who.wield].atk || 0); }
+  worth(who, w, d) { const W = armOf(who, w), b = W.blow; return (who.atk + (W.atk || 0)) * (b === d.weak ? 1.5 : b === d.resist ? 0.5 : 1) / (W.swing || 1); }
+  might(who) { return who.atk + (armOf(who, who.wield).atk || 0); }
   // Take up the best weapon carried for a creature, going by what the adventurer knows of it.
   arm(m) {
     const h = this.hero, d = MOBS[m.kind]; if (!h.auto || h.weapons.length < 2 || !this.knowsOf(m.kind)) return;
@@ -476,7 +476,7 @@ export class DungeonRun {
       }
       if (this.many > 1 && this.mates.some((c) => !c.out && !c.free && c.state === 'climb' && Math.abs(c.x - h.x) < 2.2) && this.press(foe, dt)) return;
       if (h.cd <= 0 && h.hurt <= 0 && this.inReach(foe, 1)) {
-        h.attack = { t: 0, target: foe, hit: false }; h.cd = ATTACK_CD * (this.style.swing || 1) * h.gear.swing * (WEAPONS[h.wield].swing || 1) * (h.web > 0 ? 1.7 : 1); h.guard = 0; h.state = 'attack';
+        h.attack = { t: 0, target: foe, hit: false }; h.cd = ATTACK_CD * (this.style.swing || 1) * h.gear.swing * (armOf(h, h.wield).swing || 1) * (h.web > 0 ? 1.7 : 1); h.guard = 0; h.state = 'attack';
         this.emit('swing', { x: h.x, y: h.y, face: h.face });
       } else {
         h.state = 'guard'; h.guard += dt; foe.balk = this.inReach(foe, 1) ? 0 : (foe.balk || 0) + dt;
@@ -679,7 +679,7 @@ export class DungeonRun {
     const traits = save.traits || [], kit = kitOf(save), gear = gearOf(save), mood = save.mood || 0, s = heroStats(save.level || 1, traits, kit, mood);
     const weapons = (save.weapons || []).filter((w) => WEAPONS[w]); if (!weapons.length) weapons.push('sword');
     const c = {
-      mate: i + 1, name: save.name || 'Companion', look: save.look || 1, kin: save.kin || null, traits, kit, gear, mood, level: save.level || 1, xp: Math.max(save.xp || 0, s.xpFrom), xpNext: s.xpNext, xpFrom: s.xpFrom,
+      mate: i + 1, lv: save.lv || null, name: save.name || 'Companion', look: save.look || 1, kin: save.kin || null, traits, kit, gear, mood, level: save.level || 1, xp: Math.max(save.xp || 0, s.xpFrom), xpNext: s.xpNext, xpFrom: s.xpFrom,
       hp: s.hpMax, hpMax: s.hpMax, atk: s.atk, def: s.def, weapons, wield: weapons[0], weapon: WEAPONS[weapons[0]].blow, potions: save.potions || 0, heals: save.heals || POTION.heals, potionsUsed: 0, drinkAt: drinkAt(save.voice), slots: save.slots || PACKS[0].slots,
       knows: { ...(save.knows || {}) }, learned: {}, x: 0, y: 0, px: 0, py: 0, i: 0, face: 1, state: 'climb', still: false, cd: 0.5 + 0.25 * i, hurt: 0, web: 0, dodge: null, falling: false, out: false, shield: armourOf(save.worn, armourFor(this.level, this.hardness)), levels: 0, gained: 0, free: null, foe: null, armedFor: null,
     };
@@ -738,7 +738,7 @@ export class DungeonRun {
     if (foe.rank === 'boss' && foe.state !== 'leap' && c.cd > 0.2 && go(place, 0.3)) return true;
     if (this.inReach(foe, 1.15, c)) {
       c.state = 'guard';
-      if (c.cd <= 0 && c.hurt <= 0) { c.cd = ATTACK_CD * c.gear.swing * (WEAPONS[c.wield].swing || 1) * (c.web > 0 ? 1.7 : 1); c.state = 'attack'; this.emit('mateSwing', { who: c.mate, x: c.x, y: c.y, face: c.face }); this.strikeBy(c, foe); }
+      if (c.cd <= 0 && c.hurt <= 0) { c.cd = ATTACK_CD * c.gear.swing * (armOf(c, c.wield).swing || 1) * (c.web > 0 ? 1.7 : 1); c.state = 'attack'; this.emit('mateSwing', { who: c.mate, x: c.x, y: c.y, face: c.face }); this.strikeBy(c, foe); }
     } else if (!go(foe.x - c.face * (foe.r + 0.45 + 0.08 * k), 0.05)) c.state = 'guard';
     return true;
   }

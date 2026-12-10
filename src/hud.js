@@ -1,6 +1,6 @@
 import { touch } from './touch.js';
 import { LOOK } from './look.js';
-import { WEAPONS, STACK, plainOf } from './sim/gear.js';
+import { WEAPONS, STACK, plainOf, armOf } from './sim/gear.js';
 // The personalities a new adventurer can have, as offered when the very first one arrives (the keys are VOICES in sim/barks.js).
 // hint: what they are like and something they might do. Funny, and never a reason to think one is worse than another.
 export const PERSONALITIES = {
@@ -185,7 +185,7 @@ export class Hud {
       y += 11; const text = `${hp}/${p.hpMax}`, hx = tx + (tight ? 10 : lead), hw = Math.max(8, Math.min(62, x + bw - 4 - hx - textWidth(text) - 4)), fill = Math.round(hw * hp / p.hpMax);
       drawText(c, '♥', tx, y, blink ? '#ffffff' : '#ff5a6e'); c.fillStyle = 'rgba(8,4,16,0.85)'; c.fillRect(hx - 1, y - 1, hw + 2, 9); c.fillStyle = '#4a2130'; c.fillRect(hx, y, hw, 7);
       c.fillStyle = blink ? '#ffffff' : low ? '#ff8a3a' : '#ff5a6e'; c.fillRect(hx, y, fill, 7); c.fillStyle = 'rgba(255,255,255,0.28)'; c.fillRect(hx, y, fill, 2); drawText(c, text, hx + hw + 4, y, blink ? '#ffffff' : '#ff9aa8');
-      y += 11; const w = WEAPONS[p.wield]; drawText(c, fit(`† ${Math.round((p.atk + ((w || {}).atk || 0)) * 10) / 10}  ${w ? w.short.toLowerCase() : p.weapon}`, room), tx, y, '#62b0ff');
+      y += 11; const w = WEAPONS[p.wield]; drawText(c, fit(`† ${Math.round((p.atk + ((armOf(p, p.wield) || {}).atk || 0)) * 10) / 10}  ${w ? w.short.toLowerCase() : p.weapon}`, room), tx, y, '#62b0ff');
       y += 11; drawText(c, fit(`◊ ${p.def}  ${tight ? 'P' : 'Power'} ${p.power}`, room), tx, y, '#c98bff');
       y += 11; const state = out ? 'out of it' : p.downed ? 'down!' : p.web > 0 ? 'webbed' : !i && view.drunk ? 'drunk' : '';
       const carries = i ? (p.potions ? `${p.potions} draught${p.potions > 1 ? 's' : ''}` : '') : `● ${p.gold}` + (p.gems ? `  ◆ ${p.gems}` : '');
@@ -322,7 +322,7 @@ export class Hud {
         [h.name, '#ffffff'],
         ['gauge', ''],
         ['health', ''],
-        [`† ${Math.round((h.atk + ((WEAPONS[h.wield] || {}).atk || 0)) * 10) / 10}  ${WEAPONS[h.wield] ? WEAPONS[h.wield].short.toLowerCase() : h.weapon}`, '#62b0ff'],
+        [`† ${Math.round((h.atk + ((armOf(h, h.wield) || {}).atk || 0)) * 10) / 10}  ${WEAPONS[h.wield] ? WEAPONS[h.wield].short.toLowerCase() : h.weapon}`, '#62b0ff'],
         [`◊ ${h.def}   Power ${h.power}`, '#c98bff'],
         [`● ${h.gold}` + (h.gems ? `  ◆ ${h.gems}` : ''), '#ffcb52'],
       ];

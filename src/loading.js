@@ -50,6 +50,7 @@ function draw(now) {
     const full = w - 2, fill = Math.round(full * shown / 100);
     c.fillStyle = '#5e5878'; c.fillRect(x, y + 12, w, 10); c.fillStyle = '#1a0f2e'; c.fillRect(x + 1, y + 13, full, 8);
     c.fillStyle = '#ffcb52'; c.fillRect(x + 1, y + 13, fill, 8); c.fillStyle = '#fff2a8'; c.fillRect(x + 1, y + 13, fill, 2);
+    if (!framed) { const note = 'Can take a while after updates.'; drawText(c, note, Math.round((W - textWidth(note)) / 2), y + 28, '#8a84a6'); }      // the first start of a new version is the slow one
   }
   if (done && shown >= 100) {
     watch.disconnect();

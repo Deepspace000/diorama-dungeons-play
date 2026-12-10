@@ -95,10 +95,56 @@ export const TONICS = {
   giant: { name: 'Strong bear tonic', does: '+20 health, next run', cost: 70, shop: 2, hp: 20 },
   hero:  { name: "Hero's tonic", does: '+2 attack, +2 defence, +12 health', cost: 180, shop: 3, atk: 2, def: 2, hp: 12 },
 };
+// ── levels ──  Every weapon, and everything worn that is bought, has five levels. Buying one gives level 1, a small part of
+// what it can do; each further level costs well over twice the last. Level 4 is the thing at full strength, as it was before
+// there were levels (so whatever has no level written down counts as 4), and level 5 goes a quarter beyond.
+// An adventurer's levels are kept by the thing's name: hero.lv = { ironSword: 2, cap: 1 }.
+export const ITEM_LEVELS = 5, LEVEL_PART = [0, 0.5, 0.7, 0.85, 1, 1.25], LEVEL_COST = [0, 0.2, 0.5, 1.5, 5, 16];
+export const lvOf = (who, id) => Math.max(1, Math.min(ITEM_LEVELS, Math.round(((who && who.lv) || {})[id] ?? 4)));
+const tidyCost = (n) => (n < 200 ? Math.max(5, Math.round(n / 5) * 5) : n < 1000 ? Math.round(n / 10) * 10 : Math.round(n / 50) * 50);
+export const levelCost = (base, level) => tidyCost(base * LEVEL_COST[level]);      // what that level costs, for a thing whose full price is base
+const part = (v, f, places = 1) => { const k = Math.pow(10, places); return Math.round(v * f * k) / k; };
+const toward = (v, f, places = 3) => { const k = Math.pow(10, places); return Math.round((1 + (v - 1) * f) * k) / k; };      // a multiplier, moved from 1 towards v
+// A weapon as it is at one level: its attack and how quick it is. A plain one (a club, a spear) has neither, only its kind of blow, and so no levels.
+export const levelled = (id) => !!WEAPONS[id] && !!(WEAPONS[id].atk || WEAPONS[id].swing);
+export function armAt(id, level) {
+  const W = WEAPONS[id]; if (!W) return null; const f = LEVEL_PART[level];
+  return { ...W, level, ...(W.atk ? { atk: Math.max(0.2, part(W.atk, f)) } : {}), ...(W.swing ? { swing: toward(W.swing, f) } : {}) };
+}
+export const armOf = (who, id) => armAt(id, lvOf(who, id));
+// Something worn as it is at one level. What it either does or does not do (spotting cracked walls, keeping spores out) it does at every level.
+export function wornAt(id, level) {
+  const it = WORN[id]; if (!it) return null; if (it.gift) return { ...it, level: 4 };
+  const f = LEVEL_PART[level], o = { ...it, level };
+  if (it.hp) o.hp = Math.max(1, Math.round(it.hp * f));
+  for (const k of ['atk', 'def']) if (it[k]) o[k] = Math.max(0.2, part(it[k], f));
+  for (const k of ['luck', 'mend', 'rise']) if (it[k]) o[k] = part(it[k], f, 3);
+  if (it.keen) o.keen = part(0.5 + (it.keen - 0.5) * f, 1, 3);          // from an even chance up to what it gives
+  if (it.keep) o.keep = Math.min(1, part(0.5 + (it.keep - 0.5) * f, 1, 3));      // from the usual half
+  for (const k of ['walk', 'swing', 'web', 'learn', 'fallFeel']) if (it[k]) o[k] = toward(it[k], f);
+  if (it.guard) o.guard = Object.fromEntries(Object.entries(it.guard).map(([k, v]) => [k, toward(v, f)]));
+  return o;
+}
+export const wornOf = (who, id) => wornAt(id, lvOf(who, id));
+// What a levelled thing does, in words, from its numbers.
+const pct = (v) => `${Math.round(Math.abs(v) * 100)}%`, num = (v) => String(Math.round(v * 10) / 10);
+export function doesWorn(o) {
+  if (!o) return ''; const out = [];
+  if (o.hp) out.push(`+${o.hp} health`); if (o.atk) out.push(`+${num(o.atk)} attack`); if (o.def) out.push(`+${num(o.def)} defence`);
+  if (o.swing) out.push(`swings ${pct(1 - o.swing)} faster`); if (o.walk) out.push(`walks ${pct(o.walk - 1)} faster`);
+  if (o.web) out.push(`webs hold ${pct(1 - o.web)} less long`); if (o.sporeProof) out.push('spores do no harm');
+  for (const [k, v] of Object.entries(o.guard || {})) out.push(`${HARM_NAMES[k] || k} hurt ${pct(1 - v)} less`);
+  if (o.luck) out.push(`${pct(o.luck)} more lucky blows`); if (o.spots) out.push(o.keen ? `spots cracked walls ${pct(o.keen)} of the time` : 'can spot cracked walls');
+  if (o.fallFeel) out.push(`bad runs hurt mood ${pct(1 - o.fallFeel)} less`); if (o.learn) out.push(`learns creatures ${pct(o.learn - 1)} faster`);
+  if (o.keep) out.push(`keeps ${pct(o.keep)} of the gold if beaten`); if (o.mend) out.push(`heals ${pct(o.mend)} more on each ladder`); if (o.rise) out.push(`if beaten, gets up once with ${pct(o.rise)} health`);
+  return out.join(', ');
+}
+export function doesArm(o) { return o ? `${o.blow}` + (o.atk ? `, +${num(o.atk)} attack` : '') + (o.swing ? `, swings ${pct(1 - o.swing)} faster` : '') : ''; }
+
 // Everything worn, and any tonic waiting to be drunk, added up.
 export function gearOf(hero) {
   const g = { hp: 0, atk: 0, def: 0, walk: 1, swing: 1, web: 1, luck: 0, learn: 1, fallFeel: 1, keep: 0.5, spots: false, sporeProof: false, mend: 0, rise: 0, keen: 0, guard: {} };
-  for (const it of [...Object.values(hero.worn || {}).map((id) => WORN[id]), TONICS[hero.tonic]]) {
+  for (const it of [...Object.values(hero.worn || {}).map((id) => wornOf(hero, id)), TONICS[hero.tonic]]) {
     if (!it) continue;
     for (const k of ['hp', 'atk', 'def', 'luck']) g[k] += it[k] || 0;
     for (const k of ['walk', 'swing', 'web', 'learn', 'fallFeel']) g[k] *= it[k] || 1;
@@ -114,20 +160,26 @@ export const BLOW_NAMES = { slash: 'blades', bash: 'clubs', stab: 'spears' };
 
 // Packs. Everything carried takes a slot: each weapon, each draught, and whatever is found on
 // the way. What does not fit is left where it lay, coins included.
-export const PACKS = [
-  { name: 'Belt pouch', slots: 3, cost: 0 },
-  { name: 'Satchel', slots: 5, cost: 60 },
-  { name: 'Backpack', slots: 8, cost: 280 },
-  { name: "Explorer's pack", slots: 12, cost: 700 },
-  { name: 'Carrying frame', slots: 16, cost: 1600, shop: 2, needs: { 'spider silk': 3 } },
-  { name: 'Travelling trunk', slots: 20, cost: 3250, shop: 3, needs: { 'frog skin': 5 } },
-];
+// A pack grows a slot at a time, each dearer than the last: PACKS[n] holds 3 + n slots. The innkeeper sells the first two
+// slots; the rest come from the trader, the last eight once the trader has been improved.
+export const PACK_NAMES = [[3, 'Belt pouch'], [5, 'Satchel'], [8, 'Backpack'], [12, "Explorer's pack"], [16, 'Carrying frame'], [20, 'Travelling trunk']];
+export const PACKS = Array.from({ length: 18 }, (_, n) => {
+  const slots = 3 + n, name = PACK_NAMES.find(([most]) => slots <= most)[1], cost = n ? (n < 6 ? Math.round(15 * Math.pow(1.6, n) / 5) * 5 : Math.round(15 * Math.pow(1.6, n) / 50) * 50) : 0;
+  return { name, slots, cost, ...(slots > 16 ? { shop: 3 } : slots > 12 ? { shop: 2 } : {}), ...(slots === 13 ? { needs: { 'spider silk': 3 } } : slots === 17 ? { needs: { 'frog skin': 5 } } : {}) };
+});
+export const OLD_PACKS = [0, 2, 5, 9, 13, 17];      // where the six packs of before 0.0.32 now stand in PACKS
 export const STACK = { gold: 40, gems: 5, material: 5 };        // how much of each fits in one slot
 // In the Painted Hills gold comes in bars, so more fits in a slot: each dungeon there has its own goldStack (src/levels.js).
 export const POTION = { name: 'Healing draught', cost: 18, heals: 14 };
 // The better the herbatorium, the stronger every draught brewed there: what one heals and costs, by how far it has been built up.
-export const DRAUGHTS = [POTION, { heals: 14, cost: 12 }, { heals: 22, cost: 18 }, { heals: 32, cost: 26 }];
-export const draughtOf = (built) => DRAUGHTS[Number((built || {}).herbs) || 0];
+// A healing draught gives back a share of full health: a tenth at first, and a tenth more for each level an adventurer
+// buys (DRAUGHT.steps: what each further level costs them, once). A stronger draught costs more to buy each time. The
+// herbatorium sells them cheaper, and the further it is built up the higher the level it can teach.
+export const DRAUGHT = { share: 0.1, most: 5, steps: [0, 0, 30, 150, 2000, 12000], price: [0, 0.6, 0.9, 1.2, 1.8, 2.4], herbs: 12 / 18, reach: [2, 3, 4, 5] };
+// What a draught carried adds to somebody's power: the full 0.6 for one that heals two fifths or more, less for a weaker one.
+export const draughtWorth = (who) => (who && who.draught ? 0.6 * Math.min(1, DRAUGHT.share * Math.max(1, Math.min(DRAUGHT.most, who.draught)) / 0.4) : 0.6);
+export const draughtLv = (who) => Math.max(1, Math.min(DRAUGHT.most, Math.round((who && who.draught) || 1)));
+export const draughtOf = (built, who) => { const L = draughtLv(who); return { level: L, share: DRAUGHT.share * L, cost: Math.round(POTION.cost * DRAUGHT.price[L] * ((built || {}).herbs ? DRAUGHT.herbs : 1)) }; };
 
 // Work done on an adventurer's own gear, a step at a time. Their level limits how many steps.
 export const KIT = {
