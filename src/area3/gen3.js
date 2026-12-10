@@ -60,7 +60,7 @@ function tryCastle(o, fail) {
       const [name, opt] = Array.isArray(item) ? item : [item, {}];
       if (!kinds[name]) throw new Error('no room called ' + name);
       if (before && before !== 'hall' && name !== 'hall' && r() < (o.filler ?? 0.3)) { const h = kinds.hall(S, a, y, r, o); a += h.w; }
-      const made = kinds[name](S, a, y, r, { ...o, ...opt, want: opt.want ?? want(name, y, -14, 14) });
+      const made = kinds[name](S, a, y, r, { ...o, ...opt, deep: o.deepFrom !== undefined && b >= o.deepFrom, want: opt.want ?? want(name, y, -14, 14) });
       if (!made) { fail(name + ' would not fit'); return; }
       if (name === 'arena') S.arena = a;
       a += made.w; y = made.y; before = name;
@@ -77,12 +77,17 @@ function tryCastle(o, fail) {
     const up = new Map(), down = new Map();
     for (const [i, y, c] of S.cells.values()) { if (c === '#') continue; const cx = x + dir * i; up.set(cx, Math.max(up.get(cx) ?? -99, y)); down.set(cx, Math.min(down.get(cx) ?? 99, y)); }
     if (b > 0) {
-      const A = legs[b - 1]; S.y0 = A.y0 + A.end - 6;
-      for (const [cx, t] of up) for (const near of [cx - 1, cx, cx + 1]) if (bottom.has(near)) S.y0 = Math.min(S.y0, bottom.get(near) - ROCK - t);
+      const A = legs[b - 1], deep = o.deepFrom !== undefined && b >= o.deepFrom; S.y0 = A.y0 + A.end - (deep ? o.deepDrop ?? 13 : 6) - (deep && o.outdoor ? Math.max(...up.values()) - 4 : 0);
+      if (!o.outdoor) for (const [cx, t] of up) for (const near of [cx - 1, cx, cx + 1]) if (bottom.has(near)) S.y0 = Math.min(S.y0, bottom.get(near) - ROCK - t);
+      if (o.deepFrom !== undefined && b >= o.deepFrom) {       // a leg deep underground (area four): the land above it goes on at the height it left, and the leg lies wholly beneath
+        if (b === o.deepFrom) o.surface = A.y0 + A.end;
+        if (o.deepFrom > 0) S.y0 = Math.min(S.y0, o.surface - (o.deepDrop ?? 13) - Math.max(...up.values()));
+      }
     }
     for (const [cx, d] of down) bottom.set(cx, Math.min(bottom.get(cx) ?? 999, S.y0 + d));
     const end = x + dir * S.len; lo = Math.min(lo, x, end); hi = Math.max(hi, x, end);
-    S.xEnd = end; x = end; dir = -dir;
+    S.deep = o.deepFrom !== undefined && b >= o.deepFrom;
+    S.xEnd = end; x = end; if (!o.outdoor) dir = -dir;         // outdoors (area four) the land runs on one way, each level lower than the last, under an open sky
   });
   let low = 999, high = -999;
   for (const S of legs) for (const [, y, c] of S.cells.values()) if (c !== '#') { low = Math.min(low, S.y0 + y); high = Math.max(high, S.y0 + y); }
@@ -98,7 +103,7 @@ function tryCastle(o, fail) {
     for (const k of S.nooks) if (k.d) nooks.push({ ax: X(k.i), h: Y(k.y), d: k.d * S.dir, side: k.side });
     for (const f of S.feats) {
       const e = { ...f, dir: S.dir }; e.x = X(f.i); if (f.i1 !== undefined) { const x1 = X(f.i1); e.x1 = Math.max(e.x, x1); e.x = Math.min(e.x, x1); }
-      e.y = Y(f.y); for (const k of ['top', 'base', 'to']) if (e[k] !== undefined) e[k] = Y(e[k]);
+      e.y = Y(f.y); for (const k of ['top', 'base', 'to', 'cover']) if (e[k] !== undefined) e[k] = Y(e[k]);
       for (const k of ['hs', 'floors', 'roofs']) if (e[k]) { e[k] = e[k].map(Y); if (S.dir < 0) e[k].reverse(); }
       delete e.i; delete e.i1; feats.push(e);
     }
@@ -111,6 +116,14 @@ function tryCastle(o, fail) {
   const last = legs[legs.length - 1]; let exit = null;
   if (!o.boss) { const cx = last.xEnd + sx, top = last.y0 + last.end + sy; column(cx, top - 6, top); for (let y = top + 1; y <= top + 3; y++) g.set(cx, y, '.'); exit = { x: cx, top }; }
 
+  if (o.outdoor && o.deepFrom !== 0) {                         // open sky: nothing above the highest open block of each column, except where a room is covered over
+    for (const S of legs) if (S.deep) feats.push({ kind: 'deep', x: S.x0 + sx, x1: S.xEnd + sx - 1, y: 0, cover: o.surface + sy - 1 });      // over a deep leg the sky starts at the land above it
+    const cover = new Map(); for (const f of feats) if (f.cover !== undefined) for (let cx = f.x; cx <= (f.x1 ?? f.x); cx++) cover.set(cx, Math.max(cover.get(cx) ?? 0, f.cover));
+    const sky = []; for (let cx = 0; cx < W; cx++) { let top = -1; for (let y = H - 1; y >= 0; y--) if (g.get(cx, y) !== '#') { top = y; break; } sky.push(top < 0 ? -1 : Math.max(top, cover.get(cx) ?? 0) + 1); }
+    for (let cx = 1; cx < W; cx++) if (sky[cx] < 0 && sky[cx - 1] >= 0) sky[cx] = sky[cx - 1] + 2;                  // the land past either end: a bank a little higher than the path
+    for (let cx = W - 2; cx >= 0; cx--) if (sky[cx] < 0 && sky[cx + 1] >= 0) sky[cx] = sky[cx + 1] + 2;
+    for (let cx = 0; cx < W; cx++) for (let y = sky[cx]; y < H; y++) if (g.get(cx, y) === '#') g.set(cx, y, '.');
+  }
   places.forEach((p, i) => { p.i = i; });
   const main = places.filter((p) => !p.side), side = places.filter((p) => p.side);
   if (main.length < o.creatures.length + 4) { fail('too few places'); return null; }
@@ -132,11 +145,12 @@ function tryCastle(o, fail) {
     else add('fountain', main, 0.4, 0.9, {});
   }
   const mobs = [], flies = { bat: 1, spider: 1, wasp: 1, wisp: 1 };
-  o.creatures.forEach((kind, i) => {
+  o.creatures.forEach((c, i) => {                             // a creature is a kind, or { kind, name, mini }: a mini boss (area four)
     const p = take(main, i / o.creatures.length, (i + 1) / o.creatures.length, 3); if (!p) return;
-    const y = kind === 'bat' ? p.roof + 0.75 : kind === 'spider' ? p.roof + 0.8 : flies[kind] ? p.h + 1.5 : p.h;
-    mobs.push({ kind, x: p.x + 0.5, y });
-    stops.push({ type: 'prowl', x: p.x + 0.5, y: p.h, standAt: stand0(p, !(kind === 'bat' || kind === 'spider')), at: p.i + 0.5 });
+    const kind = c.kind || c, how = (o.minds && o.minds[kind]) || kind;      // minds: a new kind is placed as the creature whose mind it has
+    const y = how === 'bat' ? p.roof + 0.75 : how === 'spider' ? p.roof + 0.8 : flies[how] ? p.h + 1.5 : p.h;
+    mobs.push(c.kind ? { kind, x: p.x + 0.5, y, name: c.name, mini: c.mini } : { kind, x: p.x + 0.5, y });
+    stops.push({ type: 'prowl', x: p.x + 0.5, y: p.h, standAt: stand0(p, !(how === 'bat' || how === 'spider')), at: p.i + 0.5 });
   });
   for (let i = 0; i < (o.chests || 0); i++) { const gold = (o.chestGold || 14) + Math.floor(r() * 12); if (!add('chest', side, i / o.chests, (i + 1) / o.chests, { gold })) add('chest', main, 0.15 + 0.7 * i / o.chests, 0.15 + 0.7 * (i + 1) / o.chests, { gold }); }
   for (let i = 0; i < (o.gather || 0); i++) { const what = r() < 0.4 ? { item: 'glowcap', amount: 2 } : { item: 'crystal shard', amount: 1 + Math.floor(r() * 2) }; if (i % 2 || !add('gather', side, 0, 1, what)) add('gather', main, i / o.gather, (i + 1) / o.gather, what); }
@@ -151,6 +165,13 @@ function tryCastle(o, fail) {
   }
 
   const floor = { grid: g, start: { x: startX, y: H - 1 }, mobs, stops, secret: null, secrets: [], traps, decor: [], feats, shape: 'castle', calm: true };
+  const softs = feats.filter((f) => f.soft);                   // somewhere soft to land (a deep cloud): a fall of any height onto it is safe
+  if (softs.length) { g.soft = new Set(); for (const f of softs) for (let cx = f.x; cx <= f.x1; cx++) g.soft.add(f.y * W + cx); }
+  if (o.openAir) floor.openAir = true;                         // floating land: a flier may hang in the open air with ground straight below it
+  if (o.theme) floor.theme = o.theme;                          // a floor in a theme of its own (the star ship at the end of the Star Road)
+  if (o.shipAhead) floor.shipAhead = true;
+  if (o.storm) { floor.storm = true; floor.dim = o.dim ?? 0.5; } else if (o.dim !== undefined) floor.dim = o.dim;       // under a thunderstorm from end to end: the day is dim (area four's sky floors)
+  if (o.outdoor && o.deepFrom === 0) floor.sunless = true;      // a floor of area four that lies wholly under the ground: no sky anywhere, though its way in comes down from above
   const walk = () => {                                         // every standing place on the way through, or null if the way is broken
     const nav = new Nav(floor.grid), seen = new Set(), used = { jump: 0, drop: 0, climb: 0, hop: 0 }; let at = nav.node(floor.start.x, H - 1);
     for (const s of floor.stops) {
@@ -161,7 +182,8 @@ function tryCastle(o, fail) {
     floor.moves = used; return seen;
   };
   const way = walk(); if (!way) return null;
-  if (!mobs.every((m) => { const q = nav0.nearestFloor(m.x, m.y); return q && Math.abs(q.x + 0.5 - m.x) < 4; })) { fail('a creature is lost'); return null; }
+  const over = (m) => { if (!o.openAir) return false; for (let yy = Math.floor(m.y); yy >= Math.floor(m.y) - 8; yy--) { const n = nav0.node(Math.floor(m.x), yy); if (n && n.floor) return true; } return false; };       // a flier in the open air, with ground straight below it
+  if (!mobs.every((m) => { const q = nav0.nearestFloor(m.x, m.y); return (q && Math.abs(q.x + 0.5 - m.x) < 4) || over(m); })) { fail('a creature is lost'); return null; }
 
   // hidden rooms, behind cracked walls at the ends of things
   const gems = o.gems || ['cyan', 'magenta'], glow = o.glow || ['teal', 'violet', 'pink'], decor = floor.decor;

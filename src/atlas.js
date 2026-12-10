@@ -36,6 +36,26 @@ export const CREATURES = {
   bossGolem: ['The Keep Warden', 'Boss of Citrine Keep. Pounds the floor with both fists.'],
   bossMinotaur: ['The Brazen Minotaur', 'Boss of the Verdigris Labyrinth. A bull of green copper that walks the maze; pounds the floor and hurls rubble.'],
   bossGarnet: ['The Garnet King', 'Boss of the Garnet Citadel. A crowned giant in red armour; slams the floor with both fists.'],
+  wolf: ['Wolf', 'Lowers its head, then runs straight at the adventurer.'],
+  owl: ['Owl', 'Sleeps on a high branch until somebody walks under it. Then it swoops.'],
+  toadstool: ['Toadstool', 'Walks up slowly and puffs out a cloud of spores.'],
+  mossback: ['Mossback', 'A boulder covered in moss. It stands still, then walks up and pounds the ground.'],
+  scorpion: ['Scorpion', 'Raises its sting, then runs straight at the adventurer.'],
+  vulture: ['Vulture', 'Sleeps on a dead tree. It wakes when the adventurer comes near and flies at them.'],
+  cobra: ['Cobra', 'Stays where it is and spits venom when the adventurer is close.'],
+  clayman: ['Clay guardian', 'A statue of baked clay. It stands still, then walks up and pounds the ground.'],
+  bossScorpion: ['The Scorpion Queen', 'Boss of the Wave Rock Desert. Charges with her claws open; calls two scorpions at half health.'],
+  puffling: ['Cloud sprite', 'A small cloud on two feet. It turns dark, then runs straight at the adventurer.'],
+  skyray: ['Sky ray', 'Drifts asleep in the air. It wakes when the adventurer comes near and glides at them.'],
+  spark: ['Spark', 'A ball of lightning. It fades out, when nothing can hit it, then comes back bright and strikes.'],
+  hailman: ['Hail giant', 'A giant of ice. It stands still, then walks up and pounds the ground.'],
+  bossRoc: ['The Thunder Roc', 'Boss of the Cloud Fields. A huge bird that swoops hard; calls two sparks at half health.'],
+  moonmite: ['Moon mite', 'A beetle of rock with crystals on its back. It raises its jaws, then runs straight at the adventurer.'],
+  starjelly: ['Star jelly', 'Floats in the dark and stings with its arms.'],
+  voideye: ['Void eye', 'Closes and fades out, when nothing can hit it, then opens bright and strikes.'],
+  drone: ['Drone', 'A guard of the star ship, made of steel. It stands still, then walks up and pounds the floor.'],
+  bossWarden: ['The Warden of the Ship', 'Boss of the Star Road. A giant of steel with a sword; slams the floor with both fists.'],
+  bossStag: ['The Stag of the Old Wood', 'Boss of the Tangled Wood. Charges with its antlers down; calls two wolves at half health.'],
 };
 const MARK = {        // colours on the maps
   rock: '#1d1833', air: '#5d568a', step: '#8f88b8', ladder: '#c79a5a', crack: '#ff8a3a',
@@ -95,7 +115,7 @@ out.append(el('p', '', 'Health and attack are the plain figures; each dungeon mu
 const table = el('table');
 table.append(el('tr', '', '<th></th><th>Name</th><th>Health</th><th>Attack</th><th>Blows</th><th>Gives</th><th>What it does</th><th>Found in</th>'));
 for (const [kind, d] of Object.entries(MOBS)) {
-  const meta = await (await fetch(`${ASSETS}sprites/${kind}.json`)).json(), scale = meta.frameW > 40 ? 2 : 3;
+  const meta = await (await fetch(`${ASSETS}sprites/${kind}.json`)).json(), fine = 16 / (meta.pxPerUnit || 16), scale = (meta.frameW * fine > 40 ? 2 : 3) * fine;      // the creatures are drawn twice as fine as the rest
   const pic = el('div', 'pic'), cv = el('canvas'); cv.width = meta.frameW; cv.height = meta.frameH; cv.style.width = meta.frameW * scale + 'px'; cv.style.height = meta.frameH * scale + 'px';
   const img = new Image(); img.src = `${ASSETS}sprites/${kind}.png`; await img.decode(); cv.getContext('2d').drawImage(img, -(kind === 'bat' ? meta.frameW : 0), 0); pic.append(cv);       // bats are shown flying, not folded up
   const where = Object.values(DUNGEONS).filter((dd) => getLevel(dd.id).floors.some((f) => f.mobs.some((m) => m.kind === kind) || (kind === 'slimelet' && f.mobs.some((m) => m.kind === 'slime' || m.kind === 'boss')))).map((dd) => dd.name).join(', ');

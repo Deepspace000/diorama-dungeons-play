@@ -1,0 +1,41 @@
+{
+  "frameW": 176,
+  "frameH": 104,
+  "count": 9,
+  "pxPerUnit": 32,
+  "anchorX": 70,
+  "baseline": 98,
+  "anims": {
+    "idle": {
+      "frames": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "fps": 3
+    },
+    "walk": {
+      "frames": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 7
+    },
+    "charge": {
+      "frames": [
+        6,
+        7
+      ],
+      "fps": 12
+    },
+    "windup": {
+      "frames": [
+        8
+      ],
+      "fps": 1
+    }
+  }
+}

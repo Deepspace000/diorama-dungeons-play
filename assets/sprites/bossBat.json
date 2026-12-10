@@ -1,10 +1,10 @@
 {
-  "frameW": 64,
-  "frameH": 34,
-  "count": 2,
-  "pxPerUnit": 16,
-  "anchorX": 32,
-  "baseline": 17,
+  "frameW": 128,
+  "frameH": 76,
+  "count": 6,
+  "pxPerUnit": 32,
+  "anchorX": 64,
+  "baseline": 40,
   "anims": {
     "hang": {
       "frames": [
@@ -15,9 +15,13 @@
     "fly": {
       "frames": [
         0,
-        1
+        2,
+        3,
+        4,
+        5,
+        2
       ],
-      "fps": 6
+      "fps": 11
     }
   }
 }

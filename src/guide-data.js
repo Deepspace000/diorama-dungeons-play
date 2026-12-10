@@ -1,0 +1,23 @@
+// Made by tools/guide-data.mjs: do not edit by hand. Each dungeon's floors, creatures and bosses, for the Guide.
+export const DUNGEON_FACTS = {
+  1: {"floors":1,"kinds":["slime","bat","spider"],"bosses":["boss"]},
+  2: {"floors":2,"kinds":["slime","bat","beetle"],"bosses":["bossBeetle"]},
+  3: {"floors":4,"kinds":["slime","bat","spider","beetle"],"bosses":["bossBat"]},
+  4: {"floors":8,"kinds":["slime","bat","spider","beetle","sporeling"],"bosses":["bossSpider"]},
+  5: {"floors":12,"kinds":["slime","bat","spider","beetle","sporeling"],"bosses":["bossSpore"]},
+  6: {"floors":3,"kinds":["slime","bat","beetle","wasp","mimic"],"bosses":["bossWasp"]},
+  7: {"floors":4,"kinds":["slime","bat","spider","frog","mimic"],"bosses":["bossFrog"]},
+  8: {"floors":5,"kinds":["slime","bat","wasp","frog","crab","mimic"],"bosses":["bossCrab"]},
+  9: {"floors":6,"kinds":["spider","beetle","wasp","crab","mimic","salamander"],"bosses":["bossSalamander"]},
+  10: {"floors":7,"kinds":["bat","spider","sporeling","mimic","salamander","wisp"],"bosses":["bossWisp"]},
+  11: {"floors":9,"kinds":["wasp","frog","crab","mimic","salamander","wisp","golem"],"bosses":["bossGolem"]},
+  12: {"floors":5,"kinds":["bat","spider","wasp","frog","mimic","wisp","golem"],"bosses":["bossGolem"]},
+  13: {"floors":6,"kinds":["bat","spider","wasp","frog","crab","mimic","salamander","golem"],"bosses":["bossTile"]},
+  14: {"floors":6,"kinds":["bat","spider","wasp","mimic","salamander","wisp","golem"],"bosses":["bossGargoyle"]},
+  15: {"floors":7,"kinds":["wasp","frog","crab","mimic","salamander","wisp","golem"],"bosses":["bossMinotaur"]},
+  16: {"floors":8,"kinds":["bat","spider","wasp","crab","mimic","salamander","wisp","golem"],"bosses":["bossGarnet"]},
+  17: {"floors":7,"kinds":["wolf","owl","toadstool","mossback"],"bosses":["bossStag"]},
+  18: {"floors":7,"kinds":["scorpion","vulture","cobra","clayman"],"bosses":["bossScorpion"]},
+  19: {"floors":7,"kinds":["puffling","skyray","spark","hailman"],"bosses":["bossRoc"]},
+  20: {"floors":7,"kinds":["moonmite","starjelly","voideye","drone"],"bosses":["bossWarden"]},
+};

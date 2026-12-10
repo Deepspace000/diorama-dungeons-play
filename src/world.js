@@ -12,6 +12,7 @@ import { THEMES } from './themes.js';
 import { BONDS, layBricks, cutTris } from './masonry.js';
 import { planHills } from './hillprops.js';
 import { plan3 } from './area3/props3.js';
+import { plan4 } from './area4/props4.js';
 
 export const GLOW = {
   teal: new THREE.Color(0x2dffc8), violet: new THREE.Color(0x9a5cff), pink: new THREE.Color(0xff4fa3),
@@ -96,9 +97,29 @@ function cobwebTex() {
 // theme: which kind of dungeon this is (src/themes.js).
 export function buildWorld(floor, { seed: floorSeed = 1, daylight = true, theme = 'glowcap', village = null, paint = null } = {}) {
   const level = floor, G = level.grid, W = G.w, H = G.h, group = new THREE.Group(), rand = rng(floorSeed * 1000 + 7);
-  const T = THEMES[theme] || THEMES.glowcap, trand = rng(floorSeed * 77 + 5);       // the theme has dice of its own, so adding to it never disturbs the rest
+  const T = THEMES[level.theme || theme] || THEMES.glowcap, trand = rng(floorSeed * 77 + 5);       // the theme has dice of its own, so adding to it never disturbs the rest
   const space = (x, y) => x >= 0 && x < W && y >= 0 && y < H && G.get(x, y) !== '#';     // a room, a step, a ladder, the secret wall
-  const rock = (x, y) => y < H && !space(x, y);                                          // above the top row is open sky
+  // area four is outdoors: above the land there is sky, and nothing stands behind a block that is open to it (src/area4/props4.js draws what is seen there)
+  // Floating land (a theme's area4.floating: n): under anything open only the top n blocks of rock are there at all, so paths
+  // are slabs hanging in the sky with sky under them too (the Cloud Fields, the Star Road). A roof over a room is one block thick.
+  const FLOAT = (T.area4 && T.area4.floating) || 0, isOpen = (x, y) => x >= 0 && x < W && y >= 0 && y < H && G.get(x, y) !== '#';
+  const voids = FLOAT ? (level.feats || []).filter((f) => f.kind === 'void') : [];       // open sky right down: the bottom of such a gap is not drawn
+  const nearOpen = (x, y) => { if (voids.some((f) => x >= f.x && x <= f.x1 && y < f.y && y >= f.y - FLOAT)) return false; for (let k = 1; k <= FLOAT; k++) if (isOpen(x, y + k)) return true; return isOpen(x, y - 1); };
+  const OUT = !!T.area4, skyFrom = OUT ? Array.from({ length: W }, (_, x) => { let y = H; while (!FLOAT && !level.sunless && y > 0 && G.get(x, y - 1) !== '#') y--; return FLOAT ? 0 : y; }) : null;
+  if (OUT) daylight = false;
+  const rock = (x, y) => y < H && !space(x, y) && !(OUT && (x < 0 || x >= W) && y >= skyFrom[x < 0 ? 0 : W - 1]) && !(FLOAT && !nearOpen(x, y));       // above the top row is open sky
+  const gulfs = OUT ? (level.feats || []).filter((f) => f.kind === 'gulf') : [], pits = OUT ? (level.traps || []).filter((t) => t.roof === undefined) : [];
+  const sunk = (x, y) => gulfs.some((f) => x >= f.x && x <= f.x1 && y < f.top) || pits.some((t) => x >= t.x0 - 1 && x <= t.x1 + 1 && y >= t.y && y < t.y + 6 && [1, 2, 3, 4, 5].some((d) => rock(x - d, y)) && [1, 2, 3, 4, 5].some((d) => rock(x + d, y)));
+  const openSky = (x, y) => OUT && (FLOAT ? true : y >= skyFrom[x] && !sunk(x, y));                       // a chasm or a pit still has earth behind it
+  // How much daylight reaches a block, 0 to 1: all of it under the open sky, less with every block walked in under the earth
+  // (a tunnel is dark a few steps from its mouth), and the cut face of the ground is dimmer the deeper it lies.
+  const dayIn = OUT ? (() => {
+    const e = new Float32Array(W * H); let edge = [];
+    for (let x = 0; x < W; x++) for (let y = skyFrom[x]; y < H; y++) if (G.get(x, y) !== '#') { e[y * W + x] = 1; if (y === skyFrom[x] || (x > 0 && y < skyFrom[x - 1]) || (x < W - 1 && y < skyFrom[x + 1])) edge.push(x, y); }
+    while (edge.length) { const next = []; for (let i = 0; i < edge.length; i += 2) { const x = edge[i], y = edge[i + 1], v = e[y * W + x] - 0.17; if (v <= 0) continue; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const qx = x + dx, qy = y + dy; if (qx < 0 || qx >= W || qy < 0 || qy >= H || G.get(qx, qy) === '#' || e[qy * W + qx] >= v) continue; e[qy * W + qx] = v; next.push(qx, qy); } } edge = next; }
+    return e;
+  })() : null;
+  const dayAt = (cx, cy) => { if (cx < 0 || cx >= W || cy >= H) return 1; if (cy < 0) return 0.3; if (cy >= skyFrom[cx]) return 1; if (G.get(cx, cy) !== '#') return Math.max(0.02, dayIn[cy * W + cx]); return level.sunless ? 0.13 : Math.max(0.13, 1 - (skyFrom[cx] - cy) * 0.06); };
   const near = (x, y, r) => { for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (space(x + dx, y + dy)) return true; return false; };
 
   // ───────── where this kind of dungeon puts its own things ─────────
@@ -146,18 +167,18 @@ export function buildWorld(floor, { seed: floorSeed = 1, daylight = true, theme 
   // coloured washes from out in front, so the cut face of the rock is never plain black
   for (const [x, y] of idols) addLight(T.idolGlow || 'teal', x + 0.5, y + 0.85, -0.5, 1.8, 3.6);
   for (const [x, y] of beams) { addLight(new THREE.Color(T.beams.color), x + 0.5, y + 0.4, 0.3, T.beams.power, 10); halos.push({ color: 'ice', x: x + 0.5, y: y - downFrom(x, y) + 1.2, z: 0.2, size: 3 }); }
-  const furnish = T.bond ? (T.area3 ? plan3 : planHills)({ T, level, G, W, H, dice: trand, rock, isAir, grounds, ceilings, spread, upFrom, downFrom, busy, cellKey, addLight, halos }) : null;
+  const furnish = T.bond ? (T.area4 ? plan4 : T.area3 ? plan3 : planHills)({ T, level, G, W, H, dice: trand, rock, isAir, grounds, ceilings, spread, upFrom, downFrom, busy, cellKey, addLight, halos }) : null;
   // a visit (src/village.js): the village is built knowing where the dungeon's own things stand, and its lamps are lit before the stone is, so that the stone takes their glow too
   const V = village ? village([...statues, ...idols, ...puddles, ...(furnish ? furnish.taken : [])]) : null;
   if (V) for (const L of V.lights) addLight(L.color, L.x, L.y, L.z, L.power, L.range);
   const washes = T.washes;
   let n = 0;
-  for (let y = 5; y < H; y += 11) for (let x = 2; x < W + 4; x += 9) addLight(new THREE.Color(washes[(n++ + (y > 10 ? 2 : 0)) % 4]), x + (y > 10 ? 4 : 0), y, 6.5, T.bond ? (T.area3 ? 6 : 13) : 8, 25, true);
+  for (let y = 5; y < H; y += 11) for (let x = 2; x < W + 4; x += 9) addLight(new THREE.Color(washes[(n++ + (y > 10 ? 2 : 0)) % 4]), x + (y > 10 ? 4 : 0), y, 6.5, T.bond ? (OUT ? T.area4.wash ?? 16 : T.area3 ? 6 : 13) : 8, 25, true);
   if (daylight) addLight(new THREE.Color(0xbcd6ff), level.start.x + 1, H + 5, 5, 36, 22, true);       // daylight spilling over the top
   else addLight(new THREE.Color(0x6a8cff), level.start.x + 0.5, H - 2, 0.6, 7, 9);                     // deeper down, only a cold glow from the shaft above
 
   const seenFrom = (L, cx, cy) => {
-    if (L.wash) return 1;
+    if (L.wash) return OUT ? (level.dim ?? 1) * dayAt(cx, cy) : 1;
     if (!space(cx, cy)) return 0;
     const key = cy * W + cx; let v = L.seen.get(key);
     if (v === undefined) {
@@ -223,7 +244,7 @@ export function buildWorld(floor, { seed: floorSeed = 1, daylight = true, theme 
     curZc = zc;
     const cells = new Set();
     for (let y = -3; y < H; y++) for (let x = -3; x < W + 3; x++) {
-      if (space(x, y)) { if (zc === -2) cells.add(key(x, y)); continue; }
+      if (space(x, y)) { if (zc === -2 && !openSky(x, y)) cells.add(key(x, y)); continue; }
       if (!rock(x, y)) continue;
       const inside = x >= 0 && x < W && y >= 0;
       if (zc === 1) {                                   // the cut face: the whole slab, ragged at its edges
@@ -234,7 +255,8 @@ export function buildWorld(floor, { seed: floorSeed = 1, daylight = true, theme 
     }
     if (T.bond) {                                       // the Painted Hills: carved signs first, then bricks of this dungeon's own shape around them
       const back = zc === -2, list = [];
-      const put = (side, x, y, w, h) => { const shade = (back ? 0.8 : 1) * (0.8 + rand() * 0.2), cast = [[1, 1, 1], [0.94, 0.98, 1.06], [1.06, 1.0, 0.94]][Math.floor(rand() * 3)]; pushBrick(stone, side, x + w / 2, y + h / 2, zc + (rand() - 0.5) * (back ? 0.22 : 0.1), w, h, [shade * cast[0], shade * cast[1], shade * cast[2]]); };
+      const tint = (back && T.area4 && T.area4.back) || [1, 1, 1];      // area four may darken and cool the wall behind, so the path stands out from it
+      const put = (side, x, y, w, h) => { const shade = (back ? 0.8 : 1) * (0.8 + rand() * 0.2), cast = [[1, 1, 1], [0.94, 0.98, 1.06], [1.06, 1.0, 0.94]][Math.floor(rand() * 3)]; pushBrick(stone, side, x + w / 2, y + h / 2, zc + (rand() - 0.5) * (back ? 0.22 : 0.1), w, h, [shade * cast[0] * tint[0], shade * cast[1] * tint[1], shade * cast[2] * tint[2]]); };
       for (const k of cells) { const [x, y] = k.split(',').map(Number); if (back && G.get(x, y) === '.' && space(x, y) && T.pattern(x, y)) put('carved', x, y, 1, 1); else list.push([x, y]); }
       layBricks(BONDS[T.bond], list, space, (x, y, w, h) => { const kind = rand(); put(kind < T.mix[0] ? 'rock' : kind < T.mix[1] ? 'moss' : 'lichen', x, y, w, h); });
       continue;
@@ -412,7 +434,8 @@ export function buildWorld(floor, { seed: floorSeed = 1, daylight = true, theme 
     }
   }
 
-  if (furnish) furnish({ add, box, propRock, wood, rope, capMats, gemMats, group, takesBakedLight });
+  const frames = [];                                         // what the scenery wants done every frame (lightning, whirlwinds): functions of the time
+  if (furnish) furnish({ add, box, propRock, wood, rope, capMats, gemMats, group, takesBakedLight, onFrame: (fn) => frames.push(fn) });
   if (V) {                                                 // windows and lanterns of the little houses: they shine by themselves
     const glassMats = new Map();
     for (const g of V.glass) { if (!glassMats.has(g.color)) glassMats.set(g.color, takesBakedLight(new THREE.MeshStandardMaterial({ color: new THREE.Color(g.color).multiplyScalar(0.35), emissive: new THREE.Color(g.color), emissiveIntensity: 1.05, roughness: 0.3 }), true)); add(glassMats.get(g.color), new THREE.BoxGeometry(g.w, g.h, g.d), g.x, g.y, g.z); }
@@ -422,6 +445,7 @@ export function buildWorld(floor, { seed: floorSeed = 1, daylight = true, theme 
   for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) {
     if (!G.ladder(x, y) || G.ladder(x, y - 1)) continue;
     let top = y; while (G.ladder(x, top + 1)) top++;
+    if ((level.feats || []).some((f) => f.lift && f.x === x && f.y <= top && f.top >= y)) continue;       // a way up that is no ladder (a whirlwind, a beam of light): its own scenery draws it
     const hi = top + 1 >= H ? H + 1.2 : top + 1, lo = y + 0.05, lx = x + 0.5, lz = -0.55;
     for (const dx of [-0.3, 0.3]) add(rope, new THREE.BoxGeometry(px(1), hi - lo, px(1)), lx + dx, (hi + lo) / 2, lz);
     for (let ry = lo + 0.3; ry < hi; ry += 0.5) add(wood, new THREE.BoxGeometry(0.66, px(1), px(1.5)), lx, ry, lz);
@@ -456,8 +480,8 @@ export function buildWorld(floor, { seed: floorSeed = 1, daylight = true, theme 
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, 11), new THREE.MeshBasicMaterial({ map: rayTex, color: new THREE.Color(0.55, 0.75, 1.0), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: o, side: THREE.DoubleSide, forceSinglePass: true }));
     m.position.set(sx + dx, H - 4.5, dz); m.visible = daylight; group.add(m); rays.push({ m, o });
   }
-  group.add(new THREE.AmbientLight(T.ambient, 0.3));
-  const fill = new THREE.DirectionalLight(T.fill, 0.28); fill.position.set(-4, 8, 12); group.add(fill);
+  const DAY = OUT ? { ambient: [0.07, 0.26], fill: [0.04, 0.24] } : null, ambient = new THREE.AmbientLight(T.ambient, OUT ? DAY.ambient[1] : 0.3); group.add(ambient);
+  const fill = new THREE.DirectionalLight(T.fill, OUT ? DAY.fill[1] : 0.28); fill.position.set(-4, 8, 12); group.add(fill);
   // light falling through cracks in the roof
   for (const [x, y] of beams) {
     const tall = downFrom(x, y) + 0.6;
@@ -517,6 +541,9 @@ export function buildWorld(floor, { seed: floorSeed = 1, daylight = true, theme 
     // light for a flat sprite standing at a point
     // throw the whole floor away when the adventurer goes down to the next
     dispose() { group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m.dispose()); }); if (group.parent) group.parent.remove(group); },
+    // outdoors: how much daylight there is where somebody stands (1 under the sky, near 0 deep in a tunnel), and the light of the whole scene set to match
+    daylightAt: OUT ? (x, y) => (level.dim ?? 1) * dayAt(Math.floor(x), Math.floor(y)) : null, openSky: OUT && skyFrom.some((v) => v < H), skyTint: OUT ? ((level.storm && T.area4.stormSky) || T.area4.sky || [0, 0x8accf0])[1] : null,
+    setDay(k) { if (!OUT) return; ambient.intensity = DAY.ambient[0] + (DAY.ambient[1] - DAY.ambient[0]) * k; fill.intensity = DAY.fill[0] + (DAY.fill[1] - DAY.fill[0]) * k; },
     spriteLight(x, y, out) {
       lightAt(x, y, 0.05, 0, 0, 1, out, true);
       const k = 0.7 / (1 + 0.3 * Math.max(out[0], out[1], out[2]));       // strong glows are softened, as the lantern is
@@ -529,6 +556,7 @@ export function buildWorld(floor, { seed: floorSeed = 1, daylight = true, theme 
       rays.forEach(({ m, o }, i) => { m.material.opacity = o * (0.8 + 0.2 * Math.sin(t * 0.4 + i * 2.1)); });
       for (const m of mists) { m.s.position.x = m.x + Math.sin(t * m.speed + m.phase) * 2.2; m.s.material.opacity = m.o * (0.7 + 0.3 * Math.sin(t * 0.31 + m.phase * 2)); }
       for (const q of drips) { const f = (t * q.speed + q.phase) % 1, fall = Math.min(1, f * 1.6); q.d.position.set(q.x, q.top - fall * fall * q.tall, q.z); q.d.visible = f < 0.62; }
+      for (const f of frames) f(t);
       motes.uniforms.uTime.value = t;
       motes.uniforms.uScale.value = viewHeightPx / (2 * Math.tan(THREE.MathUtils.degToRad(fovDeg) / 2));
     },

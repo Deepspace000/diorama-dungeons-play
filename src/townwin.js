@@ -11,6 +11,7 @@ import { Lens } from './post.js';
 import { Governor } from './pace.js';
 import { defenceRows, defenceHeight, drawDefences } from './defcard.js';
 import { drawHall, drawCritters, drawGarden, gardenLines } from './folkwin.js';
+import { drawGuide } from './guidewin.js';
 import { defOf } from './game/defences.js';
 import { Hud, drawText, textWidth, wrapText, drawIcon, drawSlot } from './hud.js';
 import { DUNGEONS, AREAS, sizeFeel } from './levels.js';
@@ -399,6 +400,8 @@ function actorUnder(cx, cy) {                              // the adventurer und
 let lifted = null, liftTimer = null;                        // the adventurer picked up by the pointer in the village, and the wait before a press counts as picking up
 function groundAt(cx, cy) { v3.set(cx / window.innerWidth * 2 - 1, -(cy / window.innerHeight) * 2 + 1, 0.5).unproject(camera); v3.sub(camera.position).normalize(); const k = (0.9 - camera.position.y) / v3.y; return [camera.position.x + v3.x * k, camera.position.z + v3.z * k]; }
 const linesFor = (heroId, kind) => { const h = state.heroes.find((q) => q.id === heroId), own = h && VOICE_LINES[h.voice] && VOICE_LINES[h.voice][kind]; return own && own.length ? own : BARKS[kind] || []; };
+const guide = { open: false, topic: null, page: 0, dx: 0, dy: 0 };      // the Guide's card (src/guidewin.js): open or not, the page showing, how far it has been dragged
+let guideTurned = 0;
 let cardDrag = null;                                        // the card being dragged, and where it and the pointer were when that began
 let customer = null;                                        // who you last bought for
 const shopAt = (shop, heroId, from) => { const h = state.heroes.find((q) => q.id === (heroId || customer)) || state.heroes.find((q) => !q.runId) || state.heroes[0]; customer = h ? h.id : null; return { id: 'shop', name: SHOPS[shop].name, shop, heroId: customer, from: from || '', page: 0, at: town.sites[0].at }; };
@@ -603,12 +606,14 @@ class TownHud extends Hud {
     if (!under) {
     const mw = this.button('mute', view.muted ? '♪ off' : '♪ on', W - 6 - textWidth(view.muted ? '♪ off' : '♪ on') - 8, 5);
     let left = W - 6 - mw - 3; if (desk.title) { left -= textWidth('Menu') + 8; this.button('menu', 'Menu', left, 5); left -= 3; }
+    { left -= textWidth('Guide') + 8; this.button('guide', 'Guide', left, 5, view.guide && view.guide.open ? { fill: 'rgba(40,90,60,0.9)', edge: '#92e56c', color: '#eaffdc' } : {}); left -= 3; }      // the game's own wiki (src/guide.js)
     { const ready = s.quests.active.filter((e) => QUESTS[e.id] && e.got >= QUESTS[e.id].n).length, label = `Quests ${s.quests.active.length}/${QUESTS_AT_ONCE}`, lw = textWidth(label) + 8; left -= lw; this.button('quests', label, left, 5, ready ? { fill: 'rgba(40,90,60,0.9)', edge: '#92e56c', color: '#eaffdc' } : { edge: '#ffe36a' }); left -= 3; }
     if (place !== 'inside') { const goes = area === 2 ? [[1, 'Go to the town'], [3, 'Go to the High Crags']] : [[2, 'Go to the Painted Hills']]; let at = left, row = 5; for (const [n, label] of goes) { const lw = textWidth(label) + 8; if (at - lw <= 190) { at = W - 6; row = 21; } at -= lw; this.button(`look:${n}`, label, at, row, { edge: '#ffb86a' }); at -= 3; } }
     }
     if (place === 'inside' && hasUp()) this.button(floor ? 'floor:0' : 'floor:1', floor ? 'Downstairs' : 'Upstairs', Math.round((W + textWidth('Step outside') + 8) / 2) + 6, 5);
     if (place === 'inside') this.button('outside', 'Step outside', Math.round((W - textWidth('Step outside') - 8) / 2), 5);
     this.buttons.push(...boxes);
+    if (view.guide && view.guide.open) drawGuide(this, view.guide, W, H);      // the Guide, over whatever else is open
     if (this.moraleTip) {                                   // what the part of a morale bar under the pointer does, over everything else
       const { lines, x: mx0, y: my0 } = this.moraleTip, tw = Math.max(...lines.map(([t]) => textWidth(t))) + 10, th = lines.length * 10 + 5, tx = Math.max(3, Math.min(W - tw - 3, mx0)), ty = my0 + 12 + th < H ? my0 + 12 : my0 - th - 4;
       c.fillStyle = 'rgba(12,8,26,0.95)'; c.fillRect(tx, ty, tw, th); c.fillStyle = '#8a744e'; c.fillRect(tx, ty, tw, 1);
@@ -655,7 +660,7 @@ class TownHud extends Hud {
     const c = this.ctx, hero = s.heroes.find((h) => h.id === site.heroId), page = site.page || area, list = Object.values(DUNGEONS).filter((d) => (d.area || 1) === page);       // anyone may be sent anywhere; the ratings say how wise it is
     if (!hero) return;
     const others = s.heroes.filter((q) => q.id !== hero.id && free(q, now)), going = (site.with || []).filter((id) => others.some((q) => q.id === id)), crew = [hero, ...going.map((id) => s.heroes.find((q) => q.id === id))];
-    const row = others.length ? 15 : 0, w = Math.min(310, W - 12), h = 59 + row + list.length * 24, x = Math.round((W - w) / 2), y = Math.max(4, H - h - 10);
+    const row = others.length ? 15 : 0, w = Math.min(Math.max(310, 20 + Object.values(AREAS).reduce((a, n) => a + textWidth(n) + 14, 0)), W - 12), h = 59 + row + list.length * 24, x = Math.round((W - w) / 2), y = Math.max(4, H - h - 10);
     const mine = crew.length > 1 ? partyPower(crew.map((q) => ({ ...q, mood: moodOf(q) }))) : powerOf(hero), dark = { fill: '#3d2c22', edge: '#8a744e', color: '#f6f0df' };
     this.panel(x, y, w, h, 'closecard');
     drawText(c, crew.length > 1 ? `Where should ${hero.name} lead them?` : `Where should ${hero.name} go?`, x + 10, y + 8, '#3d2c22', 1, false);
@@ -1180,7 +1185,8 @@ const hud = new TownHud(document.getElementById('hud'), { least: 420 });
 const xpFrom = (level) => { let t = 0; for (let l = 1; l < level; l++) t += Math.round(500 * Math.pow(1.6, Math.min(l, 8) - 1) / 10) * 10; return t; };
 
 // ── the player's hands ──
-window.addEventListener('wheel', (e) => { zoomTo = clamp(zoomTo * Math.exp(-e.deltaY * 0.0011), FARTHEST, 3.2); }, { passive: true });
+window.addEventListener('wheel', (e) => { if (guide.open && String(hud.click(e.clientX, e.clientY) || '').startsWith('guide')) { if (guide.topic && e.timeStamp - guideTurned > 160) { guideTurned = e.timeStamp; guide.page = Math.max(0, guide.page + (e.deltaY > 0 ? 1 : -1)); } return; }      // over the Guide the wheel turns its pages
+  zoomTo = clamp(zoomTo * Math.exp(-e.deltaY * 0.0011), FARTHEST, 3.2); }, { passive: true });
 const FARTHEST = 0.34;                                       // the whole island at once
 // two fingers: the spot of town between them stays between them
 const scaleAt = (z) => wholeTown() / z / window.innerHeight;       // how far across the town one screen pixel goes
@@ -1208,7 +1214,7 @@ window.addEventListener('pointermove', (e) => {
     if (drag.moved || !finger) slide(drag.px, drag.pz, e.clientX - drag.x, e.clientY - drag.y, scaleAt(zoom));
   }
   if (finger) return;
-  const over = hud.click(e.clientX, e.clientY), overButton = !!over && over !== 'nothing'; hud.hover(e.clientX, e.clientY);
+  const over = hud.click(e.clientX, e.clientY), overButton = !!over && over !== 'nothing' && over !== 'guidebody'; hud.hover(e.clientX, e.clientY);
   hoverWho = over ? null : actorUnder(e.clientX, e.clientY); hoverGoat = over || hoverWho ? null : goatUnder(e.clientX, e.clientY); hover = over || hoverWho || hoverGoat ? null : siteUnder(e.clientX, e.clientY);
   document.body.style.cursor = overButton || hover || hoverWho || hoverGoat ? 'pointer' : drag ? 'grabbing' : 'default';
 });
@@ -1223,12 +1229,14 @@ window.addEventListener('pointerdown', async (e) => {
     if (who && !who.within) liftTimer = setTimeout(() => { liftTimer = null; if (drag && drag.moved) return; lifted = who; drag = null; sfx('jump'); const pool = linesFor(who.id, 'lifted'); if (pool.length) say(who, pool[Math.floor(Math.random() * pool.length)]); }, 280);
     return;
   }
+  if (hit === 'guidebody') { cardDrag = { x: e.clientX, y: e.clientY, dx: guide.dx, dy: guide.dy, of: guide }; return; }      // the Guide's paper: drag it, and leave whatever is under it alone
   if (hit === 'nothing') { const off = hud.outside(e.clientX, e.clientY); if (off) press(off); else if (chosen) cardDrag = { x: e.clientX, y: e.clientY, dx: chosen.dx || 0, dy: chosen.dy || 0, of: chosen }; return; }      // the parchment itself, not the town behind it; but beside a box on top of it closes that box
   press(hit);
 });
 async function press(hit) {
   sfx('click');
   const parts = hit.split(':'), [what, a, b] = parts;
+  if (what === 'guide') { if (!a) guide.open = !guide.open; else if (a === 'shut') guide.open = false; else if (a === 'home') { guide.topic = null; guide.page = 0; } else if (a === 'go') { guide.topic = b; guide.page = 0; } else if (a === 'page') guide.page = Number(b) || 0; return; }      // the Guide turns its own pages and closes nothing else
   if (what === 'sheet') chosen = { id: 'sheet', name: 'Kit', heroId: Number(a), at: town.sites[0].at };
   else if (what === 'buy') { const shop = chosen; if (await desk.act('buy', Number(a), parts.slice(2).join(':'))) { sfx('coin'); if (shop && shop.id === 'shop') shop.sold = hud.time; } }
   else if (what === 'shop') { const was = chosen; chosen = shopAt(a, Number(b), parts[3]); if (was && was.id === 'shop') { chosen.dx = was.dx; chosen.dy = was.dy; } }      // another shop opens where this one was dragged to
@@ -1334,7 +1342,7 @@ window.addEventListener('pointerup', (e) => {
   drag = null;
 });
 window.addEventListener('pointercancel', () => { drag = null; });
-window.addEventListener('keydown', (e) => { if (e.key === 'm' || e.key === 'M') setMuted(!isMuted()); if (e.key === 'Escape') chosen = null; });
+window.addEventListener('keydown', (e) => { if (e.key === 'm' || e.key === 'M') setMuted(!isMuted()); if (e.key === 'Escape') { if (chosen) chosen = null; else guide.open = false; } });
 
 function resize() {
   const w = window.innerWidth, h = window.innerHeight;
@@ -1346,6 +1354,7 @@ if (params.get('area') === '2') pan.z = areaCentre(2);
 if (params.get('area') === '3') pan.z = areaCentre(3);
 if (params.has('at')) { const [ax, az] = params.get('at').split(',').map(Number); pan.set(ax - town.centre.x, 0, az - town.centre.z); }       // testing aid: look at this spot
 if (params.has('house')) { const hz = town.zones[Number(params.get('house')) - 1]; if (hz) { glide = { x: hz.px + 1.5 - town.centre.x, z: hz.pz + 1.5 - town.centre.z }; follow = null; } }       // testing aid: look at this residents' house
+if (params.has('guide')) { guide.open = true; guide.topic = params.get('guide') || null; guide.page = Number(params.get('gpage')) || 0; guide.dx = Number(params.get('gdx')) || 0; }      // testing aid: the Guide open at a page
 if (params.has('choose')) chosen = sitesNow().find((s) => s.id === params.get('choose')) || null;       // testing aids
 if (params.has('shop')) chosen = shopAt(params.get('shop'), Number(params.get('for'))); if (chosen && params.has('dx')) { chosen.dx = Number(params.get('dx')); chosen.dy = Number(params.get('dy') || 0); }      // testing aid: the card dragged to one side
 if (params.has('with') && chosen && chosen.dungeon) chosen.with = params.get('with').split(',').filter(Boolean).map(Number);
@@ -1484,6 +1493,7 @@ desk.onChange((s) => {
   state = s; useWords(s.settings); settled(); sync(false); tabs(); });
 settled(); sync(true);
 if (params.has('lengths')) console.log('error lengths ' + JSON.stringify(Object.fromEntries(Object.entries(town.ways).map(([k, w]) => [k, Math.round(w.reduce((n, p, i) => (i ? n + Math.hypot(p[0] - w[i - 1][0], p[1] - w[i - 1][1]) : 0), 0))]))), Math.round(performance.now()));
+window.__guide = guide;
 window.__show = (id, card = true, z = 1.8) => { const site = [...town.sites, ...folk].find((q) => q.id === id); if (site) { showSite(site, card); zoomTo = z; } return !!site; }; window.__herd = herd; window.__town = town; window.__hud = hud; window.__actors = actors; window.__project = project; window.__showAll = (mode) => { for (const r of state.runs) openFrame(r.id, mode); };       // testing aids
 
 let last = performance.now(), t = 0, smoke = 0;
@@ -1507,7 +1517,7 @@ function frame(now) {
   fade = Math.max(0, fade - dt * 2.5);
   lens.render(scene, camera, (place === 'inside' ? 0.5 : 0.52) - (upright() ? LOWER : 0), place === 'inside' ? 0.24 : 0.15 + Math.max(0, 1 - zoom) * 0.75);
   town.setGold(state.gold); if ((window.__frames || 0) % 600 === 0) { town.setSettled(quiet()); mindGuards(); }      // monsters creep back in over time
-  hud.drawTown(dt, { state, now: Date.now(), chosen, hover, muted: isMuted(), pot: state.gold });
+  hud.drawTown(dt, { state, now: Date.now(), chosen, hover, muted: isMuted(), pot: state.gold, guide });
   window.__frames = (window.__frames || 0) + 1; if (window.__frames === 2) ready();
 }
 requestAnimationFrame(frame);

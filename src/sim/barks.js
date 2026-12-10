@@ -205,7 +205,7 @@ const RULES = {
   levelUp: { urgent: true }, tooHard: { urgent: true, wait: 12 }, retreat: { urgent: true }, noReach: { urgent: true },
   idle: { chance: 0.85, wait: 20 }, fall: { urgent: true }, mateOut: { urgent: true }, notDead: { urgent: true }, mateMissed: { urgent: true }, together: { urgent: true },
   drunkMiss: { chance: 0.58, wait: 7 }, think: { chance: 0.58, wait: 17 }, muse: { urgent: true }, startle: { urgent: true }, chatter: { urgent: true }, sulk: { urgent: true }, formLow: { wait: 999 }, formHigh: { wait: 999 }, unknown: { chance: 0.42 }, learned: { urgent: true },
-  equip: { chance: 0.5, wait: 10 }, tryOther: { urgent: true, wait: 6 }, packFull: { urgent: true, wait: 30 }, noRoom: { wait: 36 }, tipped: { wait: 36 }, webCut: { chance: 0.25, wait: 24 },
+  equip: { urgent: true, wait: 1.5 }, tryOther: { urgent: true, wait: 1.5 }, packFull: { urgent: true, wait: 30 }, noRoom: { wait: 36 }, tipped: { wait: 36 }, webCut: { chance: 0.25, wait: 24 },
   potion: { urgent: true }, deeper: { chance: 0.58, wait: 24 }, gather: { chance: 0.42, wait: 30 }, rest: { urgent: true }, spores: { chance: 0.5, wait: 12 },
 };
 const PAUSE = 4.0;        // seconds of quiet after any line before an ordinary one may follow
@@ -557,7 +557,7 @@ export function tongue(kin, text, name = 'Me') {
 addLines(BARKS, HILL_BARKS); addLines(VOICE_LINES, HILL_VOICES); addLines(KIN_LINES, HILL_KIN); Object.assign(RULES, HILL_RULES);
 addLines(BARKS, QUEST_BARKS); addLines(VOICE_LINES, QUEST_VOICES); Object.assign(RULES, QUEST_RULES);
 
-const ALWAYS_SAID = { poked: 1, lifted: 1, pointed: 1, pointTrap: 1, pointBoss: 1, pointMob: 1, pointThing: 1, pointArrive: 1, tooHard: 1, retreat: 1, see: 1, treasure: 1, questFind: 1, questRescue: 1, questHunt: 1, rise: 1 };      // even the quiet ones say these
+const ALWAYS_SAID = { equip: 1, tryOther: 1, poked: 1, lifted: 1, pointed: 1, pointTrap: 1, pointBoss: 1, pointMob: 1, pointThing: 1, pointArrive: 1, tooHard: 1, retreat: 1, see: 1, treasure: 1, questFind: 1, questRescue: 1, questHunt: 1, rise: 1 };      // even the quiet ones say these
 // A line is remembered as a short number worked out from its words, so the memory stays small
 // and lines can be added or reworded freely.
 const mark = (text) => { let h = 2166136261; for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); } h >>>= 0; return (h ^ (h >>> 20)) & 0xfffff; };
@@ -571,7 +571,7 @@ let talkLevel = 10;
 export const setTalk = (n) => { talkLevel = Math.max(0, Math.min(10, Number(n ?? TALK))); };
 export const talkNow = () => talkLevel;
 const quietSpell = () => 60 * ((10 - talkLevel) / 10) ** 2;
-const MUST_SAY = new Set(['tooHard', 'levelUp', 'retreat', 'fall', 'poked', 'lifted', 'dropped', 'pointed', 'pointTrap', 'pointBoss', 'pointMob', 'pointThing', 'pointArrive', 'smite']);
+const MUST_SAY = new Set(['equip', 'tryOther', 'tooHard', 'levelUp', 'retreat', 'fall', 'poked', 'lifted', 'dropped', 'pointed', 'pointTrap', 'pointBoss', 'pointMob', 'pointThing', 'pointArrive', 'smite']);
 
 // Lines that would be out of place in a dungeon, going by what they mention: the hollow is Glowcap
 // Hollow, the Painted Hills are built of brick and are no caves, and not every dungeon has slimes.

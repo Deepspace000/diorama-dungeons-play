@@ -1,30 +1,37 @@
 {
-  "frameW": 80,
-  "frameH": 42,
-  "count": 3,
-  "pxPerUnit": 16,
-  "anchorX": 42,
-  "baseline": 41,
+  "frameW": 176,
+  "frameH": 100,
+  "count": 10,
+  "pxPerUnit": 32,
+  "anchorX": 86,
+  "baseline": 95,
   "anims": {
     "idle": {
       "frames": [
         0,
-        1
-      ],
-      "fps": 2
-    },
-    "walk": {
-      "frames": [
-        0,
-        1
+        1,
+        2,
+        3
       ],
       "fps": 4
     },
+    "walk": {
+      "frames": [
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 6
+    },
     "spit": {
       "frames": [
-        2
+        8,
+        9,
+        9,
+        9
       ],
-      "fps": 1
+      "fps": 10
     }
   }
 }

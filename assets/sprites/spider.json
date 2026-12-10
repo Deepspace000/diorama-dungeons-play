@@ -1,17 +1,19 @@
 {
-  "frameW": 16,
-  "frameH": 10,
-  "count": 2,
-  "pxPerUnit": 16,
-  "anchorX": 8,
-  "baseline": 5,
+  "frameW": 36,
+  "frameH": 24,
+  "count": 4,
+  "pxPerUnit": 32,
+  "anchorX": 18,
+  "baseline": 12,
   "anims": {
     "idle": {
       "frames": [
         0,
-        1
+        1,
+        2,
+        3
       ],
-      "fps": 5
+      "fps": 6
     }
   }
 }

@@ -5,6 +5,7 @@ import { level1 } from './level1.js';
 import { makeFloor } from './sim/gen.js';
 import { makeRooms } from './sim/rooms.js';
 import { DUNGEONS3 } from './area3/index.js';
+import { DUNGEONS4 } from './area4/index.js';
 
 // A dungeon of several floors: ordinary floors ending in a ladder down, then the boss's floor.
 function floors(seed, count, shape, boss) {
@@ -29,7 +30,7 @@ const cycle = (list, n, from = 0) => Array.from({ length: n }, (_, i) => list[(f
 // walk: seconds on the trail between the dungeon's mouth and the gold pot in town
 // dangers: what hurts there besides teeth and claws, for choosing cloaks and boots (HARM_NAMES in src/sim/gear.js)
 // area: 1 is the island the town stands on, 2 the Painted Hills, over the bridge at the end of the road
-export const AREAS = { 1: 'Around the town', 2: 'The Painted Hills', 3: 'The High Crags' };
+export const AREAS = { 1: 'Around the town', 2: 'The Painted Hills', 3: 'The High Crags', 4: 'The Far Wilds' };
 export const DUNGEONS = {
   1: {
     id: 1, level: 1, name: 'Glowcap Hollow', walk: 29, par: 75, clearXp: 0, power: [5, 7], pop: 200, armour: 1, tough: 1.9, theme: 'glowcap',
@@ -144,6 +145,8 @@ export const DUNGEONS = {
 
 // ───────── the High Crags: area three. Each dungeon lives in its own module under src/area3/ (see src/area3/README.md) ─────────
 Object.assign(DUNGEONS, DUNGEONS3);
+// ───────── the Far Wilds: area four, outdoors. Modules under src/area4/ ─────────
+Object.assign(DUNGEONS, DUNGEONS4);
 
 const built = new Map();
 // The whole dungeon: its details plus its floors. Built once and kept, since it never changes.

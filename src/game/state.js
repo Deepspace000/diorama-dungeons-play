@@ -13,7 +13,7 @@ import { decorOf, decorTotal } from './decor.js';
 import { useWords } from './script.js';
 import { GOAT, GRAZE, freshGoats, allGoats, goatOf, goatGoes } from './goats.js';
 import { PETS, PET_TAGS, PET_LIMIT, PET_XP, PET_REST, petWell, nameFor, companionsOf, hasRoom } from './pets.js';
-import { WEAPONS, PACKS, KIT, POTION, draughtOf, roman, STYLES, CAST, NAMES, KIN, DRUNK, KNOW_AT, SKILLS, WORN, TONICS, kitCap, kitOf, gearOf, ITEM_LEVELS, levelled, lvOf, levelCost, armAt, armOf, wornAt, wornOf, doesArm, doesWorn, DRAUGHT, draughtLv, OLD_PACKS, GOD_HAND } from '../sim/gear.js';
+import { BELT, WEAPONS, PACKS, KIT, POTION, draughtOf, roman, STYLES, CAST, NAMES, KIN, DRUNK, KNOW_AT, SKILLS, WORN, TONICS, kitCap, kitOf, gearOf, ITEM_LEVELS, levelled, lvOf, levelCost, armAt, armOf, wornAt, wornOf, doesArm, doesWorn, DRAUGHT, draughtLv, OLD_PACKS, GOD_HAND } from '../sim/gear.js';
 import { MOBS, HARD } from '../sim/run.js';
 import { QUESTS, QUESTS_AT_ONCE, ASK_AGAIN, PLACES_HIDDEN, askOf, payOf, questsFor } from './quests.js';
 import { DEF, defOf, span, overrunIn, priceOf, wageOf, TRAP, WARN_HOURS } from './defences.js';
@@ -144,6 +144,7 @@ export function shopList(hero, gold, built = { tavern: true }, finds = {}, world
   const level = (id, it) => ((it.shop || 1) > levelOf(built, id) ? `Needs ${UPGRADES[id][it.shop - 2].name.toLowerCase()}` : '');
   const grown = (it) => (it.need && hero.level < it.need ? `Needs level ${it.need}` : ''), away = !!hero.runId || !!hero.haul;
   const wants = (id) => (built[id] ? '' : `Needs ${/^[aeiou]/i.test(BUILDINGS[id].name) ? 'an' : 'a'} ${BUILDINGS[id].name.toLowerCase()}`);
+  add('belt', BELT.name, `+${BELT.atk} attack and +${BELT.hp} health: 1 more power`, BELT.cost, hero.belt ? 'Has one' : '', { at: ['tavern'], icon: 'belt', have: !!hero.belt });      // the first thing on the innkeeper's shelf
   for (const k of ['atk', 'hp', 'def']) {
     const step = kit[k] || 0, maker = k === 'atk' ? 'smith' : 'armourer';
     add('kit:' + k, `${KIT[k].name} ${roman(step + 1)}`, KIT[k].gives, KIT[k].costs[Math.min(step, KIT[k].costs.length - 1)], wants(maker) || (step >= cap ? `Needs level ${hero.level + 1}` : ''), { at: [maker], icon: k });      // the innkeeper has draughts and a satchel, and leaves the rest to the shops
@@ -201,6 +202,7 @@ export function giveTo(hero, id) {
   else if (kind === 'tea') { if (name === 'clear') hero.drunkUntil = 0; else hero.morale = Math.max(hero.morale, MORALE.steady); }
   else if (kind === 'potion') hero.potions++;
   else if (kind === 'pack') hero.pack++;
+  else if (kind === 'belt') hero.belt = true;
   else if (kind === 'net') hero.nets = (hero.nets || 0) + HUNT.bundle;
   else if (kind === 'cage') hero.cages = (hero.cages || 0) + HUNT.bundle;
 }
@@ -554,7 +556,7 @@ export class Game {
     const snap = (h) => ({
       name: h.name, level: h.level, xp: h.xp, traits: h.traits, look: h.look, voice: h.voice, style: h.style, kin: h.kin, voiceKnown: !!h.last || h.heard || h.id === this.heroes[0].id,
       health: h.health, drunk: Math.max(0, (h.drunkUntil - now) / 1000), limber: h.limberUntil > now,
-      kit: { ...h.kit }, worn: { ...h.worn }, tonic: h.tonic || null, mood: moodOf(h), weapons: [...h.weapons], potions: h.potions, nets: h.nets || 0, cages: h.cages || 0, lv: h.lv ? { ...h.lv } : null, draught: h.draught || 1, ...(h.hand ? { hand: h.hand } : {}), heals: Math.max(1, Math.round(this.stats(h).hpMax * draughtOf(this.built, h).share)), slots: slotsOf(h), knows: { ...h.knows }, auto: h.auto, said: h.said || null,
+      kit: { ...h.kit }, worn: { ...h.worn }, tonic: h.tonic || null, mood: moodOf(h), weapons: [...h.weapons], potions: h.potions, nets: h.nets || 0, cages: h.cages || 0, lv: h.lv ? { ...h.lv } : null, draught: h.draught || 1, ...(h.hand ? { hand: h.hand } : {}), ...(h.belt ? { belt: true } : {}), heals: Math.max(1, Math.round(this.stats(h).hpMax * draughtOf(this.built, h).share)), slots: slotsOf(h), knows: { ...h.knows }, auto: h.auto, said: h.said || null,
     });
     for (const h of crew) { h.doing = null; h.treat = null; if (!own) h.tryingSince = now; if (mates.length) h.repeat = null; }      // a standing order is for someone going alone
     const rec = {

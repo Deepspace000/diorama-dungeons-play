@@ -1,10 +1,10 @@
 {
-  "frameW": 16,
-  "frameH": 12,
+  "frameW": 32,
+  "frameH": 24,
   "count": 2,
-  "pxPerUnit": 16,
-  "anchorX": 8,
-  "baseline": 11,
+  "pxPerUnit": 32,
+  "anchorX": 16,
+  "baseline": 22,
   "anims": {
     "shut": {
       "frames": [

@@ -2,7 +2,7 @@
 // the simulation's events into sparks, sounds, numbers and speech.
 import { PETS } from './game/pets.js';
 import * as THREE from 'three';
-import { PixelSprite } from './sprite.js';
+import { PixelSprite, loadSprites, hasSheet } from './sprite.js';
 import { softTex, PX, ASSETS } from './assets.js';
 import { sfx, playMusic } from './audio.js';
 import { WEAPONS, CREATURE } from './sim/gear.js';
@@ -16,6 +16,10 @@ const SPARK = {            // spark colours; values above 1 glow
   wasp: [2.0, 1.4, 0.4], frog: [0.5, 1.3, 2.0], crab: [2.0, 0.8, 0.6], mimic: [1.6, 1.0, 0.4], salamander: [0.6, 0.8, 2.0], wisp: [2.2, 2.0, 1.0], golem: [1.6, 1.3, 0.5],
   bossWasp: [2.2, 0.8, 1.1], bossFrog: [0.5, 1.3, 2.0], bossCrab: [2.0, 0.8, 0.6], bossSalamander: [2.2, 1.0, 0.4], bossWisp: [2.2, 2.0, 1.0], bossGolem: [1.6, 1.3, 0.5], bossTile: [0.3, 1.8, 1.8], bossGargoyle: [2.4, 1.7, 0.5],
   bossMinotaur: [0.5, 1.9, 1.5], bossGarnet: [2.4, 0.5, 0.7],
+  scorpion: [2.2, 1.1, 0.5], vulture: [1.2, 1.0, 1.4], cobra: [1.2, 2.0, 0.6], clayman: [2.2, 1.3, 0.8], bossScorpion: [1.6, 0.9, 2.4],
+  puffling: [1.8, 1.9, 2.2], skyray: [0.8, 1.3, 2.4], spark: [2.4, 2.0, 0.8], hailman: [1.3, 1.9, 2.4], bossRoc: [1.0, 1.4, 2.6],
+  moonmite: [1.2, 1.6, 2.4], starjelly: [2.2, 1.0, 2.4], voideye: [2.4, 0.6, 1.6], drone: [1.4, 1.8, 2.2], bossWarden: [0.8, 2.0, 2.4],
+  wolf: [1.3, 1.5, 1.9], owl: [2.0, 1.5, 0.7], toadstool: [2.2, 0.6, 0.5], mossback: [0.7, 1.7, 0.8], bossStag: [0.5, 2.2, 1.5],
   fire: [2.6, 1.1, 0.3], water: [0.5, 1.6, 2.2], steel: [1.8, 1.8, 2.2],
   spores: [0.7, 1.6, 0.5], teal: [0.4, 2.0, 1.6], cyan: [0.6, 1.6, 2.4],
 };
@@ -76,6 +80,13 @@ export class RunView {
     m.rotation.x = -Math.PI / 2; return m;
   }
 
+  // What an adventurer holds shows in their hand: the sword they are drawn with, or the same figure with a club or a spear.
+  // (Those sheets are fetched the first time somebody needs one.)
+  dress(sprite, look, wield) {
+    const base = look > 1 ? 'hero' + look : 'hero', blow = (WEAPONS[wield] || {}).blow, id = blow === 'bash' || blow === 'stab' ? `${base}_${blow}` : base;
+    sprite.wants = id;
+    if (hasSheet(id)) sprite.setSheet(id); else loadSprites([id]).then(() => { if (sprite.wants === id) sprite.setSheet(id); }).catch(() => {});
+  }
   // ── a fresh run: the right colours for this adventurer ──
   begin(run) {
     const look = run.hero.look > 1 ? 'hero' + run.hero.look : 'hero';
@@ -85,6 +96,7 @@ export class RunView {
     this.goats = (run.goats || []).map((g) => { const v = { sprite: new PixelSprite(g.coat, { glow: 0 }), shadow: this.shadow(1.2, 0.6), gone: 0 }; this.root.add(v.sprite.group, v.shadow); return v; });
     for (const v of this.mates || []) this.root.remove(v.sprite.group, v.shadow, v.slash.group);       // anyone who came along last time
     this.mates = (run.mates || []).map((c) => { const v = { sprite: new PixelSprite(c.look > 1 ? 'hero' + c.look : 'hero', { glow: 1.5 }), shadow: this.shadow(1.1, 0.65), attackT: 0, gone: 0, slash: new PixelSprite('slash', { lit: false, glow: 0.7 }) }; v.slash.group.visible = false; this.root.add(v.sprite.group, v.shadow, v.slash.group); return v; });
+    this.dress(this.hero, run.hero.look, run.hero.wield); (run.mates || []).forEach((c, i) => this.dress(this.mates[i].sprite, c.look, c.wield));
     this.hero.mesh.rotation.z = 0; this.hero.face(1, true); this.hero.play('climb');
     playMusic('cave');
   }
@@ -172,10 +184,13 @@ export class RunView {
     } else if (this.attackT > 0) anim = 'attack';
     else if (h.hurt > 0.08 && h.state !== 'attack') anim = 'hurt';
     if (h.state === 'gather' && Math.random() < dt * 6) this.sparks.burst(hx + h.face * 0.7, hy + 0.4, 0.2, SPARK.teal, { count: 1, speed: 1.2, life: 0.4 });
+    const whirled = (h.state === 'climb' || h.state === 'descend') && (run.floor.feats || []).some((f) => f.lift && f.x === Math.floor(h.x) && h.y > f.y + 0.3 && h.y < f.top - 0.2);       // carried by a whirlwind, not climbing
+    if (whirled) anim = 'fall';
     if (anim !== 'attack' || hero.anim !== 'attack') hero.play(anim);
     const ladder = h.state === 'climb' || h.state === 'descend';
-    hero.face(ladder ? 1 : h.state === 'retreat' ? -h.face : h.face, ladder);
-    if (h.state === 'lifted') hero.mesh.rotation.z = Math.sin(t * 19) * 0.32;      // wriggling
+    hero.face(whirled ? (Math.sin(t * 14) > 0 ? 1 : -1) : ladder ? 1 : h.state === 'retreat' ? -h.face : h.face, ladder);
+    if (whirled) hero.mesh.rotation.z = Math.sin(t * 9) * 0.5;
+    else if (h.state === 'lifted') hero.mesh.rotation.z = Math.sin(t * 19) * 0.32;      // wriggling
     else hero.mesh.rotation.z += ((h.state === 'down' ? -Math.PI / 2 : 0) - hero.mesh.rotation.z) * Math.min(1, dt * 8);
     hero.flash = h.hurt > 0.14 ? 0.8 : 0;
     hero.update(dt);
@@ -187,7 +202,7 @@ export class RunView {
     const lp = hero.lightPixel(); hero.pixelToWorld(lp[0], lp[1], this.lampAt);
     const flicker = 1 + 0.05 * Math.sin(t * 11.3) + 0.035 * Math.sin(t * 17.7 + 1.3) + 0.03 * Math.sin(t * 5.1 + 0.4);
     this.lantern.position.set(this.lampAt.x, this.lampAt.y + 0.1, 0.55);
-    this.lantern.intensity = LAMP * flicker * (h.state === 'down' ? 0.35 : 1);
+    this.lantern.intensity = LAMP * flicker * (h.state === 'down' ? 0.35 : 1) * (this.lampK ?? 1);      // lampK: outdoors, in daylight, the lantern hardly shows
     if (this.shadowTurn++ % 2 === 0) this.lantern.shadow.needsUpdate = true;
     this.halo.position.set(this.lampAt.x, this.lampAt.y, 0.3); this.halo.material.opacity = 0.14 * flicker;
 
@@ -370,7 +385,8 @@ export class RunView {
       }
       case 'rise': sp.burst(e.x, e.y + 0.9, 0.3, SPARK.fire, { count: 40, speed: 2.6, up: 2.6, gravity: -1, life: 1.2, spread: 0.5 }); hud.float(`Back on their feet, +${e.amount} ♥`, e.x, e.y + 2.0, '#ffcb52', true); sfx('levelup'); this.shake = 0.2; break;
       case 'warn': hud.warn(); sfx('warn'); break;
-      case 'equip': hud.float(WEAPONS[e.weapon].short, e.x, e.y + 2.0, '#8fd0ff'); sp.burst(e.x, e.y + 1.0, 0.2, SPARK.white, { count: 5, speed: 1.4, life: 0.3 }); sfx('click'); break;
+      case 'equip': { const c = e.who ? (run.mates || [])[e.who - 1] : run.hero, v = e.who ? this.mates[e.who - 1] : null; if (c && (v || !e.who)) this.dress(v ? v.sprite : this.hero, c.look, e.weapon); }
+        hud.float(WEAPONS[e.weapon].short, e.x, e.y + 2.0, '#8fd0ff'); sp.burst(e.x, e.y + 1.0, 0.2, SPARK.white, { count: 5, speed: 1.4, life: 0.3 }); sfx('click'); break;
       case 'learned': hud.float(`Knows ${CREATURE[e.kind] || e.kind} now`, e.x, e.y + 2.3, '#b6f08a'); sp.burst(e.x, e.y + 1.4, 0.2, SPARK.teal, { count: 16, speed: 1.6, up: 1.6, gravity: -0.5, life: 1.0 }); sfx('chime'); break;
       case 'full': hud.float(e.lost ? `Pack full: left ${e.lost} ${e.what === 'gold' ? '●' : e.what === 'gems' ? '◆' : e.item}` : 'Pack full', e.x, e.y + 2.0, '#ff8a6a'); sfx('thud'); break;
       case 'tipped': hud.float(`Tipped out ${e.amount} ${e.item}`, e.x, e.y + 1.7, '#9aa0b8'); break;

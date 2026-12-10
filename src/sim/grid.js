@@ -6,7 +6,7 @@
 
 export class Grid {
   constructor(w, h, fill = '#') { this.w = w; this.h = h; this.cells = new Array(w * h).fill(fill); }
-  clone() { const g = new Grid(this.w, this.h); g.cells = this.cells.slice(); if (this.jumps) g.jumps = true; return g; }
+  clone() { const g = new Grid(this.w, this.h); g.cells = this.cells.slice(); if (this.jumps) g.jumps = true; if (this.soft) g.soft = this.soft; return g; }
   get(x, y) {
     if (y >= this.h) return '.';                              // open sky above the dungeon
     if (x < 0 || x >= this.w || y < 0) return '#';
@@ -72,7 +72,7 @@ export class Nav {
       if (!hit && n.floor && g.air(nx, n.y) && !g.step(nx, n.y)) {      // nobody lets go of a ladder half way down
         for (let yy = n.y - 1; yy >= 0; yy--) {
           const m = this.node(nx, yy);
-          if (m && m.floor) { if (n.h - m.h > 1 && n.h - m.h <= MAX_SAFE_FALL) hit = { to: m, kind: 'drop', cost: 1.5 + (n.h - m.h) * 0.3, fall: n.h - m.h }; break; }
+          if (m && m.floor) { if (n.h - m.h > 1 && (n.h - m.h <= MAX_SAFE_FALL || (g.soft && g.soft.has(m.key)))) hit = { to: m, kind: 'drop', cost: 1.5 + (n.h - m.h) * 0.3, fall: n.h - m.h }; break; }
           if (g.solid(nx, yy)) break;
         }
       }

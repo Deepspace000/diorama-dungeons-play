@@ -142,6 +142,8 @@ export function doesWorn(o) {
 export function doesArm(o) { return o ? `${o.blow}` + (o.atk ? `, +${num(o.atk)} attack` : '') + (o.swing ? `, swings ${pct(1 - o.swing)} faster` : '') : ''; }
 
 // Everything worn, and any tonic waiting to be drunk, added up.
+// The innkeeper's one piece of kit, there from the first day: about one point of power. One for each adventurer.
+export const BELT = { name: 'Stout belt', cost: 100, atk: 1, hp: 6 };
 export function gearOf(hero) {
   const g = { hp: 0, atk: 0, def: 0, walk: 1, swing: 1, web: 1, luck: 0, learn: 1, fallFeel: 1, keep: 0.5, spots: false, sporeProof: false, mend: 0, rise: 0, keen: 0, guard: {} };
   for (const it of [...Object.values(hero.worn || {}).map((id) => wornOf(hero, id)), TONICS[hero.tonic]]) {
@@ -152,6 +154,7 @@ export function gearOf(hero) {
     for (const [k, v] of Object.entries(it.guard || {})) g.guard[k] = (g.guard[k] ?? 1) * v;
     g.keep = Math.max(g.keep, it.keep || 0); g.spots ||= !!it.spots; g.sporeProof ||= !!it.sporeProof;
   }
+  if (hero.belt) { g.atk += BELT.atk; g.hp += BELT.hp; }
   return g;
 }
 // Their kit with what they wear added in, ready for heroStats.
@@ -217,6 +220,10 @@ export const CREATURE = {
   wasp: 'wasps', frog: 'frogs', crab: 'crabs', mimic: 'mimics', salamander: 'salamanders', wisp: 'wisps', golem: 'golems',
   bossWasp: 'the Rose Queen', bossFrog: 'Old Gulper', bossCrab: 'the Cistern King', bossSalamander: 'the Kilnmother', bossWisp: 'the Pale Lamp', bossGolem: 'the Keep Warden', bossTile: 'the Tile Wyrm', bossGargoyle: 'the Obsidian Gargoyle',
   bossMinotaur: 'the Brazen Minotaur', bossGarnet: 'the Garnet King',
+  wolf: 'wolves', owl: 'owls', toadstool: 'toadstools', mossback: 'mossbacks', bossStag: 'the Stag of the Old Wood',
+  scorpion: 'scorpions', vulture: 'vultures', cobra: 'cobras', clayman: 'clay guardians', bossScorpion: 'the Scorpion Queen',
+  puffling: 'cloud sprites', skyray: 'sky rays', spark: 'sparks', hailman: 'hail giants', bossRoc: 'the Thunder Roc',
+  moonmite: 'moon mites', starjelly: 'star jellies', voideye: 'void eyes', drone: 'drones', bossWarden: 'the Warden of the Ship',
 };
 
 // How an adventurer goes about the work, apart from how they talk. Each has an upside and a cost,

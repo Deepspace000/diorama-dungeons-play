@@ -1,23 +1,28 @@
 {
-  "frameW": 18,
-  "frameH": 12,
-  "count": 3,
-  "pxPerUnit": 16,
-  "anchorX": 9,
-  "baseline": 7,
+  "frameW": 40,
+  "frameH": 30,
+  "count": 6,
+  "pxPerUnit": 32,
+  "anchorX": 20,
+  "baseline": 16,
   "anims": {
     "idle": {
       "frames": [
         0,
-        1
+        2,
+        1,
+        2
       ],
-      "fps": 14
+      "fps": 22
     },
     "sting": {
       "frames": [
-        2
+        3,
+        4,
+        5,
+        4
       ],
-      "fps": 1
+      "fps": 14
     }
   }
 }

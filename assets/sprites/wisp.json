@@ -1,22 +1,26 @@
 {
-  "frameW": 14,
-  "frameH": 16,
-  "count": 4,
-  "pxPerUnit": 16,
-  "anchorX": 7,
-  "baseline": 8,
+  "frameW": 28,
+  "frameH": 32,
+  "count": 8,
+  "pxPerUnit": 32,
+  "anchorX": 14,
+  "baseline": 16,
   "anims": {
     "bright": {
       "frames": [
         0,
-        1
+        1,
+        2,
+        3
       ],
-      "fps": 5
+      "fps": 8
     },
     "faint": {
       "frames": [
-        2,
-        3
+        4,
+        5,
+        6,
+        7
       ],
       "fps": 5
     }

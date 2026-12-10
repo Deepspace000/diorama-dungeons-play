@@ -1,10 +1,10 @@
 {
-  "frameW": 18,
-  "frameH": 18,
-  "count": 3,
-  "pxPerUnit": 16,
-  "anchorX": 9,
-  "baseline": 17,
+  "frameW": 36,
+  "frameH": 36,
+  "count": 5,
+  "pxPerUnit": 32,
+  "anchorX": 18,
+  "baseline": 34,
   "anims": {
     "box": {
       "frames": [
@@ -16,16 +16,19 @@
       "frames": [
         1,
         1,
-        2
-      ],
-      "fps": 4
-    },
-    "bite": {
-      "frames": [
         2,
         1
       ],
-      "fps": 7
+      "fps": 5
+    },
+    "bite": {
+      "frames": [
+        3,
+        4,
+        2,
+        4
+      ],
+      "fps": 9
     }
   }
 }

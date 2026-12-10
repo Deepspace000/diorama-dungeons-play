@@ -51,6 +51,8 @@ function litSpriteMaterial(map, glow, glowStrength) {
   return takesBakedLight(m, false);
 }
 
+export const hasSheet = (id) => sheets.has(id);
+
 export class PixelSprite {
   // Hands the sprite's shape back to the graphics card when it leaves for good. (Its material and pictures are left alone: they are
   // shared in the card's memory with every other sprite of the kind, and freeing the last one would mean building it again.)
@@ -71,6 +73,15 @@ export class PixelSprite {
     this.group = new THREE.Group(); this.group.add(this.turn);
     this.facing = 1; this.anim = null; this.clock = 0; this.ended = false;
     this.play(Object.keys(meta.anims)[0]);
+  }
+  // The same figure from another sheet with the same frames: an adventurer with a different weapon in hand.
+  setSheet(id) {
+    const sheet = sheets.get(id); if (!sheet || id === this.sheetId) return;
+    this.sheetId = id;
+    const tex = sheet.tex.clone(), glow = sheet.glow.clone(); tex.needsUpdate = glow.needsUpdate = true;
+    tex.repeat.copy(this.tex.repeat); glow.repeat.copy(this.glowTex.repeat); tex.offset.copy(this.tex.offset); glow.offset.copy(this.glowTex.offset);
+    this.material.map = tex; if (this.material.emissiveMap) this.material.emissiveMap = glow;
+    this.tex.dispose(); this.glowTex.dispose(); this.tex = tex; this.glowTex = glow;
   }
   play(name, restart = false) {
     if (!this.meta.anims[name]) name = Object.keys(this.meta.anims)[0];

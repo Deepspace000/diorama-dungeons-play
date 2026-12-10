@@ -3,18 +3,8 @@ import { LOOK } from './look.js';
 import { WEAPONS, STACK, plainOf, armOf } from './sim/gear.js';
 // The personalities a new adventurer can have, as offered when the very first one arrives (the keys are VOICES in sim/barks.js).
 // hint: what they are like and something they might do. Funny, and never a reason to think one is worse than another.
-export const PERSONALITIES = {
-  optimistic: { label: 'Optimistic', hint: 'Sure it will all work out. Thanks the slime for coming.' },
-  angry:      { label: 'Angry', hint: 'Cross with everything. Shouts at ladders for being tall.' },
-  funny:      { label: 'Funny', hint: 'Never serious. Has a pun ready for every spider.' },
-  chatty:     { label: 'Chatty', hint: 'Talks to everyone. Asks the boss how its day has been.' },
-  quiet:      { label: 'Quiet', hint: 'A person of few words. Nods at the boss and gets on.' },
-  rigid:      { label: 'Rigid', hint: 'Does it by the book. Queues politely for the treasure.' },
-  dark:       { label: 'Dark', hint: 'Finds doom delightful. Compliments a tomb on its decor.' },
-  depressed:  { label: 'Depressed', hint: 'Expects the worst. Pleasantly surprised twice a year.' },
-  neurotic:   { label: 'Neurotic', hint: 'Checks everything twice. Then checks the checking.' },
-  scared:     { label: 'Scared', hint: 'Jumps at shadows. Then bravely pokes them anyway.' },
-};
+export { PERSONALITIES } from './personalities.js';
+import { PERSONALITIES } from './personalities.js';
 
 // Everything drawn over the scene, in a hand-made pixel font on a small canvas that is scaled up
 // crisply: the stat block, speech bubbles, damage numbers, health bars, buttons, the name prompt
@@ -251,10 +241,11 @@ export class Hud {
   tap(cssX, cssY) {
     const x = cssX / this.zoom, y = cssY / this.zoom, want = 44 / this.zoom, direct = this.buttons.find((b) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h);
     let hit = direct;
-    if (!direct || direct.id === 'nothing' || direct.id === 'hintbox') {
+    if (!direct || direct.id === 'nothing' || direct.id === 'hintbox' || direct.id === 'guidebody') {
       let best = Infinity;
       for (const b of this.buttons) {
-        if (b.id === 'nothing' || b.id === 'hintbox') continue;
+        if (b.id === 'nothing' || b.id === 'hintbox' || b.id === 'guidebody') continue;
+        if (direct && direct.id === 'guidebody' && !(b.x >= direct.x && b.x + b.w <= direct.x + direct.w && b.y >= direct.y - 8 && b.y + b.h <= direct.y + direct.h)) continue;      // on the Guide: only the Guide's own buttons
         const dx = Math.max(b.x - x, x - b.x - b.w, 0), dy = Math.max(b.y - y, y - b.y - b.h, 0), d = Math.hypot(dx, dy);
         if (dx <= Math.max(0, (want - b.w) / 2) && dy <= Math.max(0, (want - b.h) / 2) && d < best) { best = d; hit = b; }
       }
@@ -310,6 +301,13 @@ export class Hud {
           c.fillStyle = 'rgba(8,4,16,0.85)'; c.fillRect(bx - 1, by - 1, bw + 2, 7);
           c.fillStyle = '#4a2140'; c.fillRect(bx, by, bw, 5);
           c.fillStyle = '#ff5ab4'; c.fillRect(bx, by, Math.round(bw * Math.max(0, m.hp) / m.hpMax), 5);
+        } else if (m.mini) {                                 // a mini boss: its name and a longer bar over its head, once it has seen somebody
+          if (!m.awake) continue;
+          const [sx, sy] = at(m.x, m.y + (m.span ? m.r * 2 + 0.5 : m.r + 0.55));
+          drawText(c, m.name, Math.round(sx - textWidth(m.name) / 2), sy - 10, '#ffd9a0');
+          c.fillStyle = 'rgba(8,4,16,0.85)'; c.fillRect(sx - 17, sy - 1, 34, 5);
+          c.fillStyle = '#4a2a18'; c.fillRect(sx - 16, sy, 32, 3);
+          c.fillStyle = '#ffa040'; c.fillRect(sx - 16, sy, Math.max(1, Math.round(32 * Math.max(0, m.hp) / m.hpMax)), 3);
         } else if (m.hp < m.hpMax) {
           const [sx, sy] = at(m.x, m.y + (m.span ? m.r * 2 + 0.25 : m.r + 0.3));
           c.fillStyle = 'rgba(8,4,16,0.85)'; c.fillRect(sx - 7, sy - 1, 14, 4);
@@ -323,6 +321,7 @@ export class Hud {
         const [sx, sy] = at(f.wx, f.wy + f.age * 0.9 + (f.age < 0.12 ? f.age * 2.5 : 0.3)), s = f.big ? 2 : 1;
         if (f.age < 0.95 || Math.floor(f.age * 30) % 2) drawText(c, f.text, sx - Math.round(textWidth(f.text, s) / 2), sy, f.color, s);
       }
+      if (view.tip && !this.report) this.creatureNote(view.tip, at, W, H);
       // what the adventurer is saying
       if (this.bubble) {
         const b = this.bubble; b.age += dt;
@@ -435,6 +434,24 @@ export class Hud {
     if (can) { const text = h.auto ? 'auto' : 'by hand'; this.button('pack:auto', text, x0 - textWidth(text) - 12, y, h.auto ? undefined : { fill: 'rgba(90,60,20,0.92)', edge: '#ffcb52', color: '#fff2a8' }); }
     if (tip) drawText(c, tip, Math.max(4, W - 8 - textWidth(tip)), y - 22, '#fff2a8');
     else if (h.handsMax) { const t = `God hand ${h.hands}/${h.handsMax}`; drawText(c, t, Math.max(4, W - 8 - textWidth(t)), y - 22, h.hands ? '#ff8ad0' : '#8f88aa'); }      // strikes of the god hand left this run, on the line above the pack's own label
+  }
+  // The note over a creature the pointer is on: its name and health, what hurts it most, what glances off it,
+  // and whether this adventurer knows that and carries the weapon for it.
+  creatureNote(t, at, W, H) {
+    const c = this.ctx, BLOW = { slash: '#ff8a7a', bash: '#ffb85a', stab: '#7ac0ff' }, VERB = { slash: 'slashes', bash: 'bashes', stab: 'stabs' }, up = (s) => s[0].toUpperCase() + s.slice(1);
+    const rows = [[[t.name, '#ffffff']]];                        // each row: pieces of text, each in its colour
+    if (t.weak) rows.push([['Weak to ', '#ffe36a'], [t.weak, BLOW[t.weak] || '#ffe36a']]);
+    if (t.resist) rows.push([[up(t.resist), BLOW[t.resist] || '#9aa0b8'], [' glances off', '#9aa0b8']]);
+    if (t.weak) rows.push(t.known ? [[`${t.who} knows this`, '#b6f08a']] : [[`${t.who} has not learned this`, '#cfc8e8']]);
+    if (t.weak) rows.push(t.has ? [[t.wields === t.weak ? 'Right weapon in hand' : 'Right weapon in the pack', '#8fd0ff']] : [[`Carries nothing that ${VERB[t.weak] || t.weak}`, '#ff9a8a']]);
+    const health = `♥ ${t.hp}/${t.hpMax}`, wide = (r) => r.reduce((a, [s]) => a + textWidth(s), 0);
+    const w = Math.max(wide(rows[0]) + 10 + textWidth(health), ...rows.map(wide)) + 10, h = rows.length * 10 + 7, [sx, sy] = at(t.x, t.y), reach = Math.abs(at(t.x + t.r, t.y)[0] - sx) + 5;
+    // beside the creature, on the side away from the adventurer, so that it is clear of what they are saying
+    const x = Math.max(2, Math.min(W - w - 2, t.x < t.heroX ? sx - reach - w : sx + reach)), y = Math.max(16, Math.min(H - h - 44, sy - Math.round(h / 2)));
+    c.fillStyle = '#6a5a8a'; c.fillRect(x - 1, y - 1, w + 2, h + 2); c.fillStyle = 'rgba(22,15,34,0.94)'; c.fillRect(x, y, w, h);
+    c.fillStyle = '#6a5a8a'; c.fillRect(x + 4, y + 12, w - 8, 1);
+    drawText(c, health, x + w - 5 - textWidth(health), y + 3, '#ff8a9a', 1, false);
+    rows.forEach((r, i) => { let tx = x + 5; for (const [s, colour] of r) { drawText(c, s, tx, y + 3 + i * 10 + (i ? 2 : 0), colour, 1, false); tx += textWidth(s); } });
   }
   // shut: what closing it does. It puts a red cross on the corner, and a click outside does the same.
   panel(x, y, w, h, shut = null) {

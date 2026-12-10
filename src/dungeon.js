@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { getLevel } from './levels.js';
 import { webDesk } from './webdesk.js';
 import { DungeonRun, TICK, MOBS, heroStats, secretsOf, ratedOf, HARD } from './sim/run.js';
-import { CREATURE, CAST, KNOW_AT } from './sim/gear.js';
+import { CREATURE, CAST, KNOW_AT, WEAPONS } from './sim/gear.js';
 import { moraleChange, LOOKS, runOptions, againWhy, popOf } from './game/state.js';
 import { conduct } from './game/conduct.js';
 import { useWords } from './game/script.js';
@@ -18,6 +18,7 @@ import { GOATS } from './game/goats.js';
 import { PETS } from './game/pets.js';
 import { lookOf, applyLook } from './look.js';
 import { buildWorld } from './world.js';
+import { THEMES } from './themes.js';
 import { loadSprites } from './sprite.js';
 import { RunView, loadGoods } from './view.js';
 import { QUESTS, GIVERS } from './game/quests.js';
@@ -61,7 +62,8 @@ useWords(game && game.settings);
 let record = desk && params.has('run') ? (await desk.run(Number(params.get('run'))) || {}).rec || null : null;
 const levelId = record ? record.levelId : Number(params.get('dungeon') || 1);
 const level = getLevel(levelId);
-if (level.area === 3) { camera.far = 520; camera.updateProjectionMatrix(); }       // area three is wider and taller
+const backdrop = () => { const A4 = THEMES[level.theme] && THEMES[level.theme].area4; if (A4) scene.background = new THREE.Color(world.openSky ? world.skyTint : 0x020106); };      // area four is outdoors, except its floors deep underground
+if (level.area >= 3) { camera.far = 520; camera.updateProjectionMatrix(); }       // area three is wider and taller
 // testing aids: ?floor=N starts the run on floor N, ?cam=x,y holds the camera there
 const showOnly = null, holdCam = params.has('cam') ? params.get('cam').split(',').map(Number) : null;
 await loadSprites([...Array.from({ length: LOOKS }, (_, i) => (i ? 'hero' + (i + 1) : 'hero')), ...GOATS.map((g) => g.coat), ...Object.keys(PETS).filter((k) => k !== 'goat').map((k) => 'pet_' + k), 'slime', 'slimelet', 'bat', 'spider', 'boss', 'beetle', 'sporeling', 'bossBeetle', 'bossBat', 'bossSpider', 'bossSpore',
@@ -73,14 +75,15 @@ const lens = new Lens(renderer), governor = new Governor(renderer, lens);
 const hud = new Hud(document.getElementById('hud'), { bigger: 0.4 });
 const sparks = new Sparks(scene);
 const view = new RunView(scene, sparks, hud);
+let dayK = 1;                                                 // outdoors (area four): how much daylight the adventurer stands in, followed slowly, as eyes do
 
 // The scenery is built one floor at a time, and rebuilt when the adventurer goes down a ladder.
 progress(90); await painted();
 let world = buildWorld(showOnly || level.floors[0], { seed: level.id * 100, daylight: true, theme: level.theme }), shownFloor = -1, needFloor = false, veil = 0;
-scene.add(world.group);
+scene.add(world.group); backdrop();
 function showFloor() {
   world.dispose();
-  world = buildWorld(showOnly || run.floor, { seed: level.id * 100 + run.floorIndex, daylight: run.floorIndex === 0, theme: level.theme });
+  world = buildWorld(showOnly || run.floor, { seed: level.id * 100 + run.floorIndex, daylight: run.floorIndex === 0, theme: level.theme }); backdrop();
   scene.add(world.group); lens.warm();
   view.setFloor(world, run);
   shownFloor = run.floorIndex; needFloor = false; veil = 1;
@@ -331,6 +334,24 @@ function overThing(cx, cy) {
   return run.mobs.some((m) => !m.dead && Math.hypot(m.x - x, (m.span ? m.y + m.r * 0.7 : m.y) - y) < m.r + 0.7) || run.traps.some((q) => !q.spent && x > q.x0 - 0.7 && x < q.x1 + 1.7 && Math.abs(q.y - y) < 1.6)
     || [0, 1, -1].some((dy) => run.grid.ladder(gx, gy + dy)) || run.floor.stops.some((s) => s.standAt && Math.abs(s.standAt[0] + 0.5 - x) < 1.6 && Math.abs(s.standAt[1] - y) < 2);
 }
+// The creature the pointer is on, for the note of what hurts it and what glances off. (A mimic that has not stirred is still a chest.)
+// A finger has no hovering, so a tap on a creature holds its note up for a few seconds.
+let pointerOnHud = false, tipHold = null;
+function mobUnder(cx, cy) {
+  const [x, y] = worldAt(cx, cy); let m = null, md = Infinity;
+  for (const q of run.mobs) { if (q.dead || (q.mind === 'mimic' && !q.awake)) continue; const d = Math.hypot(q.x - x, (q.span ? q.y + q.r * 0.7 : q.y) - y); if (d < q.r + 0.6 && d < md) { md = d; m = q; } }
+  return m;
+}
+function creatureTip() {
+  if (!run || mode !== 'run' || run.ending) return null;
+  let m = null;
+  if (tipHold && performance.now() < tipHold.until) m = run.mobs.find((q) => q.id === tipHold.id && !q.dead) || null;
+  else if (!touch.on && !pointerOnHud && !holding) m = mobUnder(pointerAt.x, pointerAt.y);
+  if (!m) return null;
+  const d = MOBS[m.kind], h = run.hero, boss = d.rank === 'boss', called = CREATURE[m.kind] || (d.like && CREATURE[d.like] ? m.kind + 's' : m.kind + 's'), name = m.mini ? m.name : boss ? called : called.replace(/ves$/, 'f').replace(/s$/, '');
+  return { name: name[0].toUpperCase() + name.slice(1), weak: d.weak || null, resist: d.resist || null, x: m.x, y: m.y + (m.span ? m.r : 0.1), r: m.r, heroX: h.x, hp: Math.max(0, Math.ceil(m.hp)), hpMax: Math.ceil(m.hpMax || m.hp),
+    known: run.knowsOf(m.kind), who: h.name || 'The adventurer', has: !!d.weak && h.weapons.some((w) => WEAPONS[w].blow === d.weak), wields: h.weapon };
+}
 // Where in the dungeon the pointer is: on the plane the adventurers walk in.
 function worldAt(cx, cy) {
   v3.set(cx / window.innerWidth * 2 - 1, -(cy / window.innerHeight) * 2 + 1, 0.5).unproject(camera); v3.sub(camera.position).normalize();
@@ -349,7 +370,7 @@ window.addEventListener('pointermove', (e) => {
   if (e.pointerType !== 'touch') { mouse.x = e.clientX / window.innerWidth * 2 - 1; mouse.y = e.clientY / window.innerHeight * 2 - 1; }
   if (pull && hud.report) { const R = hud.report, d = (e.clientY - pull.y) / hud.zoom; pull.y = e.clientY; hud.scrollReport(pull.bar && R.bar ? d * R.max / R.bar.travel : -d); }
   if (e.pointerType === 'touch') return;
-  const overButton = hud.hover(e.clientX, e.clientY); handOn = !overButton && nudges && mode === 'run' && !!run && !run.ending; handHot = handOn && overThing(e.clientX, e.clientY);
+  const overButton = hud.hover(e.clientX, e.clientY); pointerOnHud = !!overButton; handOn = !overButton && nudges && mode === 'run' && !!run && !run.ending; handHot = handOn && overThing(e.clientX, e.clientY);
   document.body.style.cursor = handOn ? handNow() : overButton || overSecretWall(e.clientX, e.clientY) >= 0 ? 'pointer' : 'default';
 });
 function leave(how) {                                 // done with this run: its window closes, or the town opens
@@ -360,6 +381,7 @@ function leave(how) {                                 // done with this run: its
 window.addEventListener('pointerdown', (e) => {
   const finger = e.pointerType === 'touch', before = hud.armed, hit = finger ? hud.tap(e.clientX, e.clientY) : hud.click(e.clientX, e.clientY);
   if (hit) sfx('click');
+  if (finger && run && mode === 'run') { const m = hit ? null : mobUnder(e.clientX, e.clientY); tipHold = m ? { id: m.id, until: performance.now() + 3500 } : null; }
   if (mode === 'naming') { if (hit === 'setoff') nameDone(); return; }
   if (mode === 'picking') { if (hit && hit.startsWith('voice:')) picked(hit.slice(6)); return; }
   hud.armed = null;
@@ -468,12 +490,13 @@ function frame(now) {
   }
   sparks.update(dt);
   const focusY = placeCamera(t, dt);
+  if (world.daylightAt) { dayK += (world.daylightAt(run.hero.x, run.hero.y + 0.6) - dayK) * 0.05; world.setDay(dayK); view.lampK = lerp(1, 0.22, dayK); }      // in a tunnel the day goes out and the lantern comes into its own
   world.update(t, renderer.domElement.height, FOV);
-  lens.render(scene, camera, focusY, lerp(level.area === 3 ? 0.42 : 0.3, 0.17, zoom));
+  lens.render(scene, camera, focusY, lerp(level.area >= 3 ? 0.42 : 0.3, 0.17, zoom));
 
   veil = Math.max(0, veil - dt * 2.2);
   hud.draw(dt, { project, running: !!run && mode !== 'naming' && mode !== 'picking', hero: run && run.hero, mobs: run ? run.mobs : [], level, time: run ? run.t : 0, speed: desk ? null : speed, nudges, muted: isMuted(),
-    floor: run ? run.floorIndex + 1 : 1, floors: level.floors.length, rated: run && level.power ? ratedOf(level, run.hardness, run.many) : level.power, hard: run ? HARD[run.hardness].name : '', quests: run ? run.quests : [], veil, drunk: !!run && mode === 'run' && run.drunk(), mates: run ? run.mates : [], goats: run ? run.goats : [], look: lookOpen && mode === 'run' ? look : null, power: run ? run.power : 0, monsters: monstersLeft() });
+    floor: run ? run.floorIndex + 1 : 1, floors: level.floors.length, rated: run && level.power ? ratedOf(level, run.hardness, run.many) : level.power, hard: run ? HARD[run.hardness].name : '', quests: run ? run.quests : [], tip: creatureTip(), veil, drunk: !!run && mode === 'run' && run.drunk(), mates: run ? run.mates : [], goats: run ? run.goats : [], look: lookOpen && mode === 'run' ? look : null, power: run ? run.power : 0, monsters: monstersLeft() });
   if (hud.hint && hud.hint.floating && hud.hint.typed > (hud.hint.ticked || 0) + 2) { hud.hint.ticked = hud.hint.typed; sfx('talk'); }
   if (hud.bubble && hud.bubble.typed > talked + 2) { talked = hud.bubble.typed; sfx('talk'); } else if (!hud.bubble || hud.bubble.typed < talked) talked = 0;
   placeNameBox();
