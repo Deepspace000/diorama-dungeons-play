@@ -156,7 +156,7 @@ export function plan4(args) {
       lanternAt(x, y, z, f.cold);
     };
     if (biome) {                                             // another land than the wood: it dresses itself with these tools
-      biome.dress({ THREE, A, T, level, G, W, H, feats, grounds, surf, surfAt, anyOpen, inGulf, roofOver, groundUnder, r, R, pickOf, E, px, lerp, add, B, cyl, blob, along, plain, soft, unlit, group, gemMats, capMats, propRock, takesBakedLight, iron, timber, flame, water, LEAFU, lanternAt, hang, canvasOf, textureOf, GLOW, onFrame: tools.onFrame });
+      biome.dress({ THREE, A, T, level, G, W, H, feats, grounds, surf, surfAt, anyOpen, inGulf, roofOver, groundUnder, r, R, pickOf, E, px, lerp, add, B, cyl, blob, along, plain, soft, unlit, group, gemMats, capMats, propRock, takesBakedLight, iron, timber, flame, water, LEAFU, lanternAt, hang, canvasOf, textureOf, GLOW, onFrame: tools.onFrame, bobs: tools.bobs || [], who: tools.who || { x: -99, y: -99 } });
       return;
     }
 

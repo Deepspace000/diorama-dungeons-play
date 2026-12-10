@@ -102,6 +102,7 @@ let save = { ...blank };
 if (!desk) { try { save = { ...blank, ...(JSON.parse(localStorage.getItem('diorama-save') || 'null') || {}) }; } catch { /* start fresh */ } }
 const storeSave = () => { if (!desk && !params.has('nosave')) localStorage.setItem('diorama-save', JSON.stringify(save)); };
 if (params.has('name')) save.name = params.get('name');
+if (params.has('level')) save.level = Number(params.get('level')) || 1;      // a stand-alone dungeon with an adventurer of that level (for trying a late dungeon)
 
 let run = null, mode = 'idle', acc = 0, step = 0, speed = Number(params.get('speed') || 1);
 let nudges = desk ? game.settings.nudges !== false : save.nudges !== false;
@@ -123,14 +124,14 @@ if (framed) { window.__bye = () => { if (gone) return; gone = true; for (const o
 if (desk) hear((s) => { game = s; useWords(s.settings); if (!sliding) { const l = lookOf(s.settings); if (JSON.stringify(l) !== JSON.stringify(look)) { look = l; applyLook(renderer, lens, EXPOSURE, look); } } });
 
 // camera state: mouse wheel zooms between the whole cross-section and a close view of the adventurer
-let zoom = clamp(Number(params.get('zoom') ?? 0.05), 0, 1), zoomTo = zoom;
+let zoom = clamp(Number(params.get('zoom') ?? 0.05), 0, 1), zoomTo = zoom, glide = false;      // glide: the slow zoom in at the start of a run; the player's own zooming stops when they stop
 
 // ── starting a run ──
 function begin(theRun) {
   run = theRun; acc = 0; step = 0; mode = 'run'; shownFloor = -1;
   if (params.has('floor')) run.enterFloor(Number(params.get('floor')) - 1);
   view.begin(run); hud.startRun(); showFloor();  window.__run = run; window.__at = (x, y) => project(x, y, 0.3);       // testing aids: the run, and where on the screen a place in the dungeon is
-  if (!params.has('zoom')) { zoom = 0.05; zoomTo = 0.72; }
+  if (!params.has('zoom')) { zoom = 0.05; zoomTo = 0.72; glide = true; }
 }
 // In the game: follow the run the desktop app holds, catching up on whatever has already happened.
 function attach(rec) {
@@ -264,7 +265,7 @@ async function again() {
 let aside = 0;
 const mouse = { x: 0, y: 0 }, follow = new THREE.Vector3(level.floors[0].start.x + 0.5, level.floors[0].grid.h - 2, 0), focusPoint = new THREE.Vector3(), v3 = new THREE.Vector3();
 function placeCamera(t, dt) {
-  zoom += (zoomTo - zoom) * Math.min(1, dt * 2.2);
+  zoom += (zoomTo - zoom) * Math.min(1, dt * (glide ? 2.2 : 16));
   const h = run ? run.hero : null;
   if (h) { follow.x += (h.x - follow.x) * Math.min(1, dt * 4); follow.y += (Math.min(h.y, world.size.h + 0.5) - follow.y) * Math.min(1, dt * 4); }
   if (holdCam) follow.set(holdCam[0], holdCam[1], 0);
@@ -273,6 +274,7 @@ function placeCamera(t, dt) {
   aside += ((mode === 'report' ? viewH * camera.aspect * 0.27 : 0) - aside) * Math.min(1, dt * 2);     // step aside so the report card does not cover the adventurer
   const tx = lerp(world.centre.x, follow.x + (h ? h.face * 0.5 : 0), zoom) + aside * zoom, ty = lerp(world.centre.y, follow.y + 1.2, zoom) - (run && run.mates.length ? viewH * Math.min(0.5, (PARTY_H + 14) * hud.zoom / window.innerHeight) * 0.5 : 0);      // a party's boxes cover the foot of the window: everything is drawn higher, clear of them
   const swayX = Math.sin(t * 0.21) * 0.3 + mouse.x * 0.6 + (Math.random() - 0.5) * view.shake, swayY = Math.sin(t * 0.17 + 1) * 0.14 - mouse.y * 0.35 + (Math.random() - 0.5) * view.shake;
+  if (dist * 1.15 + 120 > camera.far) { camera.far = dist * 1.15 + 120; camera.updateProjectionMatrix(); }      // zoomed right out over a very wide floor (area four) the camera stands further off than it could see: the screen went black
   camera.position.set(tx + swayX, ty + Math.sin(PITCH) * dist + swayY, Math.cos(PITCH) * dist);
   camera.lookAt(tx, ty, 0);
   camera.updateMatrixWorld();
@@ -349,7 +351,7 @@ function creatureTip() {
   else if (!touch.on && !pointerOnHud && !holding) m = mobUnder(pointerAt.x, pointerAt.y);
   if (!m) return null;
   const d = MOBS[m.kind], h = run.hero, boss = d.rank === 'boss', called = CREATURE[m.kind] || (d.like && CREATURE[d.like] ? m.kind + 's' : m.kind + 's'), name = m.mini ? m.name : boss ? called : called.replace(/ves$/, 'f').replace(/s$/, '');
-  return { name: name[0].toUpperCase() + name.slice(1), weak: d.weak || null, resist: d.resist || null, x: m.x, y: m.y + (m.span ? m.r : 0.1), r: m.r, heroX: h.x, hp: Math.max(0, Math.ceil(m.hp)), hpMax: Math.ceil(m.hpMax || m.hp),
+  return { name: name[0].toUpperCase() + name.slice(1), weak: d.weak || null, resist: d.resist || null, x: m.x, y: m.y + (m.span ? m.r : 0.1), r: m.r, top: m.y + m.r * 2.4 * (m.big || 1) + 0.5, heroX: h.x, heroTop: h.y + 2.6, hp: Math.max(0, Math.ceil(m.hp)), hpMax: Math.ceil(m.hpMax || m.hp),
     known: run.knowsOf(m.kind), who: h.name || 'The adventurer', has: !!d.weak && h.weapons.some((w) => WEAPONS[w].blow === d.weak), wields: h.weapon };
 }
 // Where in the dungeon the pointer is: on the plane the adventurers walk in.
@@ -362,8 +364,8 @@ let holdTimer = null, holdTap = null, holding = false; const pointerAt = { x: 0,
 function overHero(cx, cy) { if (!run || !nudges || mode !== 'run') return false; const h = run.hero, a = project(h.x, h.y, 0.3), b = project(h.x, h.y + 1.9, 0.3), tall = Math.max(24, a[1] - b[1]); return Math.abs(cx - a[0]) < tall * 0.45 && cy < a[1] + 6 && cy > b[1] - 6; }
 function letGo() { holdTap = null; if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; } if (holding) { holding = false; nudge('drop'); return true; } return false; }
 let pull = null;                                             // the report card being dragged up or down
-window.addEventListener('wheel', (e) => { if (mode === 'report' && shutAt) shutAt = Date.now() + SHUT_AFTER * 1000; if (mode === 'report' && hud.scrollReport(e.deltaY * 0.3)) return; zoomTo = clamp(zoomTo - e.deltaY * 0.0012, 0, 1); }, { passive: true });
-onPinch(() => { pull = null; }, (ratio) => { zoomTo = clamp(zoomTo + Math.log(ratio) * 0.9, 0, 1); });       // two fingers zoom, as the wheel does
+window.addEventListener('wheel', (e) => { if (mode === 'report' && shutAt) shutAt = Date.now() + SHUT_AFTER * 1000; if (mode === 'report' && hud.scrollReport(e.deltaY * 0.3)) return; glide = false; zoomTo = clamp(zoomTo - e.deltaY * 0.0012, 0, 1); }, { passive: true });
+onPinch(() => { pull = null; }, (ratio) => { glide = false; zoomTo = clamp(zoomTo + Math.log(ratio) * 0.9, 0, 1); });       // two fingers zoom, as the wheel does
 window.addEventListener('pointermove', (e) => {
   pointerAt.x = e.clientX; pointerAt.y = e.clientY;
   if (sliding) { slide(e.clientX); return; }
@@ -491,7 +493,7 @@ function frame(now) {
   sparks.update(dt);
   const focusY = placeCamera(t, dt);
   if (world.daylightAt) { dayK += (world.daylightAt(run.hero.x, run.hero.y + 0.6) - dayK) * 0.05; world.setDay(dayK); view.lampK = lerp(1, 0.22, dayK); }      // in a tunnel the day goes out and the lantern comes into its own
-  world.update(t, renderer.domElement.height, FOV);
+  world.update(t, renderer.domElement.height, FOV, camera);
   lens.render(scene, camera, focusY, lerp(level.area >= 3 ? 0.42 : 0.3, 0.17, zoom));
 
   veil = Math.max(0, veil - dt * 2.2);

@@ -325,7 +325,7 @@ export const CLOUD = {
   },
 };
 
-// ───────── the Star Road ─────────
+// ───────── the Star Reaches ─────────
 // Floating land again (see the Cloud Fields): asteroids to walk and leap along, trails of stars to cross on, small planets
 // to climb over, and black holes that carry whoever steps in to another height (`lift`, as the whirlwind does).
 export const SPACE = {
@@ -356,6 +356,16 @@ export const SPACE = {
   },
 
   // a black hole: step in, and come out of another one higher up or lower down
+  // a rock that rises and sinks between two ledges and carries the adventurer (to the game a ladder; space4.js draws the rock)
+  rocklift(L, a, y, r, o) {
+    const up = (o.want || 1) > 0, U = pick(r, 7, 12), w = pick(r, 13, 16), y1 = up ? y + U : y - U, lo = Math.min(y, y1), hi = Math.max(y, y1);
+    for (let k = a; k <= a + 4; k++) { L.air(k, k, y, hi + SKY); stand(L, k, y, 3); }
+    L.carve(a + 5, a + 5, lo, hi + SKY); L.ladder(a + 5, lo, hi);
+    for (let k = a + 6; k < a + w; k++) { L.air(k, k, y1, hi + SKY); stand(L, k, y1, 3); if (k > a + 7 && k % 2 === 0 && k < a + w - 1) L.place(k, y1, 7); }
+    L.place(a + 1, y, 7);
+    L.feat('rocklift', a + 5, lo, { top: hi, lift: true, ride: true });
+    return { w, y: y1 };
+  },
   blackhole(L, a, y, r, o) {
     const up = (o.want || 1) > 0, U = pick(r, 10, 16), w = pick(r, 14, 18), y1 = up ? y + U : y - U, lo = Math.min(y, y1), hi = Math.max(y, y1);
     for (let k = a; k <= a + 4; k++) { L.air(k, k, y, hi + SKY); stand(L, k, y, 3); }

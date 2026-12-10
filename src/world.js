@@ -101,13 +101,25 @@ export function buildWorld(floor, { seed: floorSeed = 1, daylight = true, theme 
   const space = (x, y) => x >= 0 && x < W && y >= 0 && y < H && G.get(x, y) !== '#';     // a room, a step, a ladder, the secret wall
   // area four is outdoors: above the land there is sky, and nothing stands behind a block that is open to it (src/area4/props4.js draws what is seen there)
   // Floating land (a theme's area4.floating: n): under anything open only the top n blocks of rock are there at all, so paths
-  // are slabs hanging in the sky with sky under them too (the Cloud Fields, the Star Road). A roof over a room is one block thick.
+  // are slabs hanging in the sky with sky under them too (the Cloud Fields, the Star Reaches). A roof over a room is one block thick.
   const FLOAT = (T.area4 && T.area4.floating) || 0, isOpen = (x, y) => x >= 0 && x < W && y >= 0 && y < H && G.get(x, y) !== '#';
   const voids = FLOAT ? (level.feats || []).filter((f) => f.kind === 'void') : [];       // open sky right down: the bottom of such a gap is not drawn
   const nearOpen = (x, y) => { if (voids.some((f) => x >= f.x && x <= f.x1 && y < f.y && y >= f.y - FLOAT)) return false; for (let k = 1; k <= FLOAT; k++) if (isOpen(x, y + k)) return true; return isOpen(x, y - 1); };
   const OUT = !!T.area4, skyFrom = OUT ? Array.from({ length: W }, (_, x) => { let y = H; while (!FLOAT && !level.sunless && y > 0 && G.get(x, y - 1) !== '#') y--; return FLOAT ? 0 : y; }) : null;
   if (OUT) daylight = false;
   const rock = (x, y) => y < H && !space(x, y) && !(OUT && (x < 0 || x >= W) && y >= skyFrom[x < 0 ? 0 : W - 1]) && !(FLOAT && !nearOpen(x, y));       // above the top row is open sky
+  // Rocks that bob (area four, `area4.bob`: how far): each small rock of a row of leaps gets a mesh of its own and rides
+  // up and down a little. `bobAt` tells the view how far a rock is from its place, for whoever stands on it.
+  const bobs = [], bobCell = new Map(), who = { x: -99, y: -99 };      // who: where the adventurer is drawn (the view writes it), for scenery that carries them
+  if (T.area4 && T.area4.bob) for (const f of (level.feats || []).filter((q) => q.kind === 'cloudhop')) {
+    let cur = null;
+    for (let x = f.x; x <= f.x1; x++) {
+      let top = -1; for (let y = f.y + 4; y >= f.y - 5; y--) if (G.get(x, y) === '#') { top = y; break; }
+      if (top < 0) { cur = null; continue; }
+      if (!cur || cur.top !== top + 1) { cur = { x0: x, x1: x, top: top + 1, phase: (x * 1.7) % 6.28, speed: 0.6 + (x % 5) * 0.09, amp: T.area4.bob, dy: 0, buckets: null, group: null }; bobs.push(cur); } else cur.x1 = x;
+      for (let y = top; y >= f.y - 5 && G.get(x, y) === '#'; y--) bobCell.set(x + ',' + y, cur);
+    }
+  }
   const gulfs = OUT ? (level.feats || []).filter((f) => f.kind === 'gulf') : [], pits = OUT ? (level.traps || []).filter((t) => t.roof === undefined) : [];
   const sunk = (x, y) => gulfs.some((f) => x >= f.x && x <= f.x1 && y < f.top) || pits.some((t) => x >= t.x0 - 1 && x <= t.x1 + 1 && y >= t.y && y < t.y + 6 && [1, 2, 3, 4, 5].some((d) => rock(x - d, y)) && [1, 2, 3, 4, 5].some((d) => rock(x + d, y)));
   const openSky = (x, y) => OUT && (FLOAT ? true : y >= skyFrom[x] && !sunk(x, y));                       // a chasm or a pit still has earth behind it
@@ -256,7 +268,7 @@ export function buildWorld(floor, { seed: floorSeed = 1, daylight = true, theme 
     if (T.bond) {                                       // the Painted Hills: carved signs first, then bricks of this dungeon's own shape around them
       const back = zc === -2, list = [];
       const tint = (back && T.area4 && T.area4.back) || [1, 1, 1];      // area four may darken and cool the wall behind, so the path stands out from it
-      const put = (side, x, y, w, h) => { const shade = (back ? 0.8 : 1) * (0.8 + rand() * 0.2), cast = [[1, 1, 1], [0.94, 0.98, 1.06], [1.06, 1.0, 0.94]][Math.floor(rand() * 3)]; pushBrick(stone, side, x + w / 2, y + h / 2, zc + (rand() - 0.5) * (back ? 0.22 : 0.1), w, h, [shade * cast[0] * tint[0], shade * cast[1] * tint[1], shade * cast[2] * tint[2]]); };
+      const put = (side, x, y, w, h) => { const shade = (back ? 0.8 : 1) * (0.8 + rand() * 0.2), cast = [[1, 1, 1], [0.94, 0.98, 1.06], [1.06, 1.0, 0.94]][Math.floor(rand() * 3)]; const bob = bobCell.get(x + ',' + y); pushBrick(bob ? (bob.buckets || (bob.buckets = newBuckets())) : stone, side, x + w / 2, y + h / 2, zc + (rand() - 0.5) * (back ? 0.22 : 0.1), w, h, [shade * cast[0] * tint[0], shade * cast[1] * tint[1], shade * cast[2] * tint[2]]); };
       for (const k of cells) { const [x, y] = k.split(',').map(Number); if (back && G.get(x, y) === '.' && space(x, y) && T.pattern(x, y)) put('carved', x, y, 1, 1); else list.push([x, y]); }
       layBricks(BONDS[T.bond], list, space, (x, y, w, h) => { const kind = rand(); put(kind < T.mix[0] ? 'rock' : kind < T.mix[1] ? 'moss' : 'lichen', x, y, w, h); });
       continue;
@@ -306,6 +318,7 @@ export function buildWorld(floor, { seed: floorSeed = 1, daylight = true, theme 
     }
   };
   for (const piece of chunks.values()) meshFrom(piece, group);
+  for (const b of bobs) if (b.buckets) { b.group = new THREE.Group(); meshFrom(b.buckets, b.group); group.add(b.group); }
   if (V) {                                                 // a visit: the houses' bricks, lit the same way as the stone round them
     const flatMats = new Map(), seen = [0, 0, 0];
     for (const [name, data] of V.bricks.buckets) {
@@ -435,7 +448,8 @@ export function buildWorld(floor, { seed: floorSeed = 1, daylight = true, theme 
   }
 
   const frames = [];                                         // what the scenery wants done every frame (lightning, whirlwinds): functions of the time
-  if (furnish) furnish({ add, box, propRock, wood, rope, capMats, gemMats, group, takesBakedLight, onFrame: (fn) => frames.push(fn) });
+  if (bobs.length) frames.push((t) => { for (const b of bobs) { b.dy = Math.sin(t * b.speed + b.phase) * b.amp; if (b.group) b.group.position.y = b.dy; } });
+  if (furnish) furnish({ add, box, propRock, wood, rope, capMats, gemMats, group, takesBakedLight, onFrame: (fn) => frames.push(fn), bobs, who });
   if (V) {                                                 // windows and lanterns of the little houses: they shine by themselves
     const glassMats = new Map();
     for (const g of V.glass) { if (!glassMats.has(g.color)) glassMats.set(g.color, takesBakedLight(new THREE.MeshStandardMaterial({ color: new THREE.Color(g.color).multiplyScalar(0.35), emissive: new THREE.Color(g.color), emissiveIntensity: 1.05, roughness: 0.3 }), true)); add(glassMats.get(g.color), new THREE.BoxGeometry(g.w, g.h, g.d), g.x, g.y, g.z); }
@@ -550,13 +564,15 @@ export function buildWorld(floor, { seed: floorSeed = 1, daylight = true, theme 
       out[0] *= k; out[1] *= k; out[2] *= k;
       return out;
     },
-    update(t, viewHeightPx, fovDeg) {
+    hero: who,
+    bobAt(x, y) { for (const b of bobs) if (x >= b.x0 - 0.1 && x <= b.x1 + 1.1 && y > b.top - 0.4 && y < b.top + 1.8) return b.dy; return 0; },
+    update(t, viewHeightPx, fovDeg, cam = null) {
       if (daylight && sunTurn++ % 6 === 0) sun.shadow.needsUpdate = true;
       for (const h of haloSprites) h.s.material.opacity = 0.09 * (0.82 + 0.18 * Math.sin(t * h.speed + h.phase));
       rays.forEach(({ m, o }, i) => { m.material.opacity = o * (0.8 + 0.2 * Math.sin(t * 0.4 + i * 2.1)); });
       for (const m of mists) { m.s.position.x = m.x + Math.sin(t * m.speed + m.phase) * 2.2; m.s.material.opacity = m.o * (0.7 + 0.3 * Math.sin(t * 0.31 + m.phase * 2)); }
       for (const q of drips) { const f = (t * q.speed + q.phase) % 1, fall = Math.min(1, f * 1.6); q.d.position.set(q.x, q.top - fall * fall * q.tall, q.z); q.d.visible = f < 0.62; }
-      for (const f of frames) f(t);
+      for (const f of frames) f(t, cam);                    // cam: the camera, for scenery that drifts with the view (stars in layers, shooting stars)
       motes.uniforms.uTime.value = t;
       motes.uniforms.uScale.value = viewHeightPx / (2 * Math.tan(THREE.MathUtils.degToRad(fovDeg) / 2));
     },

@@ -223,7 +223,7 @@ export const CREATURE = {
   wolf: 'wolves', owl: 'owls', toadstool: 'toadstools', mossback: 'mossbacks', bossStag: 'the Stag of the Old Wood',
   scorpion: 'scorpions', vulture: 'vultures', cobra: 'cobras', clayman: 'clay guardians', bossScorpion: 'the Scorpion Queen',
   puffling: 'cloud sprites', skyray: 'sky rays', spark: 'sparks', hailman: 'hail giants', bossRoc: 'the Thunder Roc',
-  moonmite: 'moon mites', starjelly: 'star jellies', voideye: 'void eyes', drone: 'drones', bossWarden: 'the Warden of the Ship',
+  moonmite: 'moon mites', starjelly: 'star jellies', voideye: 'void eyes', starmoth: 'star moths', drone: 'drones', bossWarden: 'the Warden of the Ship',
 };
 
 // How an adventurer goes about the work, apart from how they talk. Each has an upside and a cost,

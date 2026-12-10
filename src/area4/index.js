@@ -11,7 +11,7 @@ export const SLOTS = {
   17: { name: 'The Tangled Wood', hint: 'paths through a forest, drops to lower levels, vast chasms with logs over them' },
   18: { name: 'The Wave Rock Desert', hint: 'natural tunnels, wave rock, the clay houses of an ancient city' },
   19: { name: 'The Cloud Fields', hint: 'long falls through the sky, clouds to stand on, thunderstorms, tornadoes' },
-  20: { name: 'The Star Road', hint: 'small planets, asteroids, black holes, star trails, and a spaceship maze at the end' },
+  20: { name: 'The Star Reaches', hint: 'small planets, asteroids, black holes, star trails, and a spaceship maze at the end' },
 };
 export const DUNGEONS4 = Object.fromEntries(MODULES.map((m) => [m.dungeon.id, m.dungeon]));
 export const THEMES4 = Object.fromEntries(MODULES.flatMap((m) => [[m.dungeon.theme, m.theme], ...Object.entries(m.themes || {})]));      // a module may bring more themes (`themes`), for floors that look otherwise

@@ -1,4 +1,4 @@
-// Dungeon 20, the last of area four: The Star Road. Asteroids hanging in the dark, trails of stars to walk along,
+// Dungeon 20, the last of area four: The Star Reaches. Asteroids hanging in the dark, trails of stars to walk along,
 // small planets to climb over, black holes that carry you up or down, and at the end a great star ship: its last two
 // floors are a maze of halls inside the ship (rooms of area three, in a theme of their own, `ship`).
 // Outside, the scenery is drawn by space4.js and the land floats (`floating`, world.js), as in the Cloud Fields.
@@ -7,10 +7,10 @@ import { SPACE } from './pieces4.js';
 import { PIECES } from '../area3/pieces.js';
 
 const cycle = (list, n, from = 0) => Array.from({ length: n }, (_, i) => list[(from + i) % list.length]);
-const OUT = ['moonmite', 'starjelly', 'voideye', 'moonmite', 'starjelly', 'moonmite', 'voideye', 'starjelly'];
+const OUT = ['moonmite', 'starmoth', 'starjelly', 'voideye', 'moonmite', 'starmoth', 'starjelly', 'moonmite', 'voideye', 'starmoth'];
 const IN = ['drone', 'voideye', 'drone', 'starjelly', 'moonmite', 'drone', 'voideye', 'drone', 'starjelly'];
-const MINDS = { moonmite: 'beetle', starjelly: 'wasp', voideye: 'wisp', drone: 'golem' };
-const rise = ['startrail', { want: 1 }], dip = ['startrail', { want: -1 }], level = 'startrail', rocks = 'asteroids', hole = 'blackhole', well = 'glade', UP = { want: 1 }, DOWN = { want: -1 };
+const MINDS = { moonmite: 'beetle', starjelly: 'wasp', voideye: 'wisp', drone: 'golem', starmoth: 'bat' };
+const lift = ['rocklift', { want: 1 }], sink = ['rocklift', { want: -1 }], rise = ['startrail', { want: 1 }], dip = ['startrail', { want: -1 }], level = 'startrail', rocks = 'asteroids', hole = 'blackhole', well = 'glade', UP = { want: 1 }, DOWN = { want: -1 };
 // Inside the ship the rooms are area three's, with more glass and more lamps (as the Obsidian Spire does, d14.js)
 const SHIP = {
   hall(L, a, y, r, o) { const m = PIECES.hall(L, a, y, r, o); if (m.w >= 7 && r() < 0.8) L.feat('window', a + Math.floor(m.w / 2) - 1, y + 1, { w: 2, h: 4, top: 'point' }); for (const i of [a + 2, a + m.w - 3]) L.feat('lamp', i, y + 3, { hang: 0.6 }); return m; },
@@ -26,26 +26,26 @@ const span = ['chasm', { variant: 'span' }], pillar = ['chasm', { variant: 'pill
 // Rooms outside: trail (a walk along an asteroid), asteroids (leaps), startrail, planet, blackhole, drift (a long fall), glade (a well of star water), cliff
 const FLOORS = [
   // the first rocks: a trail of stars, a first small planet, a first black hole
-  { legs: [['trail', level, 'planet', rocks, 'trail'], ['trail', hole, rise, well, rocks], ['trail', 'planet', dip, 'trail']], creatures: 18, fountain: true, rest: false, chests: 5, gather: 4 },
+  { legs: [['trail', level, 'planet', rocks, 'trail'], ['trail', hole, rise, well, rocks], ['trail', lift, 'planet', dip, 'trail']], creatures: 30, fountain: true, rest: false, chests: 5, gather: 4 },
   // through the belt
-  { legs: [['trail', rocks, rise, rocks, 'drift'], ['trail', 'planet', hole, level, well], ['trail', rocks, 'planet', dip, 'trail']], creatures: 22, fountain: true, rest: true, chests: 5, gather: 4, mini: { kind: 'moonmite', name: 'Old Craterback', mini: 1.9 } },
+  { legs: [['trail', rocks, rise, rocks, 'drift'], ['trail', 'planet', hole, level, well], ['trail', rocks, lift, 'planet', sink, 'trail']], creatures: 34, fountain: true, rest: true, chests: 5, gather: 4, mini: { kind: 'moonmite', name: 'Old Craterback', mini: 1.5 } },
   // the planets
-  { legs: [['trail', 'planet', level, 'planet', hole], ['trail', rocks, 'drift', well, rise], ['trail', 'planet', rocks, 'trail']], creatures: 22, fountain: true, rest: true, chests: 6, gather: 4, mini: { kind: 'starjelly', name: 'The Drifting Queen', mini: 1.9 } },
+  { legs: [['trail', 'planet', level, 'planet', hole], ['trail', rocks, 'drift', lift, well, rise], ['trail', 'planet', rocks, 'trail']], creatures: 36, fountain: true, rest: true, chests: 6, gather: 4, mini: { kind: 'starjelly', name: 'The Drifting Queen', mini: 1.5 } },
   // black holes, one after another
-  { legs: [['trail', hole, rocks, hole, level], ['trail', 'drift', 'planet', hole, rocks], ['trail', dip, well, hole, 'trail']], creatures: 24, fountain: true, rest: false, chests: 6, gather: 4, mini: { kind: 'voideye', name: 'The Watcher in the Dark', mini: 2 } },
+  { legs: [['trail', hole, rocks, hole, level], ['trail', 'drift', 'planet', hole, rocks], ['trail', sink, well, hole, lift, 'trail']], creatures: 38, fountain: true, rest: false, chests: 6, gather: 4, mini: { kind: 'voideye', name: 'The Watcher in the Dark', mini: 1.5 } },
   // the last of the road: the ship comes into sight
-  { legs: [['trail', level, 'planet', rocks, 'drift'], ['trail', rise, hole, rocks, 'planet'], ['trail', well, level, 'trail']], creatures: 24, fountain: true, rest: true, chests: 6, gather: 4, shipAhead: true, mini: { kind: 'moonmite', name: 'The Gate Mite', mini: 2 } },
+  { legs: [['trail', level, lift, 'planet', rocks, 'drift'], ['trail', rise, hole, rocks, 'planet'], ['trail', well, level, 'trail']], creatures: 40, fountain: true, rest: true, chests: 6, gather: 4, shipAhead: true, mini: { kind: 'moonmite', name: 'The Gate Mite', mini: 1.6 } },
   // inside the ship: decks, shafts and a maze of halls
-  { ship: true, legs: [['hall', 'arcade', span, ['longstair', DOWN], 'trapped', 'atrium'], ['hall', 'pit', 'arcade', 'cathedral', ['longstair', UP]], ['hall', 'atrium', 'trapped', twin, ['longstair', DOWN], 'arcade'], ['hall', 'fountain', 'arcade', pillar, 'trapped'], ['hall', 'arcade', 'pit', 'cathedral']], creatures: 26, fountain: true, rest: true, chests: 7, gather: 3, secrets: 5, mini: { kind: 'drone', name: 'The Quartermaster', mini: 1.5 } },
+  { ship: true, legs: [['hall', 'arcade', span, ['longstair', DOWN], 'trapped', 'atrium'], ['hall', 'pit', 'arcade', 'cathedral', ['longstair', UP]], ['hall', 'atrium', 'trapped', twin, ['longstair', DOWN], 'arcade'], ['hall', 'fountain', 'arcade', pillar, 'trapped'], ['hall', 'arcade', 'pit', 'cathedral']], creatures: 36, fountain: true, rest: true, chests: 7, gather: 3, secrets: 5, mini: { kind: 'drone', name: 'The Quartermaster', mini: 1.5 } },
   // the bridge of the ship, where its Warden stands
-  { ship: true, legs: [['hall', 'arcade', span, ['longstair', UP], 'atrium'], ['hall', 'trapped', 'arcade', twin, 'fountain'], ['hall', 'arcade', 'cathedral']], creatures: 14, fountain: true, rest: true, chests: 4, gather: 2, secrets: 3, boss: true },
+  { ship: true, legs: [['hall', 'arcade', span, ['longstair', UP], 'atrium'], ['hall', 'trapped', 'arcade', twin, 'fountain'], ['hall', 'arcade', 'cathedral']], creatures: 18, fountain: true, rest: true, chests: 4, gather: 2, secrets: 3, boss: true },
 ];
 
 export default {
   dungeon: {
-    id: 20, area: 4, level: 9, name: 'The Star Road', dangers: ['fall', 'trap', 'dark'], goldStack: 580, walk: 70, par: 4600, clearXp: 380, power: [52, 78], pop: 10600, armour: 8, tough: 8.8, theme: 'space',
-    sprites: ['moonmite', 'starjelly', 'voideye', 'drone', 'bossWarden'],
-    blurb: 'A road through the stars. The adventurer walks along asteroids and leaps between them, crosses trails of stars, climbs over small planets, and steps into black holes that carry them up or down. The road ends at a great star ship, and the last two floors are a maze of halls inside it. The Warden of the ship waits on its bridge.',
+    id: 20, area: 4, level: 9, name: 'The Star Reaches', dangers: ['fall', 'trap', 'dark'], goldStack: 580, walk: 70, par: 4600, clearXp: 380, power: [52, 78], pop: 10600, armour: 8, tough: 8.8, theme: 'space',
+    sprites: ['moonmite', 'starjelly', 'voideye', 'starmoth', 'drone', 'bossWarden'],
+    blurb: 'The far reaches of space, among the stars. The adventurer walks along asteroids and leaps between them, crosses trails of stars, climbs over small planets, and steps into black holes that carry them up or down. At the end is a great star ship, and the last two floors are a maze of halls inside it. The Warden of the ship waits on its bridge.',
     build: () => FLOORS.map((F, i) => {
       const creatures = cycle(F.ship ? IN : OUT, F.creatures, i * 3);
       if (F.mini) creatures[Math.floor(creatures.length * 0.6)] = F.mini;
@@ -63,7 +63,7 @@ export default {
     statues: 0, dress: { pillars: 0, banners: 0, cloth: [0x8a50d0], trim: 0xc0b0ff, lamps: 0, lampColors: ['cyan'], ledge: 'stone' },
     water: 'aqua', waterTint: 0x70e0ff,
     area4: {
-      biome: 'space', floating: 3, far: 'none', clouds: 0, glowSet: ['cyan', 'violet', 'pink', 'ice', 'gold'],
+      biome: 'space', floating: 3, bob: 0.3, far: 'none', clouds: 0, glowSet: ['cyan', 'violet', 'pink', 'ice', 'gold'],
       sky: [0x02010a, 0x070418, 0x120a2c], sun: 0xe8e4ff, wash: 30, gulf: 0x8a70ff,
     },
     mist: { color: 0xa890ff, opacity: 0.03 }, motes: [0xffffff, 0xc0d8ff, 0xffd8f0],

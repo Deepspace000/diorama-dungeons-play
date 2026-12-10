@@ -1,10 +1,10 @@
 {
-  "frameW": 48,
-  "frameH": 32,
+  "frameW": 96,
+  "frameH": 64,
   "count": 9,
   "pxPerUnit": 32,
-  "anchorX": 20,
-  "baseline": 30,
+  "anchorX": 40,
+  "baseline": 60,
   "anims": {
     "idle": {
       "frames": [

@@ -18,7 +18,7 @@ const SPARK = {            // spark colours; values above 1 glow
   bossMinotaur: [0.5, 1.9, 1.5], bossGarnet: [2.4, 0.5, 0.7],
   scorpion: [2.2, 1.1, 0.5], vulture: [1.2, 1.0, 1.4], cobra: [1.2, 2.0, 0.6], clayman: [2.2, 1.3, 0.8], bossScorpion: [1.6, 0.9, 2.4],
   puffling: [1.8, 1.9, 2.2], skyray: [0.8, 1.3, 2.4], spark: [2.4, 2.0, 0.8], hailman: [1.3, 1.9, 2.4], bossRoc: [1.0, 1.4, 2.6],
-  moonmite: [1.2, 1.6, 2.4], starjelly: [2.2, 1.0, 2.4], voideye: [2.4, 0.6, 1.6], drone: [1.4, 1.8, 2.2], bossWarden: [0.8, 2.0, 2.4],
+  moonmite: [1.2, 1.6, 2.4], starjelly: [2.2, 1.0, 2.4], voideye: [2.4, 0.6, 1.6], starmoth: [0.8, 2.2, 2.4], drone: [1.4, 1.8, 2.2], bossWarden: [0.8, 2.0, 2.4],
   wolf: [1.3, 1.5, 1.9], owl: [2.0, 1.5, 0.7], toadstool: [2.2, 0.6, 0.5], mossback: [0.7, 1.7, 0.8], bossStag: [0.5, 2.2, 1.5],
   fire: [2.6, 1.1, 0.3], water: [0.5, 1.6, 2.2], steel: [1.8, 1.8, 2.2],
   spores: [0.7, 1.6, 0.5], teal: [0.4, 2.0, 1.6], cyan: [0.6, 1.6, 2.4],
@@ -173,7 +173,8 @@ export class RunView {
     if (!this.world) return;
     const h = run.hero, mix = (a, b) => a + (b - a) * alpha, hero = this.hero;
     const hx = mix(h.px, h.x), hy = mix(h.py, h.y);
-    hero.group.position.set(hx, hy, 0);
+    this.heroBob = (this.heroBob || 0) + (this.world.bobAt(hx, hy) - (this.heroBob || 0)) * Math.min(1, dt * 12);      // standing on a rock that bobs
+    hero.group.position.set(hx, hy + this.heroBob, 0); this.world.hero.x = hx; this.world.hero.y = hy;
     this.attackT = Math.max(0, this.attackT - dt);
     let anim = { walk: 'walk', climb: 'climb', fall: 'fall', guard: 'guard', idle: 'idle', cheer: 'cheer', retreat: 'walk', down: 'hurt', loot: 'work', reach: 'work', drink: 'work',
       gather: 'work', rest: 'idle', descend: 'climb', attack: 'attack', bash: 'attack', cut: 'attack', muse: 'idle', lifted: 'fall' }[h.state] || 'idle';
@@ -184,18 +185,19 @@ export class RunView {
     } else if (this.attackT > 0) anim = 'attack';
     else if (h.hurt > 0.08 && h.state !== 'attack') anim = 'hurt';
     if (h.state === 'gather' && Math.random() < dt * 6) this.sparks.burst(hx + h.face * 0.7, hy + 0.4, 0.2, SPARK.teal, { count: 1, speed: 1.2, life: 0.4 });
-    const whirled = (h.state === 'climb' || h.state === 'descend') && (run.floor.feats || []).some((f) => f.lift && f.x === Math.floor(h.x) && h.y > f.y + 0.3 && h.y < f.top - 0.2);       // carried by a whirlwind, not climbing
-    if (whirled) anim = 'fall';
+    const lift = (h.state === 'climb' || h.state === 'descend') ? (run.floor.feats || []).find((f) => f.lift && f.x === Math.floor(h.x) && h.y > f.y + 0.3 && h.y < f.top - 0.2) : null;
+    const whirled = !!lift && !lift.ride, riding = !!lift && !!lift.ride;       // carried by a whirlwind, or standing on a rock that rises and sinks: not climbing
+    if (whirled) anim = 'fall'; else if (riding) anim = 'idle';
     if (anim !== 'attack' || hero.anim !== 'attack') hero.play(anim);
     const ladder = h.state === 'climb' || h.state === 'descend';
-    hero.face(whirled ? (Math.sin(t * 14) > 0 ? 1 : -1) : ladder ? 1 : h.state === 'retreat' ? -h.face : h.face, ladder);
+    hero.face(whirled ? (Math.sin(t * 14) > 0 ? 1 : -1) : riding ? h.face : ladder ? 1 : h.state === 'retreat' ? -h.face : h.face, ladder && !riding);
     if (whirled) hero.mesh.rotation.z = Math.sin(t * 9) * 0.5;
     else if (h.state === 'lifted') hero.mesh.rotation.z = Math.sin(t * 19) * 0.32;      // wriggling
     else hero.mesh.rotation.z += ((h.state === 'down' ? -Math.PI / 2 : 0) - hero.mesh.rotation.z) * Math.min(1, dt * 8);
     hero.flash = h.hurt > 0.14 ? 0.8 : 0;
     hero.update(dt);
     hero.setLight(this.world.spriteLight(hx, hy + 0.8, this.tmp));
-    this.heroShadow.position.set(hx, (h.falling || h.dodge ? h.y - 0.3 : hy) + 0.02, 0);
+    this.heroShadow.position.set(hx, (h.falling || h.dodge ? h.y - 0.3 : hy) + 0.02 + this.heroBob, 0);
     this.heroShadow.visible = !ladder && !h.falling && !h.leap;
 
     hero.group.updateMatrixWorld(true);
@@ -246,7 +248,8 @@ export class RunView {
     for (const m of run.mobs) {
       const v = this.mobs.get(m.id); if (!v) continue;
       const s = v.sprite, mx = mix(m.px, m.x), my = mix(m.py, m.y), hop = m.hop ? Math.sin(Math.PI * m.hop) * 0.32 : 0;
-      s.group.position.x = mx; s.group.position.y = my + hop;
+      const bob = this.world.bobAt(mx, m.ground ?? my);
+      s.group.position.x = mx; s.group.position.y = my + hop + bob;
       if (m.mind === 'bat') s.play(m.state === 'sleep' ? 'hang' : 'fly');
       else if (m.mind === 'boss') s.play(m.state === 'windup' ? 'windup' : m.state === 'leap' ? 'leap' : m.state === 'recover' ? 'slam' : 'idle');
       else if (m.mind === 'spider') s.play('idle');
@@ -258,7 +261,7 @@ export class RunView {
       s.flash = m.flash > 0 ? (run.many > 1 ? 0.35 : run.level.area && m.rank === 'boss' ? 0.3 : 0.85) : m.state === 'windup' || m.state === 'puff' || m.state === 'crouch' || m.state === 'spit' ? 0.1 + 0.1 * Math.sin(t * 30) : 0;      // a flicker warns of what is coming
       s.update(dt);
       s.setLight(this.world.spriteLight(mx, my + 0.4, this.tmp));
-      if (v.shadow) { v.shadow.position.set(mx, m.ground + 0.02, s.group.position.z); const k = 1 - Math.min(0.6, (my + hop - m.ground) * 0.3); v.shadow.scale.set(k, k, 1); }
+      if (v.shadow) { v.shadow.position.set(mx, m.ground + 0.02 + bob, s.group.position.z); const k = 1 - Math.min(0.6, (my + hop - m.ground) * 0.3); v.shadow.scale.set(k, k, 1); }
       if (v.thread) {
         v.thread.visible = m.state !== 'lurk';
         const len = Math.max(0.05, m.homeY + 0.2 - my);
@@ -266,7 +269,7 @@ export class RunView {
       }
     }
     for (const p of this.props) {
-      p.sprite.update(dt);
+      p.sprite.update(dt); p.sprite.group.position.y = p.y + this.world.bobAt(p.x, p.y);
       if (p.type === 'fountain' && Math.random() < dt * 5) this.sparks.burst(p.x, p.y + 0.75, -0.5, SPARK.heal, { count: 1, speed: 0.3, up: 0.9, gravity: -0.5, life: 0.9, spread: 0.5 });
     }
     for (const p of this.wanted || []) {

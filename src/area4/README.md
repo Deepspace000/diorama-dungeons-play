@@ -47,7 +47,7 @@ What is different outdoors:
   The scenery may ask for things done every frame with `onFrame(fn)` (rain, lightning, whirlwinds).
 
 - **A floor in another theme.** A recipe's `theme: 'name'` gives that floor its own theme (`floor.theme`, world.js); a module
-  may export more themes in `themes`. The Star Road's last two floors are inside the star ship: not outdoor, area three's
+  may export more themes in `themes`. `area4.bob: n` in a theme makes the small rocks of a `cloudhop` row bob by n blocks (each gets a mesh of its own; the biome's kit has `bobs` and `who`, where the adventurer is drawn). A feat with `lift` and `ride` is a ladder on which the adventurer stands instead of climbing; the biome draws what carries them. The Star Reaches's last two floors are inside the star ship: not outdoor, area three's
   rooms, theme `ship` (an area three theme, so props3.js draws them). `shipAhead` shows the ship from the last floor outside.
 
 Checks: `tools/area3-test.mjs` covers every dungeon of area three and four (`node tools/area3-test.mjs 17 2` prints floor 2).

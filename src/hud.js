@@ -446,8 +446,9 @@ export class Hud {
     if (t.weak) rows.push(t.has ? [[t.wields === t.weak ? 'Right weapon in hand' : 'Right weapon in the pack', '#8fd0ff']] : [[`Carries nothing that ${VERB[t.weak] || t.weak}`, '#ff9a8a']]);
     const health = `♥ ${t.hp}/${t.hpMax}`, wide = (r) => r.reduce((a, [s]) => a + textWidth(s), 0);
     const w = Math.max(wide(rows[0]) + 10 + textWidth(health), ...rows.map(wide)) + 10, h = rows.length * 10 + 7, [sx, sy] = at(t.x, t.y), reach = Math.abs(at(t.x + t.r, t.y)[0] - sx) + 5;
-    // beside the creature, on the side away from the adventurer, so that it is clear of what they are saying
-    const x = Math.max(2, Math.min(W - w - 2, t.x < t.heroX ? sx - reach - w : sx + reach)), y = Math.max(16, Math.min(H - h - 44, sy - Math.round(h / 2)));
+    // above the creature and above the adventurer, clear of both; if there is no room up there, beside the creature on the side away from the adventurer
+    const top = Math.min(at(t.x, t.top)[1], Math.abs(t.heroX - t.x) < 9 ? at(t.heroX, t.heroTop)[1] : 1e9), over = top - h - 10 >= 16;
+    const x = Math.max(2, Math.min(W - w - 2, over ? sx - Math.round(w / 2) : t.x < t.heroX ? sx - reach - w : sx + reach)), y = over ? top - h - 10 : Math.max(16, Math.min(H - h - 44, sy - Math.round(h / 2)));
     c.fillStyle = '#6a5a8a'; c.fillRect(x - 1, y - 1, w + 2, h + 2); c.fillStyle = 'rgba(22,15,34,0.94)'; c.fillRect(x, y, w, h);
     c.fillStyle = '#6a5a8a'; c.fillRect(x + 4, y + 12, w - 8, 1);
     drawText(c, health, x + w - 5 - textWidth(health), y + 3, '#ff8a9a', 1, false);

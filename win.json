@@ -1,5 +1,5 @@
 {
- "version": "0.0.36",
+ "version": "0.0.37",
  "shell": 1,
  "files": {
   "boot.js": [
@@ -67,8 +67,8 @@
    2362
   ],
   "src/area3/gen3.js": [
-   "7cc78eedfd023d9db46033a2f63f200c1f700b7f6d59fa27c0a11d3677b40f04",
-   18310
+   "3d44e83aa39b6ae29a42a85eae0963e9d43270b61ea22e1cc700720e398666a3",
+   18313
   ],
   "src/area3/index.js": [
    "a8cdafe79e85113f42bca4763d696f3c5e7ec18d16885b1208d7110ec2a8a9f1",
@@ -95,8 +95,8 @@
    36363
   ],
   "src/area4/README.md": [
-   "5c280943aa945ff0f90f9b16cfd145e63b5606259b80af56d021b37ef12ec9a2",
-   4914
+   "0ddd4e19411356385504cb665c4ea9462c5b6744f8d7948b4482e4aa67ef0709",
+   5230
   ],
   "src/area4/cloud4.js": [
    "fb271a80f5aca1e9293210645ee44eb99780cade573a713a8df14118b832a963",
@@ -115,28 +115,28 @@
    5169
   ],
   "src/area4/d20.js": [
-   "aa5d8ef083b76678294cbeca9088b6cb928e3b8f9ec59bce831005f1de22a3b5",
-   7862
+   "9a012c5698361b1f6b71839095e8fc916296575475db7159df0c71e8dadb841b",
+   8049
   ],
   "src/area4/desert4.js": [
    "346ecbda5285db7593ee9d2eced2406db19ab248add078854d3b0044a2ed3495",
    22698
   ],
   "src/area4/index.js": [
-   "1cbc3d7263a283f57384d1295c161fe26f6212b08782270ca5baae6256a07f7b",
-   1364
+   "012191c52bfd23a98e1db5d439cfabff18151b3e7c60dcdf2af00e58160bf6ce",
+   1367
   ],
   "src/area4/pieces4.js": [
-   "98f75b7b0b32133cd72baec0a65c337580eb103a49bd9e2d86702afe830cfe4e",
-   23776
+   "7c5c336a9f09bbc8991e62bf43847dd541506cae1d0a81f26b1cc6e269397bd6",
+   24516
   ],
   "src/area4/props4.js": [
-   "a1506bb904898f6d102f8451c8fa2c7526c2d6979bbb6228f7aa817d04eee075",
-   38500
+   "8dfd2f3f824658894804005866ca66586ced1fba10dd20f92267adb256ae6883",
+   38562
   ],
   "src/area4/space4.js": [
-   "16ba3db642a80a3fddbcf5d5c4706db368b9b02d1ebec2355e22c4afcac1229c",
-   17535
+   "cbd478cab2e743a3b104dbaca42df25f7bf3eb3b5ca502fa51adedda3c5a4432",
+   22856
   ],
   "src/assets.js": [
    "13b5316f1c7c45e1f1fbcd628929c9743918b3f12182e5f2111b14ba16b63d82",
@@ -147,8 +147,8 @@
    1905
   ],
   "src/atlas.js": [
-   "702d175017ea5bb76916a03b0e10bc0e028abd073ade9b902db56aecd0e2803e",
-   12834
+   "95c77aec258cc1467a90c859feace8b4ae27401d2065888beb9237d8b5cdb5dc",
+   12971
   ],
   "src/audio.js": [
    "24b6b23b7b295f409395e235d5115910bdbce8bb4667241699affec8395bf7e9",
@@ -175,8 +175,8 @@
    1220
   ],
   "src/dungeon.js": [
-   "bedc7a02407b0856b5ea5903cbc61903f460f5bff55bf8733f56e6e2ae3f495e",
-   44354
+   "962a29c85bd5c6470e6a52184dc3ae45ee45fc249afa2bd689d500c3384cae84",
+   45001
   ],
   "src/folkart.js": [
    "cbc67ac505214e0649eadea74695deff9cd0257e14507a43b36c27988253e688",
@@ -255,8 +255,8 @@
    9416
   ],
   "src/guide-data.js": [
-   "5aa75c64f07eecf512bd80a540623ddbad0566d8bea252afdc4f16abfb93aa89",
-   2104
+   "c0bb6dd172860f0f9c89bfb58490716c6ea862ede3ed9b8e15026e9795f0e87d",
+   2115
   ],
   "src/guide.js": [
    "6868187f2e7f9cc1c7d418b8310b1ecd6338c7e805cd8e7cd059d601ac57c6b9",
@@ -275,8 +275,8 @@
    22716
   ],
   "src/hud.js": [
-   "d7225f085522ac9b6e011a5aede8204b92afe2e32a226560ba2fa4d435e1470c",
-   49200
+   "9e413395bb0aeda37a44cd0947b38c6f69f66fbc83a841548b8c6350bcfb1e10",
+   49433
   ],
   "src/index.html": [
    "3ac94be2a4c1ef77e74b776d571581a648c27c5ddc718615ff98eb4377994d6f",
@@ -307,8 +307,8 @@
    3044
   ],
   "src/news.js": [
-   "a9969a1d41446885d04a1c795dfa79f84386fd7c691c8c9ab965112eb27a335d",
-   14046
+   "2cb7d066e4b016223c42e9139f4e45f0eb164067a40c7046b63cc13d406f4539",
+   14720
   ],
   "src/pace.js": [
    "2e4309a8722cb878c8eb5332c2485377be660851686e4d7fd164f66e7f9b8d88",
@@ -343,8 +343,8 @@
    7369
   ],
   "src/sim/gear.js": [
-   "c0f1d0b4fddc9767661a0a1445b8a2b71ef51acec9905d3486a8c5067483bf34",
-   28266
+   "4f90a92d906f4fbeb3a57900712898c99b4c5482037a41794b15593e016da66e",
+   28290
   ],
   "src/sim/gen.js": [
    "48a99e6169838208eeafd3f48220669d79f4b38b9dc7e07db16e0db24784225c",
@@ -363,8 +363,8 @@
    19954
   ],
   "src/sim/run.js": [
-   "10d05a7f3409022d8551b4c88bdaf1fbf52e4ebe29f74dc84178619809803067",
-   126874
+   "f468375376344977142181af448ac0edea0db046aec6802947308cbd201e68b3",
+   127003
   ],
   "src/sprite.js": [
    "f9c64672e32ab053d824260416eb98c447e7dcba02fc4410a7242b6d9918ecdc",
@@ -411,8 +411,8 @@
    7718
   ],
   "src/view.js": [
-   "de7f5a297ecc19512196aa851d2c7a148bdf60b6db0f7d18b629f423f503d009",
-   36339
+   "295df413c97a0d82c48d32aeb89901921cec83d1cd5a1b39ead3469617b3dadd",
+   36907
   ],
   "src/village.js": [
    "ec750894bc4b5091a165f5b76d5d5364e10930503169b27c7a2efba99d0b8a4a",
@@ -431,8 +431,8 @@
    6371
   ],
   "src/world.js": [
-   "0d811f1770190a9141422d842dcf444c64fa8db036d01d52cf71c22ebb660876",
-   47191
+   "dec0478b09dd258e633e8699e396498b8cb18f73f831135a67f2529e25997030",
+   48902
   ],
   "assets/blocks/bark.png": [
    "bcf6c4d5c6144ad92c7f04ffc3a08067e36b8bfcefb5e72c8ed62533363a3587",
@@ -3003,16 +3003,16 @@
    227
   ],
   "assets/sprites/moonmite.json": [
-   "422e9285967a3b7963e91d4b9c1c3435ad07f058aa9461a504d88cf70beb4d3e",
+   "0339a25036d666d94553cea5dfc23c3ac903b82f02d5a3c7c43c3a7e530eb479",
    493
   ],
   "assets/sprites/moonmite.png": [
-   "dea096f5d9017ba49c7f3cffedb73347064f0523d08d5f0c188f9ddbe1da3982",
-   1460
+   "8a015c83047215854cc8ee5b224801ce40dc3dc875ece33677a7bd727d4cda38",
+   3324
   ],
   "assets/sprites/moonmite_glow.png": [
-   "1bc9e647f6136111081157e8d280da6475a11fe2d11c39fc2663c214dedac7ec",
-   476
+   "7f5d8b9c7c4acc78b9aeb563d5edfc5dd024e463100be39cac4b5a41161d5003",
+   1071
   ],
   "assets/sprites/mossback.json": [
    "c0a7d99faaa5ee57e377c531bccbb7eae14bd9b60206033ecec7b874497b37b8",
@@ -3351,16 +3351,28 @@
    108
   ],
   "assets/sprites/starjelly.json": [
-   "8901ecfc92ef4a697df2b5a6843dbb191bb4f1617d30f4aff490c9000e8a5fec",
+   "d4034458c704e0a30b977d23ee51fbb3436e7c41cc1ecb174d7a02c48e4654b3",
    333
   ],
   "assets/sprites/starjelly.png": [
-   "7675595e21cb517f6e02df376ebcb96180d930b04fd6845b91dc45305298dca0",
-   1048
+   "9aaaf70cedb8d38bd8d919a8174ebdeb42e9e3dcf8bd3ba0b4f3d774216138e4",
+   2374
   ],
   "assets/sprites/starjelly_glow.png": [
-   "0678212263b84b9b9add99811db0e630add4bf7c4357a1755bfcd675687398ef",
-   820
+   "44be71a17feab6a0973af963c6641cae6654f2c11c2d5fd89660353060c320fe",
+   1900
+  ],
+  "assets/sprites/starmoth.json": [
+   "a950b0ff0e0f45c34c78d1dbbd7f1a28de0834fdcbb3e613dd731f7e51e8b73c",
+   320
+  ],
+  "assets/sprites/starmoth.png": [
+   "a6672b4848b9e56f4969c44ebc86cfa4163d7306a19c2715c36f4d5af419b8b9",
+   3008
+  ],
+  "assets/sprites/starmoth_glow.png": [
+   "49e4e04972bf0c9e8d8fd49a2825533c1a39b817a5d8ec68c7c49105e26b80be",
+   1845
   ],
   "assets/sprites/toadstool.json": [
    "58903d4d2bb3f15f825150c004d6a610bc7280faf159ac77840262afebaffd3f",
@@ -3387,16 +3399,16 @@
    109
   ],
   "assets/sprites/voideye.json": [
-   "978da1d436c38a58bf065be4a2a6e3591bed5aedf8e87a7721b90cf48643c6c6",
+   "16862aacd3de69d22e8e737499b1371a71884edc9fd70f24b13e80bd5adb8b33",
    334
   ],
   "assets/sprites/voideye.png": [
-   "bfff413fc42b6dfb2d9c6d9047dfff5b0ee978f1ba447ba2474e2877060ed60f",
-   1319
+   "a5d79122e91c2c1258ca31c5b751743a7de3faa97583f9af4c0ad1c6d479e399",
+   3152
   ],
   "assets/sprites/voideye_glow.png": [
-   "8e68a1002e2171a07f99d0c4431e90dbc130f327b21c30f18134039e07528937",
-   541
+   "ef162c4584d4867f971a3f6a7fcf6b9e3ee3b8f600f60dfa8da2f4dfa7d1dcfe",
+   1278
   ],
   "assets/sprites/vulture.json": [
    "92950b92c5b5ec42f259525f65af35666c873c36608a47476010417ae2b83186",
@@ -3883,7 +3895,7 @@
    1081
   ],
   "package.json": [
-   "5065771f2d7f1bca974c316c7a44a04758c505ff6eca7e86d7f8393d95dbefd3",
+   "7d8ab3c139cd0a2936f025807039ddee65acb1433fdd9dad98d8bbd51424a206",
    190
   ]
  }

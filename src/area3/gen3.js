@@ -168,7 +168,7 @@ function tryCastle(o, fail) {
   const softs = feats.filter((f) => f.soft);                   // somewhere soft to land (a deep cloud): a fall of any height onto it is safe
   if (softs.length) { g.soft = new Set(); for (const f of softs) for (let cx = f.x; cx <= f.x1; cx++) g.soft.add(f.y * W + cx); }
   if (o.openAir) floor.openAir = true;                         // floating land: a flier may hang in the open air with ground straight below it
-  if (o.theme) floor.theme = o.theme;                          // a floor in a theme of its own (the star ship at the end of the Star Road)
+  if (o.theme) floor.theme = o.theme;                          // a floor in a theme of its own (the star ship at the end of the Star Reaches)
   if (o.shipAhead) floor.shipAhead = true;
   if (o.storm) { floor.storm = true; floor.dim = o.dim ?? 0.5; } else if (o.dim !== undefined) floor.dim = o.dim;       // under a thunderstorm from end to end: the day is dim (area four's sky floors)
   if (o.outdoor && o.deepFrom === 0) floor.sunless = true;      // a floor of area four that lies wholly under the ground: no sky anywhere, though its way in comes down from above
