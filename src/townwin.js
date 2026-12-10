@@ -1206,6 +1206,11 @@ window.addEventListener('pointermove', (e) => {
   if (spin) { if (e.buttons & 2) turnTo(spin.yaw - (e.clientX - spin.x) * 0.008); else spin = null; return; }
   if (cardDrag) {                                                    // a card being dragged by its parchment
     if (e.pointerType !== 'touch' && !(e.buttons & 1)) cardDrag = null;
+    else if (cardDrag.turn) {                                   // swiped or dragged across a page of the Guide: up or left for the next page, down or right for the one before
+      const ax = (e.clientX - cardDrag.x) / hud.zoom, ay = (e.clientY - cardDrag.y) / hud.zoom, d = Math.abs(ax) > Math.abs(ay) ? ax : ay;
+      if (Math.abs(d) > 34) { guide.page = Math.max(0, (guide.page || 0) + (d < 0 ? 1 : -1)); cardDrag.x = e.clientX; cardDrag.y = e.clientY; sfx('click'); }
+      return;
+    }
     else { const W = hud.canvas.width, H = hud.canvas.height, c = cardDrag.of; c.dx = Math.max(-W * 0.45, Math.min(W * 0.45, cardDrag.dx + (e.clientX - cardDrag.x) / hud.zoom)); c.dy = Math.max(-H * 0.45, Math.min(H * 0.45, cardDrag.dy + (e.clientY - cardDrag.y) / hud.zoom)); document.body.style.cursor = 'grabbing'; return; }
   }
   if (lifted) { document.body.style.cursor = 'grabbing'; return; }
@@ -1229,7 +1234,7 @@ window.addEventListener('pointerdown', async (e) => {
     if (who && !who.within) liftTimer = setTimeout(() => { liftTimer = null; if (drag && drag.moved) return; lifted = who; drag = null; sfx('jump'); const pool = linesFor(who.id, 'lifted'); if (pool.length) say(who, pool[Math.floor(Math.random() * pool.length)]); }, 280);
     return;
   }
-  if (hit === 'guidebody') { cardDrag = { x: e.clientX, y: e.clientY, dx: guide.dx, dy: guide.dy, of: guide }; return; }      // the Guide's paper: drag it, and leave whatever is under it alone
+  if (hit === 'guidebody') { cardDrag = { x: e.clientX, y: e.clientY, dx: guide.dx, dy: guide.dy, of: guide, turn: !!guide.topic && e.clientY / hud.zoom > guide.top }; return; }      // the Guide's paper: on a topic's pages a swipe or drag turns the page, by its title bar it moves the card      // the Guide's paper: drag it, and leave whatever is under it alone
   if (hit === 'nothing') { const off = hud.outside(e.clientX, e.clientY); if (off) press(off); else if (chosen) cardDrag = { x: e.clientX, y: e.clientY, dx: chosen.dx || 0, dy: chosen.dy || 0, of: chosen }; return; }      // the parchment itself, not the town behind it; but beside a box on top of it closes that box
   press(hit);
 });

@@ -17,7 +17,7 @@ const SPARK = {            // spark colours; values above 1 glow
   bossWasp: [2.2, 0.8, 1.1], bossFrog: [0.5, 1.3, 2.0], bossCrab: [2.0, 0.8, 0.6], bossSalamander: [2.2, 1.0, 0.4], bossWisp: [2.2, 2.0, 1.0], bossGolem: [1.6, 1.3, 0.5], bossTile: [0.3, 1.8, 1.8], bossGargoyle: [2.4, 1.7, 0.5],
   bossMinotaur: [0.5, 1.9, 1.5], bossGarnet: [2.4, 0.5, 0.7],
   scorpion: [2.2, 1.1, 0.5], vulture: [1.2, 1.0, 1.4], cobra: [1.2, 2.0, 0.6], clayman: [2.2, 1.3, 0.8], bossScorpion: [1.6, 0.9, 2.4],
-  puffling: [1.8, 1.9, 2.2], skyray: [0.8, 1.3, 2.4], spark: [2.4, 2.0, 0.8], hailman: [1.3, 1.9, 2.4], bossRoc: [1.0, 1.4, 2.6],
+  puffling: [1.8, 1.9, 2.2], skyray: [0.8, 1.3, 2.4], spark: [2.4, 2.0, 0.8], hailman: [1.3, 1.9, 2.4], swift: [1.0, 1.6, 2.4], bossRoc: [1.0, 1.4, 2.6],
   moonmite: [1.2, 1.6, 2.4], starjelly: [2.2, 1.0, 2.4], voideye: [2.4, 0.6, 1.6], starmoth: [0.8, 2.2, 2.4], drone: [1.4, 1.8, 2.2], bossWarden: [0.8, 2.0, 2.4],
   wolf: [1.3, 1.5, 1.9], owl: [2.0, 1.5, 0.7], toadstool: [2.2, 0.6, 0.5], mossback: [0.7, 1.7, 0.8], bossStag: [0.5, 2.2, 1.5],
   fire: [2.6, 1.1, 0.3], water: [0.5, 1.6, 2.2], steel: [1.8, 1.8, 2.2],
@@ -187,7 +187,8 @@ export class RunView {
     if (h.state === 'gather' && Math.random() < dt * 6) this.sparks.burst(hx + h.face * 0.7, hy + 0.4, 0.2, SPARK.teal, { count: 1, speed: 1.2, life: 0.4 });
     const lift = (h.state === 'climb' || h.state === 'descend') ? (run.floor.feats || []).find((f) => f.lift && f.x === Math.floor(h.x) && h.y > f.y + 0.3 && h.y < f.top - 0.2) : null;
     const whirled = !!lift && !lift.ride, riding = !!lift && !!lift.ride;       // carried by a whirlwind, or standing on a rock that rises and sinks: not climbing
-    if (whirled) anim = 'fall'; else if (riding) anim = 'idle';
+    if (whirled || (lift && lift.bounce)) anim = 'fall'; else if (riding) anim = 'idle';
+    if (lift && lift.bounce) { const k = (hy - lift.y) / (lift.top - lift.y); hero.group.position.y = lift.y + (lift.top - lift.y) * (1 - (1 - k) * (1 - k)); }      // fast off the cloud, slowing to the top
     if (anim !== 'attack' || hero.anim !== 'attack') hero.play(anim);
     const ladder = h.state === 'climb' || h.state === 'descend';
     hero.face(whirled ? (Math.sin(t * 14) > 0 ? 1 : -1) : riding ? h.face : ladder ? 1 : h.state === 'retreat' ? -h.face : h.face, ladder && !riding);

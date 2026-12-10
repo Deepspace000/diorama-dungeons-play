@@ -49,6 +49,7 @@ export const CREATURES = {
   skyray: ['Sky ray', 'Drifts asleep in the air. It wakes when the adventurer comes near and glides at them.'],
   spark: ['Spark', 'A ball of lightning. It fades out, when nothing can hit it, then comes back bright and strikes.'],
   hailman: ['Hail giant', 'A giant of ice. It stands still, then walks up and pounds the ground.'],
+  swift: ['Storm swift', 'A small fast bird. It flies at the adventurer and pecks.'],
   bossRoc: ['The Thunder Roc', 'Boss of the Cloud Fields. A huge bird that swoops hard; calls two sparks at half health.'],
   moonmite: ['Moon mite', 'A beetle of rock with crystals on its back. It raises its jaws, then runs straight at the adventurer.'],
   starjelly: ['Star jelly', 'Floats in the dark and stings with its arms.'],

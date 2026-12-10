@@ -1,5 +1,5 @@
 {
- "version": "0.0.37",
+ "version": "0.0.38",
  "shell": 1,
  "files": {
   "boot.js": [
@@ -99,8 +99,8 @@
    5230
   ],
   "src/area4/cloud4.js": [
-   "fb271a80f5aca1e9293210645ee44eb99780cade573a713a8df14118b832a963",
-   16868
+   "db9b7bc41cde77e79f872c9de0052bc2bc66dfdcf9e26313b2183e71b9b8bfbc",
+   26082
   ],
   "src/area4/d17.js": [
    "5eed2298b3a9056351b20a74d2ebd2dbf2f4edbef9444d23f95e1a0402abe0d3",
@@ -111,8 +111,8 @@
    5823
   ],
   "src/area4/d19.js": [
-   "9b00f5eb38812a83ebf1fcec0ce9b7f99114c5f37523b273c652d364123e67f6",
-   5169
+   "9a848a992eb6c7f406a9007f46cf5ecb22268252473aa31f3f4c0f3bfc81128a",
+   5748
   ],
   "src/area4/d20.js": [
    "9a012c5698361b1f6b71839095e8fc916296575475db7159df0c71e8dadb841b",
@@ -127,8 +127,8 @@
    1367
   ],
   "src/area4/pieces4.js": [
-   "7c5c336a9f09bbc8991e62bf43847dd541506cae1d0a81f26b1cc6e269397bd6",
-   24516
+   "de8e9e6559d78ee2d0760993f41ac6642a5ef4fbca0c6adef29ee6b64426812f",
+   26434
   ],
   "src/area4/props4.js": [
    "8dfd2f3f824658894804005866ca66586ced1fba10dd20f92267adb256ae6883",
@@ -147,8 +147,8 @@
    1905
   ],
   "src/atlas.js": [
-   "95c77aec258cc1467a90c859feace8b4ae27401d2065888beb9237d8b5cdb5dc",
-   12971
+   "38927fa046a7db14c15c5d3a869110ac3b464f289b63fe969b536fe11005d96c",
+   13057
   ],
   "src/audio.js": [
    "24b6b23b7b295f409395e235d5115910bdbce8bb4667241699affec8395bf7e9",
@@ -255,16 +255,16 @@
    9416
   ],
   "src/guide-data.js": [
-   "c0bb6dd172860f0f9c89bfb58490716c6ea862ede3ed9b8e15026e9795f0e87d",
-   2115
+   "17708ebb0464cc6693d8fbe29e6b0bb7313f51bbbcc9c8c473357e1b8faa1706",
+   2123
   ],
   "src/guide.js": [
    "6868187f2e7f9cc1c7d418b8310b1ecd6338c7e805cd8e7cd059d601ac57c6b9",
    26405
   ],
   "src/guidewin.js": [
-   "890952040629f257cb78b0658ba9c6474e0ead80d9af823ae8f20e13a2491d55",
-   17527
+   "31d086fd8f31944d2010c59b7f13ddd7087728c654a7e90dd6eb97e9ecb96fba",
+   17628
   ],
   "src/hillprops.js": [
    "a4546b358fad9d5c01c8f7f498d5f8aa3098bfd9756571fea0208e543618023b",
@@ -275,8 +275,8 @@
    22716
   ],
   "src/hud.js": [
-   "9e413395bb0aeda37a44cd0947b38c6f69f66fbc83a841548b8c6350bcfb1e10",
-   49433
+   "2c2435512fb9651cb0f30e9302dee2a0a4c2d781d10e67a288bb2e45b53d4421",
+   50324
   ],
   "src/index.html": [
    "3ac94be2a4c1ef77e74b776d571581a648c27c5ddc718615ff98eb4377994d6f",
@@ -307,8 +307,8 @@
    3044
   ],
   "src/news.js": [
-   "2cb7d066e4b016223c42e9139f4e45f0eb164067a40c7046b63cc13d406f4539",
-   14720
+   "1a8ff9b20bb86bc1925cd93737aca2c27c45b1f1d005590f7cb1e45ddd2c63e4",
+   15833
   ],
   "src/pace.js": [
    "2e4309a8722cb878c8eb5332c2485377be660851686e4d7fd164f66e7f9b8d88",
@@ -343,8 +343,8 @@
    7369
   ],
   "src/sim/gear.js": [
-   "4f90a92d906f4fbeb3a57900712898c99b4c5482037a41794b15593e016da66e",
-   28290
+   "3856798914d18709f726450fcd7cbb8180ace16447bff3b5a1a36e7d4843476e",
+   28313
   ],
   "src/sim/gen.js": [
    "48a99e6169838208eeafd3f48220669d79f4b38b9dc7e07db16e0db24784225c",
@@ -363,8 +363,8 @@
    19954
   ],
   "src/sim/run.js": [
-   "f468375376344977142181af448ac0edea0db046aec6802947308cbd201e68b3",
-   127003
+   "e299e77ffd9a13e2f90ec3cbb95c8124624a96345666876b8eea18c72f57d5a6",
+   128453
   ],
   "src/sprite.js": [
    "f9c64672e32ab053d824260416eb98c447e7dcba02fc4410a7242b6d9918ecdc",
@@ -403,16 +403,16 @@
    9850
   ],
   "src/townwin.js": [
-   "f6a27b4b5dbbe8b3e0e72e6c6d3543b714d8c00f4ec3a6dca14e32d1caec1f32",
-   179128
+   "0c57bc5e1f4e4079a6d51f7444c00a3f51e54c95a5d6cb4729e27d3035c1337d",
+   179791
   ],
   "src/trapview.js": [
    "13faf86548eb9638b4de45cdd22a8ea1febb773ac040633bb565447a105d192b",
    7718
   ],
   "src/view.js": [
-   "295df413c97a0d82c48d32aeb89901921cec83d1cd5a1b39ead3469617b3dadd",
-   36907
+   "4eff5596c63424ce25b3dc167867b68bd38ce18b7548f3b0a17ca00204bea8e6",
+   37163
   ],
   "src/village.js": [
    "ec750894bc4b5091a165f5b76d5d5364e10930503169b27c7a2efba99d0b8a4a",
@@ -431,8 +431,8 @@
    6371
   ],
   "src/world.js": [
-   "dec0478b09dd258e633e8699e396498b8cb18f73f831135a67f2529e25997030",
-   48902
+   "33ca8db8b2801a7b687da4526d95589a77967a139d1ec750d74094833d2d6b38",
+   51037
   ],
   "assets/blocks/bark.png": [
    "bcf6c4d5c6144ad92c7f04ffc3a08067e36b8bfcefb5e72c8ed62533363a3587",
@@ -3374,6 +3374,18 @@
    "49e4e04972bf0c9e8d8fd49a2825533c1a39b817a5d8ec68c7c49105e26b80be",
    1845
   ],
+  "assets/sprites/swift.json": [
+   "025ed3258393c67892d71720c0f31ef3098663508fa22db39ac59259ee01baf0",
+   334
+  ],
+  "assets/sprites/swift.png": [
+   "35e77974ec0ad51ff537ede784963ef608c9011291ee7d4832b34d59dc0779fd",
+   1863
+  ],
+  "assets/sprites/swift_glow.png": [
+   "8ff1dd51f25f1f6a76fa0f83bb9b557bccfbf1aa6a4c31b32649ea72c476cb37",
+   302
+  ],
   "assets/sprites/toadstool.json": [
    "58903d4d2bb3f15f825150c004d6a610bc7280faf159ac77840262afebaffd3f",
    437
@@ -3895,7 +3907,7 @@
    1081
   ],
   "package.json": [
-   "7d8ab3c139cd0a2936f025807039ddee65acb1433fdd9dad98d8bbd51424a206",
+   "c1724c84aa3f36840cbf6658adf14ce2b93092d503b6b5c7a7e578ed1a802134",
    190
   ]
  }

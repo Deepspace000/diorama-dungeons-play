@@ -394,15 +394,22 @@ export class Hud {
       if (!this.report) place('nudges', view.nudges ? 'Nudges on' : 'Nudges off');
       if (view.nudges && !this.report) place('retreat', 'Call back', this.warnT > 0 && Math.floor(this.time * 3) % 2 ? { fill: 'rgba(150,40,50,0.95)', edge: '#ffb0a8', color: '#ffffff' } : undefined);
       // where and when, shortened if the window is too narrow to fit it beside the buttons
-      const long = `Level ${L.level}  ${L.name}  ${view.floors > 1 ? `Floor ${view.floor}/${view.floors}  ` : ''}${mm}:${ss}`, topY = textWidth(long) < bx - 12 || bx > 40 ? 8 : 22;
-      drawText(c, textWidth(long) < bx - 12 ? long : `${mm}:${ss}`, 8, topY, '#cfc8e8');
+      const long = `Level ${L.level}  ${L.name}  ${view.floors > 1 ? `Floor ${view.floor}/${view.floors}  ` : ''}${mm}:${ss}`, fits = textWidth(long) < bx - 12, topY = fits || bx > 40 ? 8 : 22;
+      const clock = `${mm}:${ss}`, brief = view.floors > 1 ? `Floor ${view.floor}/${view.floors}  ${clock}` : clock, room = topY === 8 ? bx - 12 : W - 16, where = `Level ${L.level}  ${L.name}`, more = fits ? 0 : 12;
+      const plate = (text, y) => { c.fillStyle = 'rgba(14,9,28,0.66)'; c.fillRect(4, y - 3, textWidth(text) + 8, 12); drawText(c, text, 8, y, '#ece6fa'); };      // on a dark plate: a pale sky behind it hid the words
+      if (fits) plate(long, topY);
+      else {                                                   // two lines: the floor and the clock, then the dungeon under them
+        const both = textWidth(brief) < room, fl = both || view.floors < 2 ? '' : `  Floor ${view.floor}/${view.floors}`;      // the floor goes below if it does not fit beside the buttons
+        plate(both ? brief : clock, topY);
+        plate([where + fl, L.name + fl, `Level ${L.level}` + fl].find((s) => textWidth(s) < W - 16) || fl.trim() || L.name, topY + 12);
+      }
       // how many monsters still live in this dungeon: a box of its own under the top line, with the number writ large
       const mon = view.monsters, monH = mon ? 24 : 0;
-      if (mon) { const n = String(mon.left), of = `of ${mon.max}`, w = 8 + textWidth('Monsters') + 8 + textWidth(n, 2) + 6 + textWidth(of) + 8, y0 = topY + 12;
+      if (mon) { const n = String(mon.left), of = `of ${mon.max}`, w = 8 + textWidth('Monsters') + 8 + textWidth(n, 2) + 6 + textWidth(of) + 8, y0 = topY + 12 + more;
         c.fillStyle = '#8a744e'; c.fillRect(7, y0 - 1, w + 2, 22); c.fillStyle = 'rgba(14,9,28,0.92)'; c.fillRect(8, y0, w, 20);
         drawText(c, 'Monsters', 16, y0 + 6, '#cfc8e8'); drawText(c, n, 16 + textWidth('Monsters') + 8, y0 + 3, mon.left ? '#ffcb52' : '#92e56c', 2); drawText(c, of, 16 + textWidth('Monsters') + 8 + textWidth(n, 2) + 6, y0 + 6, '#9a92b8'); }
       // what they have been asked to see to down here
-      (view.quests || []).forEach((q, i) => { const done = q.got >= q.n; drawText(c, `★ ${q.title}${q.n > 1 ? ` ${q.got}/${q.n}` : ''}${done ? ': done' : ''}`, 8, (textWidth(long) < bx - 12 || bx > 40 ? 20 : 34) + monH + i * 11, done ? '#92e56c' : '#ffe36a'); });
+      (view.quests || []).forEach((q, i) => { const done = q.got >= q.n; drawText(c, `★ ${q.title}${q.n > 1 ? ` ${q.got}/${q.n}` : ''}${done ? ': done' : ''}`, 8, (fits || bx > 40 ? 20 : 34) + more + monH + i * 11, done ? '#92e56c' : '#ffe36a'); });
     }
     if (view.look && !this.report) this.drawLook(view.look, W);
     if (view.veil > 0) { c.fillStyle = `rgba(4,2,10,${Math.min(1, view.veil)})`; c.fillRect(0, 0, W, H); if (view.floors > 1 && view.veil > 0.25) { const text = `Floor ${view.floor}`; drawText(c, text, Math.round((W - textWidth(text, 2)) / 2), Math.round(H / 2) - 8, '#cfc8e8', 2); } }

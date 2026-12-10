@@ -173,7 +173,7 @@ function header(c, x, y, w, colour, title, icon) {
 
 export function drawGuide(hud, g, W, H) {
   const c = hud.ctx, w = Math.min(WIDE, W - 12), h = Math.min(TALL, H - 16), x0 = W - w - 8, y0 = 26;
-  const x = clamp(x0 + Math.round(g.dx || 0), 4, W - w - 4), y = clamp(y0 + Math.round(g.dy || 0), 8, Math.max(8, H - h - 6)); g.dx = x - x0; g.dy = y - y0;      // it cannot be dragged off the window
+  const x = clamp(x0 + Math.round(g.dx || 0), 4, W - w - 4), y = clamp(y0 + Math.round(g.dy || 0), 8, Math.max(8, H - h - 6)); g.dx = x - x0; g.dy = y - y0; g.top = y + HEAD;      // it cannot be dragged off the window; g.top: below it, on a topic's pages, a drag turns the page instead of moving the card
   const others = hud.buttons, box = hud.dialog; hud.buttons = [];
   hud.panel(x, y, w, h); hud.dialog = box; hud.cross('guide:shut', x + w, y);
   const topic = g.topic ? topicOf(g.topic) : null, left = x + 12, width = w - 24, foot = y + h - 20;
@@ -190,7 +190,7 @@ export function drawGuide(hud, g, W, H) {
       hud.buttons.push({ id: `guide:go:${T.id}`, x: bx, y: by, w: bw, h: pitch - 1 });
     });
     // a goat walks up and down along the foot of the page
-    const tip = 'Drag this card by its paper.', from = textWidth(tip) + 6, span = width - from - 28, lap = (now() * 12) % (span * 2), gx = left + from + (lap < span ? lap : span * 2 - lap);
+    const tip = 'Swipe a page to turn it.', from = textWidth(tip) + 6, span = width - from - 28, lap = (now() * 12) % (span * 2), gx = left + from + (lap < span ? lap : span * 2 - lap);
     drawText(c, tip, left, y + h - 14, FAINT, 1, false);
     paint(c, 's:goat1', Math.round(gx), y + h - 31, 26, { backed: false, face: lap < span ? 1 : -1 });
   } else {

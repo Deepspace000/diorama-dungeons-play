@@ -115,10 +115,11 @@ export const MOBS = {
   cobra:      { hp: 10, atk: 2.9, r: 0.38, xp: 7, gold: 9, weak: 'slash', resist: 'bash', speed: 0.9, atkCd: 1.5, mind: 'sporeling' },
   clayman:    { hp: 20, atk: 3.9, r: 0.5, xp: 9, gold: 13, weak: 'bash', resist: 'stab', speed: 0.7, atkCd: 2.5, mind: 'golem' },
   bossScorpion: { hp: 125, atk: 5.2, r: 1.3, xp: 80, gold: 210, weak: 'bash', resist: 'slash', speed: 1.15, atkCd: 2.4, crush: 0.9, among: 1.2, rank: 'boss', mind: 'beetle', brood: 'scorpion' },
-  puffling:   { hp: 13, atk: 3.6, r: 0.45, xp: 8, gold: 11, weak: 'slash', resist: 'bash', speed: 1.25, atkCd: 1.4, mind: 'beetle' },
-  skyray:     { hp: 10, atk: 3.3, r: 0.42, xp: 8, gold: 11, weak: 'stab', resist: 'slash', atkCd: 1.4, mind: 'bat', flies: true },
-  spark:      { hp: 9, atk: 3.2, r: 0.36, xp: 8, gold: 11, weak: 'bash', resist: 'stab', atkCd: 1.5, mind: 'wisp', flies: true },
-  hailman:    { hp: 22, atk: 4.2, r: 0.5, xp: 10, gold: 14, weak: 'bash', resist: 'slash', speed: 0.7, atkCd: 2.5, mind: 'golem' },
+  puffling:   { hp: 10, atk: 3.05, r: 0.45, xp: 8, gold: 11, weak: 'slash', resist: 'bash', speed: 1.25, atkCd: 1.4, mind: 'beetle' },
+  skyray:     { hp: 8, atk: 2.85, r: 0.42, xp: 8, gold: 11, weak: 'stab', resist: 'slash', atkCd: 1.4, mind: 'bat', flies: true },
+  spark:      { hp: 7, atk: 2.75, r: 0.36, xp: 8, gold: 11, weak: 'bash', resist: 'stab', atkCd: 1.5, mind: 'wisp', flies: true },
+  hailman:    { hp: 18, atk: 3.7, r: 0.5, xp: 10, gold: 14, weak: 'bash', resist: 'slash', speed: 0.7, atkCd: 2.5, mind: 'golem' },
+  swift:      { hp: 7, atk: 2.75, r: 0.6, xp: 8, gold: 11, weak: 'slash', resist: 'bash', atkCd: 1.3, mind: 'wasp', flies: true },
   bossRoc:    { hp: 80, atk: 3.2, r: 1.3, xp: 90, gold: 230, weak: 'stab', resist: 'bash', atkCd: 2.6, crush: 0.9, rank: 'boss', mind: 'bat', flies: true, brood: 'spark' },
   moonmite:   { hp: 11, atk: 2.8, r: 0.8, xp: 9, gold: 12, weak: 'bash', resist: 'slash', speed: 1.3, atkCd: 1.4, mind: 'beetle' },
   starjelly:  { hp: 8, atk: 2.2, r: 0.7, xp: 9, gold: 12, weak: 'slash', resist: 'bash', atkCd: 1.6, mind: 'wasp', flies: true },
@@ -189,7 +190,7 @@ export class DungeonRun {
     this.drunkFor = heroSave.drunk || 0;    // seconds of the run they will still be feeling their last drink
     if (heroSave.limber) { this.hero.atk = Math.round(this.hero.atk * 1.05 * 10) / 10; this.hero.speed *= 1.06; }      // fresh from exercise
     if (opts.weak) { this.hero.hp = this.hero.hpMax = 9; this.hero.atk = 2; }      // testing aid: an underpowered hero
-    this.hero.handsMax = GOD_HAND.strikes(heroSave.hand || 0); this.hero.hands = this.hero.handsMax; this.pointedAt = -9; this.goSee = null; this.orders = { given: 0, kept: 0 }; this.popLeft = opts.left > 0 ? opts.left : null;      // the player's hand: strikes left, when it last pointed, and what it sent them to look at
+    this.hero.handsMax = GOD_HAND.strikes(heroSave.hand || 0); this.hero.hands = this.hero.handsMax; this.pointedAt = -9; this.goSee = null; this.goVia = null; this.orders = { given: 0, kept: 0 }; this.popLeft = opts.left > 0 ? opts.left : null;      // the player's hand: strikes left, when it last pointed, and what it sent them to look at
     this.startHp = this.hero.hpMax;
     // Companions who came along. They walk in the leader's steps, and when there is a fight each picks
     // their own creature and goes for it. Their spare pack slots carry for everyone.
@@ -450,11 +451,16 @@ export class DungeonRun {
     const t = this.traps.find((q) => !q.spent && x > q.x0 - 0.7 && x < q.x1 + 1.7 && Math.abs(q.y - y) < 1.6);
     if (t) { if (!t.seen) { t.rolled = true; t.seen = true; this.emit('trapSeen', { trap: t.i, x: (t.x0 + t.x1 + 1) / 2, y: t.y }); this.order(true); } this.say('pointTrap'); stop(0.7); return true; }
     // something worth walking over to: a ladder, or wherever the dungeon has a thing to stop at (a chest, a cocoon, a spring)
-    const cx = Math.floor(x), cy = Math.floor(y), ladder = [0, 1, -1].map((dy) => (this.grid.ladder(cx, cy + dy) ? this.nav.node(cx, cy + dy) : null)).find(Boolean);
+    const cx = Math.floor(x), cy = Math.floor(y); let ladder = [0, 1, -1].map((dy) => (this.grid.ladder(cx, cy + dy) ? this.nav.node(cx, cy + dy) : null)).find(Boolean), via = null;
+    if (ladder) {                                              // a ladder pointed at is a ladder to climb: to the end of it nearer them, then along it to the other end (never a jump down beside it)
+      let lo = ladder.y, hi = ladder.y; const on = (yy) => this.grid.ladder(cx, yy) && this.nav.node(cx, yy);
+      while (on(lo - 1)) lo--; while (on(hi + 1)) hi++;
+      const a = this.nav.node(cx, lo), b = this.nav.node(cx, hi), top = Math.abs(hi - h.y) < Math.abs(lo - h.y); via = top ? b : a; ladder = top ? a : b;
+    }
     const thing = this.floor.stops.find((s) => s.standAt && Math.abs(s.standAt[0] + 0.5 - x) < 1.6 && Math.abs(s.standAt[1] - y) < 2);
-    const to = ladder || (thing ? this.nav.node(thing.standAt[0], thing.standAt[1]) : null);
-    if (to && calm && this.secret.state !== 'wanted' && this.secret.state !== 'open' && Math.abs(to.x + 0.5 - h.x) < 9 && Math.abs((to.h ?? to.y) - h.y) < 5 && Math.abs(to.x + 0.5 - h.x) > 1.2 && this.nav.path(h.node, to)) {
-      this.goSee = to; this.replan = true; this.order(false); this.say('pointThing'); return true;      // kept when they get there
+    const to = ladder || (thing ? this.nav.node(thing.standAt[0], thing.standAt[1]) : null), near = via || to;
+    if (to && calm && this.secret.state !== 'wanted' && this.secret.state !== 'open' && Math.abs(near.x + 0.5 - h.x) < 9 && Math.abs((near.h ?? near.y) - h.y) < 5 && (via ? via !== to : Math.abs(to.x + 0.5 - h.x) > 1.2) && this.nav.path(h.node, near)) {
+      this.goSee = to; this.goVia = via; this.replan = true; this.order(false); this.say('pointThing'); return true;      // kept when they get there
     }
     if (to) this.order(false);                                 // sent to look at something, and too busy or too far off to go
     this.say(to ? 'pointThing' : 'pointed'); stop(to ? 0.6 : 0.9);
@@ -931,7 +937,12 @@ export class DungeonRun {
     if (!h.node) { this.route = [{ node: nav.node(f.start.x, f.start.y), kind: 'climb' }]; this.seg = 0; return; }
     const at = (xy) => nav.node(xy[0], xy[1]);
     if (this.goSee) {                                         // sent to look at something by the player's hand: there, a moment's look, and on
-      const to = this.goSee, way = nav.path(h.node, to); this.goSee = null;
+      const to = this.goSee, via = this.goVia; let way = nav.path(h.node, via || to); this.goSee = null; this.goVia = null;
+      if (way && via) {                                        // a ladder: along it from the near end to the far one
+        const rest = [], s = Math.sign(to.y - via.y); let from = via, whole = true;
+        for (let yy = via.y + s; yy !== to.y + s; yy += s) { const n = nav.node(via.x, yy); if (!n || !n.ladder) { whole = false; break; } rest.push({ node: n, kind: 'climb', fall: 0, from }); from = n; }
+        way = whole ? way.concat(rest) : nav.path(h.node, to);
+      }
       if (way) { this.route = way; this.seg = 0; this.arriveDo = () => { this.orders.kept++; this.say('pointArrive'); this.doAct('muse', 1.0, () => {}); }; return; }
     }
     let target = null, act = null;
@@ -1027,7 +1038,8 @@ export class DungeonRun {
     const B = step.node, A = h.node, bx = B.x + 0.5, slow = h.web > 0 ? 0.5 : 1;
     if (step.kind === 'climb') {
       h.state = 'climb'; h.x += (bx - h.x) * Math.min(1, dt * 12);
-      const d = B.h - h.y, mv = CLIMB * slow * dt;
+      const quick = (this.floor.feats || []).some((f) => f.bounce && f.x === B.x && B.y >= f.y && B.y <= f.top) ? 4 : 1;      // thrown up by a springy cloud
+      const d = B.h - h.y, mv = CLIMB * quick * slow * dt;
       if (Math.abs(d) <= mv) { h.y = B.h; h.x = bx; this.arrive(B); } else h.y += Math.sign(d) * mv;
       return;
     }

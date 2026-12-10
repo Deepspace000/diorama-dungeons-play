@@ -265,6 +265,31 @@ export const DESERT = {
 // A `void` feat marks a gap that is open sky right down (its bottom is deep enough that nobody steps into it).
 const DEEP = 9;
 export const CLOUD = {
+  // a small cloud that rises and sinks between two ledges and carries the adventurer (cloud4.js draws it)
+  cloudlift(L, a, y, r, o) { return SPACE.rocklift(L, a, y, r, o); },
+  // a springy cloud: whoever steps on it is thrown up to a high ledge (to the game a ladder that is climbed very fast)
+  bounce(L, a, y, r) {
+    const U = pick(r, 6, 10), w = pick(r, 12, 15), y1 = y + U;
+    for (let k = a; k <= a + 4; k++) { L.air(k, k, y, y1 + SKY); stand(L, k, y, 3); }
+    L.carve(a + 5, a + 5, y, y1 + SKY); L.ladder(a + 5, y, y1);
+    for (let k = a + 6; k < a + w; k++) { L.air(k, k, y1, y1 + SKY); stand(L, k, y1, 3); if (k > a + 7 && k % 2 === 0 && k < a + w - 1) L.place(k, y1, 7); }
+    L.place(a + 1, y, 7);
+    L.feat('bounce', a + 5, y, { top: y1, lift: true, ride: true, bounce: true });
+    return { w, y: y1 };
+  },
+  // a high thin walk with open sky right down under it: narrow slabs of cloud one block thick, short gaps to leap
+  highwalk(L, a, y, r) {
+    const n = pick(r, 3, 5), spans = []; let i = a + 3, h = y;
+    for (let k = 0; k < n; k++) { const gap = k ? pick(r, 1, 2) : 0, pw = pick(r, 4, 8); if (k) h = Math.max(y - 1, Math.min(y + 2, h + pick(r, -1, 1))); spans.push({ i0: i + gap, i1: i + gap + pw - 1, h }); i += gap + pw; }
+    const w = i - a + 3, end = spans[spans.length - 1].h;
+    L.air(a, a + w - 1, y - 2, y + SKY + 3);
+    for (let k = a; k < a + 3; k++) stand(L, k, y, 3);
+    L.carve(a + 3, a + w - 4, y - DEEP - 2, y + 2);
+    for (const s of spans) { for (let k = s.i0; k <= s.i1; k++) { L.rock(k, k, s.h - 1, s.h - 1); L.carve(k, k, s.h, y + SKY + 3); } if (s.i1 - s.i0 >= 4) L.place(s.i0 + 2, s.h, 7); }
+    for (let k = a + w - 3; k < a + w; k++) { L.carve(k, k, end, y + SKY + 3); L.rock(k, k, end - 3, end - 1); }
+    L.feat('highwalk', a + 3, y, { i1: a + w - 4, top: y + SKY }); L.feat('void', a + 3, y - DEEP - 2, { i1: a + w - 4 });
+    return { w, y: end };
+  },
   trail: WOOD.trail, glade: WOOD.glade, cliff: WOOD.cliff, stream: WOOD.stream, arena: WOOD.arena,
 
   // a bridge of rainbow over open sky

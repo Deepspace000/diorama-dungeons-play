@@ -170,6 +170,7 @@ export function buildWorld(floor, { seed: floorSeed = 1, daylight = true, theme 
   // the things an adventurer stops at give off light too
   for (const s of level.stops) {
     if (s.type === 'fountain') { addLight('cyan', s.x, s.y + 0.8, 0.5, 5, 7); halos.push({ color: 'cyan', x: s.x, y: s.y + 0.7, z: 0.2, size: 2.2 }); }
+    else if (s.type === 'exit') addLight('violet', s.x, (s.standAt ? s.standAt[1] : s.y) + 1, 0.8, 4, 6);
     else if (s.type === 'treasure') addLight('gold', s.x, s.y + 0.6, 0.6, 3.2, 5);
     else if (s.type === 'chest') addLight('gold', s.x, s.y + 0.6, 0.6, 1.8, 4);
     else if (s.type === 'gather') addLight(s.item === 'glowcap' ? 'teal' : 'cyan', s.x, s.y + 0.5, 0.3, 2.4, 4.5);
@@ -448,6 +449,19 @@ export function buildWorld(floor, { seed: floorSeed = 1, daylight = true, theme 
   }
 
   const frames = [];                                         // what the scenery wants done every frame (lightning, whirlwinds): functions of the time
+  // The way down to the next floor: a black hole at the foot of its ladder, in every dungeon. It stands in front of the
+  // rock, so whoever climbs down goes into it and is gone.
+  for (const s of level.stops) if (s.type === 'exit') {
+    const g2 = new THREE.Group(), basic = (c, o = {}) => new THREE.MeshBasicMaterial({ color: c, fog: false, ...o }), fireM = basic(0xffb050);
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.72, 18, 12).scale(1, 1, 0.3), basic(0x000000));
+    const fire = new THREE.Mesh(new THREE.TorusGeometry(0.92, 0.06, 6, 32), fireM), glow = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.08, 6, 32), basic(0x9a50ff, { transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }));
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.06, 6, 36), basic(0xc8a0ff));      // a bright edge round the dark: without it the hole is lost against dark rock from far off
+    fire.rotation.x = 1.25; glow.rotation.x = 1.3; g2.add(ball, rim, fire, glow);
+    const bits = []; for (let k = 0; k < 12; k++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.07), fireM); g2.add(m); bits.push([m, k * 0.524, 0.6 + (k % 5) * 0.18]); }
+    const fy = s.standAt ? s.standAt[1] : s.y, fx = Math.floor(s.x), clear = ![[-1, 0], [1, 0], [-1, 1], [1, 1]].some(([dx, dy]) => rock(fx + dx, fy + dy));      // open air round the foot of the ladder (floating land): the hole can stand where the ladder is
+    g2.position.set(s.x, fy + 0.6, clear ? 0.45 : 1.9); if (!clear) g2.scale.setScalar(0.56); group.add(g2);      // in front of the rock it stands nearer the eye, so it is drawn smaller to look the same size      // just a little wider than the ladder group.add(g2);
+    frames.push((t) => { fire.rotation.z = t * 1.4; glow.rotation.z = -t * 0.7; for (const [m, a, sp] of bits) { const f = 1 - ((t * 0.3 * sp + a) % 1), rad = 0.6 + f * 0.7, ang = a + t * 3 * sp; m.position.set(Math.cos(ang) * rad, Math.sin(ang) * rad * 0.5, Math.sin(ang) * rad * 0.3); } });
+  }
   if (bobs.length) frames.push((t) => { for (const b of bobs) { b.dy = Math.sin(t * b.speed + b.phase) * b.amp; if (b.group) b.group.position.y = b.dy; } });
   if (furnish) furnish({ add, box, propRock, wood, rope, capMats, gemMats, group, takesBakedLight, onFrame: (fn) => frames.push(fn), bobs, who });
   if (V) {                                                 // windows and lanterns of the little houses: they shine by themselves

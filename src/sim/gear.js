@@ -222,7 +222,7 @@ export const CREATURE = {
   bossMinotaur: 'the Brazen Minotaur', bossGarnet: 'the Garnet King',
   wolf: 'wolves', owl: 'owls', toadstool: 'toadstools', mossback: 'mossbacks', bossStag: 'the Stag of the Old Wood',
   scorpion: 'scorpions', vulture: 'vultures', cobra: 'cobras', clayman: 'clay guardians', bossScorpion: 'the Scorpion Queen',
-  puffling: 'cloud sprites', skyray: 'sky rays', spark: 'sparks', hailman: 'hail giants', bossRoc: 'the Thunder Roc',
+  puffling: 'cloud sprites', skyray: 'sky rays', spark: 'sparks', hailman: 'hail giants', swift: 'storm swifts', bossRoc: 'the Thunder Roc',
   moonmite: 'moon mites', starjelly: 'star jellies', voideye: 'void eyes', starmoth: 'star moths', drone: 'drones', bossWarden: 'the Warden of the Ship',
 };
 
