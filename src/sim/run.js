@@ -8,7 +8,7 @@
 import { Nav } from './grid.js';
 import { rng } from './rng.js';
 import { Narrator, misplaced } from './barks.js';
-import { WEAPONS, PACKS, STACK, POTION, HARM_KIND, KNOW_AT, STYLES, KIN, DRUNK, slotsUsed, gearOf, kitOf, plainOf, armourFor, armourOf, armOf, draughtWorth } from './gear.js';
+import { WEAPONS, PACKS, STACK, POTION, HARM_KIND, KNOW_AT, STYLES, KIN, DRUNK, slotsUsed, gearOf, kitOf, plainOf, armourFor, armourOf, armOf, draughtWorth, GOD_HAND } from './gear.js';
 import { slur, talkNow } from './barks.js';
 import { BUTT } from '../game/goats.js';
 import { PETS, petGrow } from '../game/pets.js';
@@ -22,7 +22,8 @@ const LEAD_PULL = 2.8, LEAD_SHARE = 0.45;
 // In a party anyone may say these; the rest belong to whoever it happened to. Lines never run into each other:
 // after one, the others wait until it has been read. Now and then somebody answers with a word (BARKS.reply).
 const CHATTER = new Set(['idle', 'idleHills', 'kill', 'cleanFight', 'deeper', 'place', 'arrive', 'stairs', 'treasure', 'bossHalf', 'bossSplit', 'trapSee', 'splash', 'mateOut', 'mateMissed']);
-const SPEAK_ANYWAY = new Set(['fall', 'rise', 'mateOut', 'levelUp', 'retreat', 'tooHard']), REPLY = { chance: 0.3, after: 0.3 };
+const SPEAK_ANYWAY = new Set(['fall', 'rise', 'mateOut', 'levelUp', 'retreat', 'tooHard', 'poked', 'lifted', 'dropped', 'pointed', 'pointTrap', 'pointBoss', 'pointMob', 'pointThing', 'pointArrive', 'smite']), REPLY = { chance: 0.3, after: 0.3 };
+const LIFT = { most: 5, again: 10 };      // how long the hand may hold the adventurer up, and how long before it may again (seconds)
 const MATE_GAP = 10;      // steps of the leader's trail between one member of a party and the next
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -165,6 +166,7 @@ export class DungeonRun {
     this.drunkFor = heroSave.drunk || 0;    // seconds of the run they will still be feeling their last drink
     if (heroSave.limber) { this.hero.atk = Math.round(this.hero.atk * 1.05 * 10) / 10; this.hero.speed *= 1.06; }      // fresh from exercise
     if (opts.weak) { this.hero.hp = this.hero.hpMax = 9; this.hero.atk = 2; }      // testing aid: an underpowered hero
+    this.hero.handsMax = GOD_HAND.strikes(heroSave.hand || 0); this.hero.hands = this.hero.handsMax; this.pointedAt = -9; this.goSee = null; this.popLeft = opts.left > 0 ? opts.left : null;      // the player's hand: strikes left, when it last pointed, and what it sent them to look at
     this.startHp = this.hero.hpMax;
     // Companions who came along. They walk in the leader's steps, and when there is a fight each picks
     // their own creature and goes for it. Their spare pack slots carry for everyone.
@@ -390,6 +392,44 @@ export class DungeonRun {
     return m;
   }
 
+  // The player's hand points at a place. A creature there is struck if there are god-hand strikes left; otherwise the adventurer
+  // answers according to what it is, stops a moment if nothing is pressing (which costs them the time), and may walk over to
+  // something worth a look. A trap pointed at is a trap seen.
+  point(x, y) {
+    const h = this.hero; if (!Number.isFinite(x) || !Number.isFinite(y) || this.t < this.pointedAt + 1.2) return false;
+    this.pointedAt = this.t; this.nudgesUsed++;
+    if (Math.abs(x - h.x) < 0.7 && y > h.y - 0.3 && y < h.y + 2.1) { this.say('poked'); h.hurt = Math.max(h.hurt, 0.12); return true; }      // a tap on the adventurer themself
+    const calm = !this.fight && !h.act && !h.attack && !h.falling && !h.leap && !h.dodge && !h.downed && h.node && h.node.floor && !h.node.ladder && !this.nearestThreat();
+    const stop = (sec) => { if (calm) { h.face = Math.sign(x - h.x) || h.face; this.doAct('muse', sec, () => {}); } };
+    let m = null, md = Infinity;
+    for (const q of this.mobs) { if (q.dead) continue; const d = Math.hypot(q.x - x, (q.span ? q.y + q.r * 0.7 : q.y) - y); if (d < q.r + 0.7 && d < md) { md = d; m = q; } }
+    if (m && h.hands > 0 && m.awake && !(m.safe > 0)) {      // the god hand comes down on it
+      const dmg = Math.max(2, Math.round(this.might(h) * GOD_HAND.hit)); h.hands--; m.hp -= dmg; m.flash = 0.2;
+      this.emit('smite', { id: m.id, kind: m.kind, x: m.x, y: m.span ? m.y + m.r : m.y, dmg, left: h.hands });
+      if (m.rank === 'boss' && !this.flags.bossHalf && m.hp > 0 && m.hp <= m.hpMax / 2) { this.flags.bossHalf = true; this.say('bossHalf'); } else this.say('smite');
+      if (m.hp <= 0) this.kill(m);
+      return true;
+    }
+    if (m) { this.say(m.rank === 'boss' ? 'pointBoss' : 'pointMob'); stop(0.5); return true; }
+    const t = this.traps.find((q) => !q.spent && x > q.x0 - 0.7 && x < q.x1 + 1.7 && Math.abs(q.y - y) < 1.6);
+    if (t) { if (!t.seen) { t.rolled = true; t.seen = true; this.emit('trapSeen', { trap: t.i, x: (t.x0 + t.x1 + 1) / 2, y: t.y }); } this.say('pointTrap'); stop(0.7); return true; }
+    // something worth walking over to: a ladder, or wherever the dungeon has a thing to stop at (a chest, a cocoon, a spring)
+    const cx = Math.floor(x), cy = Math.floor(y), ladder = [0, 1, -1].map((dy) => (this.grid.ladder(cx, cy + dy) ? this.nav.node(cx, cy + dy) : null)).find(Boolean);
+    const thing = this.floor.stops.find((s) => s.standAt && Math.abs(s.standAt[0] + 0.5 - x) < 1.6 && Math.abs(s.standAt[1] - y) < 2);
+    const to = ladder || (thing ? this.nav.node(thing.standAt[0], thing.standAt[1]) : null);
+    if (to && calm && this.secret.state !== 'wanted' && this.secret.state !== 'open' && Math.abs(to.x + 0.5 - h.x) < 9 && Math.abs((to.h ?? to.y) - h.y) < 5 && Math.abs(to.x + 0.5 - h.x) > 1.2 && this.nav.path(h.node, to)) {
+      this.goSee = to; this.replan = true; this.say('pointThing'); return true;
+    }
+    this.say(to ? 'pointThing' : 'pointed'); stop(to ? 0.6 : 0.9);
+    return true;
+  }
+  // The hand picks the adventurer up. They hang there wriggling, safe from harm, while the clock runs on; set down, they
+  // are back exactly where they were. Never for longer than LIFT.most seconds, nor again within LIFT.again.
+  lift() {
+    const h = this.hero; if (h.lifted || this.t < (this.liftedAt ?? -99) + LIFT.again || h.downed || h.falling || h.leap || h.dodge || !h.node || h.state === 'climb' || h.state === 'descend') return false;
+    h.lifted = { t: 0 }; h.attack = null; this.liftedAt = this.t; this.nudgesUsed++; this.emit('lift', { x: h.x, y: h.y }); this.say('lifted'); return true;
+  }
+  setDown() { const h = this.hero; if (!h.lifted) return false; h.lifted = null; h.cd = Math.max(h.cd, 0.4); this.emit('land', { x: h.x, y: h.y, fall: 2 }); this.say('dropped'); return true; }
   // ── nudges from the player ──
   nudge(kind) {
     const pack = kind === 'potion' || kind === 'auto' || kind.startsWith('equip:');      // the player's own hand in the pack is always allowed, nudges or no
@@ -399,6 +439,8 @@ export class DungeonRun {
     if (kind === 'potion') { if (!this.drink()) return false; this.nudgesUsed++; return true; }
     if (kind === 'auto') { this.hero.auto = !this.hero.auto; this.armedFor = null; this.emit('auto', { on: this.hero.auto }); return true; }
     if (kind.startsWith('equip:')) { const w = kind.slice(6), h = this.hero; if (w === h.wield || !h.weapons.includes(w)) return false; this.equip(w, 'told'); this.nudgesUsed++; return true; }
+    if (kind === 'lift') return this.lift(); if (kind === 'drop') return this.setDown();
+    if (kind.startsWith('point:')) { const [, x, y] = kind.split(':'); return this.point(Number(x), Number(y)); }      // the hand points at a place
     if (kind === 'secret' || kind.startsWith('secret:')) {      // 'secret:1' is the second hidden room of the floor
       const s = this.secrets[Number(kind.slice(7)) || 0];
       if (!s || s.state !== 'hidden' || this.secrets.some((q) => q.state === 'wanted' || q.state === 'open')) return false;
@@ -443,6 +485,7 @@ export class DungeonRun {
   // ── the adventurer ──
   tickHero(dt) {
     const h = this.hero;
+    if (h.lifted) { h.lifted.t += dt; h.state = 'lifted'; h.hurt = Math.max(0, h.hurt - dt); if (h.lifted.t >= LIFT.most || this.ending) this.setDown(); return; }      // held up by the player's hand
     h.cd = Math.max(0, h.cd - dt); h.hurt = Math.max(0, h.hurt - dt);
     if (h.web > 0) h.web = Math.max(0, h.web - dt);
 
@@ -575,6 +618,7 @@ export class DungeonRun {
   kill(m) {
     const h = this.hero, d = MOBS[m.kind];
     m.dead = true; this.stats.kills++; if (this.fight) this.fight.kills++;
+    if (this.popLeft != null && this.stats.kills >= this.popLeft && !this.ending) { this.settledHere = true; this.ending = { t: 0, kind: 'won', dur: 2.8 }; }      // that was the last monster living here: the dungeon is settled, and the run is over
     if (m.rank !== 'boss') this.stats.killed[m.kind] = (this.stats.killed[m.kind] || 0) + 1;      // what was beaten, kind by kind: the monster hunter can turn some of them into catches
     const one = m.rank === 'boss' || m.errand, each = one ? this.packs : 1, worth = this.paid(m.errand ? d.gold * 4 : d.gold) / (one ? 1 : this.packs) + this.odd, coins = Math.floor(worth + 1e-6), gold = this.stow('gold', coins); this.odd = worth - coins;      // a pack between them pays everybody what one creature pays; a boss does that by itself
     this.emit('die', { id: m.id, kind: m.kind, rank: m.rank, x: m.x, y: m.span ? m.y + m.r * 0.6 : m.y, gold, xp: d.xp * each * (this.repeat ? 0.6 : 1) * this.share * this.hard.xp });
@@ -622,7 +666,7 @@ export class DungeonRun {
     if (aimed && from.mind && from.rank === 'boss' && how !== 'charge') for (const p of this.party()) if (p !== from.prey && Math.abs(p.x - from.x) < from.r + BOSS.reach && Math.abs(p.y - from.y) < from.r + 1.6) this.hurtHero(atk, { kind: from.kind, rank: 'boss', prey: p }, how, raw);      // a boss's blow catches everyone standing close, unless it has put its head down and gone for one of them
     if (this.ending) return true;
     if (aimed && from.prey.mate) return from.prey.out || from.prey.dodge ? false : this.hurtMate(from.prey, atk, from, how, raw);
-    if (h.dodge || h.downed) return false;
+    if (h.dodge || h.downed || h.lifted) return false;
     if (from && this.goats.length) { for (const g of this.goats) if (!g.out && Math.abs(g.x - h.x) < 3 && Math.abs(g.y - h.y) < 1 && this.rand() < g.cover) return this.hurtGoat(g, atk, from, how); }      // the goat got in the way
     const up = this.mates.filter((c) => !c.out);
     if (!aimed && up.length && this.rand() < 1 - LEAD_SHARE) return this.hurtMate(up[Math.floor(this.rand() * up.length)], atk, from, how, raw);      // a companion takes this one
@@ -842,6 +886,10 @@ export class DungeonRun {
     const h = this.hero, nav = this.nav, f = this.floor;
     if (!h.node) { this.route = [{ node: nav.node(f.start.x, f.start.y), kind: 'climb' }]; this.seg = 0; return; }
     const at = (xy) => nav.node(xy[0], xy[1]);
+    if (this.goSee) {                                         // sent to look at something by the player's hand: there, a moment's look, and on
+      const to = this.goSee, way = nav.path(h.node, to); this.goSee = null;
+      if (way) { this.route = way; this.seg = 0; this.arriveDo = () => { this.say('pointArrive'); this.doAct('muse', 1.0, () => {}); }; return; }
+    }
     let target = null, act = null;
     const S = this.secret.at;
     if (this.secret.state === 'wanted') { target = at(S.standAt); act = () => { h.face = Math.sign(S.wall[0][0] + 0.5 - h.x) || -1; this.doAct('bash', 1.1, () => this.openSecret()); }; }
@@ -1364,7 +1412,7 @@ export class DungeonRun {
       { name: 'Speed', weight: 20, score: kind === 'won' ? score(100 - Math.max(0, this.t - L.par * 0.9) / (L.par * 0.6) * 60) : null, note: kind === 'won' ? `${mm}:${ss}` : 'not finished' },
       { name: 'Health kept', weight: 20, score: score(105 - 70 * s.taken / (this.startHp * (0.6 + 0.4 * floors))), note: `${s.taken} lost` },
       { name: 'Treasure found', weight: 20, score: score(100 * found / Math.max(1, s.goldPossible)), note: s.secrets ? (s.secrets > 1 ? `${s.secrets} secrets` : 'secret found') : '' },
-      { name: 'Monsters beaten', weight: 15, score: score(100 * s.kills / Math.max(1, s.spawned)), note: `${s.kills}/${s.spawned}` },
+      { name: 'Monsters beaten', weight: 15, score: score(this.settledHere ? 100 : 100 * s.kills / Math.max(1, s.spawned)), note: this.settledHere ? `${s.kills}, the last of them` : `${s.kills}/${s.spawned}` },      // the last monsters living there count as all of them
       { name: 'Style and flair', weight: 15, score: score(100 * (s.weakHits * 3 + s.crits * 4 + s.cleanFights * 6 + s.dodges * 8) / ((55 + 25 * floors) * this.many)), note: '' },
       { name: 'Good deeds', weight: 10, score: s.deedsOffered ? score(30 + 70 * s.deeds / s.deedsOffered) : null, note: s.deeds ? (s.deeds > 1 ? `${s.deeds} moths freed` : 'moth freed') : s.deedsOffered ? '' : 'none to do' },
       this.quests.length ? { name: 'Quest', weight: 10, score: score(100 * this.quests.reduce((a, q) => a + q.got, 0) / this.quests.reduce((a, q) => a + q.floors.length, 0)), note: this.quests.every((q) => q.got >= q.floors.length) ? 'done' : 'not done' } : { name: 'Sticking to orders', weight: 0, score: null, note: 'no orders yet' },
@@ -1387,6 +1435,7 @@ export class DungeonRun {
       form: this.form, potionsUsed: s.potions, learned: { ...this.learned }, nowKnown, left: { gold: Math.round(this.left.gold), gems: this.left.gems, materials: { ...this.left.materials } }, packFull: this.flags.full,
       said: this.voice.said || null,
       ...(this.goats.length ? { goats: this.goats.map((g) => ({ id: g.id, name: g.name, ...(g.kind ? { kind: g.kind } : {}), out: g.out, hits: g.hits, health: Math.max(0, g.hp / g.hpMax) })) } : {}),
+      ...(this.settledHere ? { settledHere: true } : {}),
       mates: this.mates.map((c) => ({ name: c.name, level: c.level, xp: c.xp, levelsGained: c.levels, hp: c.hp, hpMax: c.hpMax, out: c.out, potionsUsed: c.potionsUsed, learned: { ...c.learned }, gained: Math.round(c.gained * 10) / 10 })), power: this.power,
       ...(this.quests.length ? { quests: this.quests.map((q) => ({ id: q.id, title: q.title, got: kind === 'failed' && q.type === 'find' ? 0 : q.got, n: q.n })) } : {}), hard: this.hardness, level: { id: L.id, name: L.name, level: L.level }, floor: this.floorIndex + 1, floors, secret: s.secrets ? 'looted' : 'none', nudgesUsed: this.nudgesUsed,
     };

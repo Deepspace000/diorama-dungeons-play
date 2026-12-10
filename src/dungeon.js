@@ -46,7 +46,7 @@ const canvas = document.getElementById('gl');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 renderer.setSize(window.innerWidth, window.innerHeight, false);
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = true; window.__gl = renderer; window.__scene = () => scene;      // testing aids
 renderer.toneMapping = { aces: THREE.ACESFilmicToneMapping, agx: THREE.AgXToneMapping }[params.get('tone')] || THREE.NeutralToneMapping;
 renderer.toneMappingExposure = Number(params.get('exposure') || 1.0);
 
@@ -81,7 +81,7 @@ scene.add(world.group);
 function showFloor() {
   world.dispose();
   world = buildWorld(showOnly || run.floor, { seed: level.id * 100 + run.floorIndex, daylight: run.floorIndex === 0, theme: level.theme });
-  scene.add(world.group);
+  scene.add(world.group); lens.warm();
   view.setFloor(world, run);
   shownFloor = run.floorIndex; needFloor = false; veil = 1;
   follow.set(run.floor.start.x + 0.5, world.size.h - 2, 0);
@@ -109,8 +109,15 @@ applyLook(renderer, lens, EXPOSURE, look);
 function setLook(next) { look = next; applyLook(renderer, lens, EXPOSURE, look); if (desk) desk.setting('look', look); else { save.look = look; storeSave(); } }
 function slide(cssX) { const k = sliding.slice(5), n = hud.slideAt(sliding, cssX); if (n !== look[k]) setLook({ ...look, [k]: n }); }
 // how many monsters live in this dungeon right now: the count the town keeps, less the ones beaten on this run so far
-function monstersLeft() { if (!game || !game.pop || !run || !run.stats) return null; const p = popOf(game, level.id, Date.now()); return p.settled ? null : { left: Math.max(0, p.left - (run.stats.kills || 0)), max: p.max }; }
-if (desk) desk.onChange((s) => { game = s; useWords(s.settings); if (!sliding) { const l = lookOf(s.settings); if (JSON.stringify(l) !== JSON.stringify(look)) { look = l; applyLook(renderer, lens, EXPOSURE, look); } } });
+function monstersLeft() { if (!game || !game.pop || !run || !run.stats) return null; const p = popOf(game, level.id, Date.now()), others = (game.runs || []).filter((r) => r.levelId === level.id && (!record || r.id !== record.id)).reduce((a, r) => a + ((r.status || {}).kills || 0), 0);      // everyone down here just now counts, so two windows on one dungeon agree
+  return p.settled ? null : { left: Math.max(0, p.left - (run.stats.kills || 0) - others), max: p.max }; }
+// A page shown in a frame over the town listens to the town's own desk. When the frame is shut it must stop listening and give its
+// graphics back: left alone, the desk kept calling every shut frame twice a second for as long as the town stayed open, and held
+// on to all of its scenery (every dungeon window opened and shut cost memory that never came back).
+const heard = []; let gone = false;
+const hear = (fn) => { const off = desk.onChange((s) => { if (!gone) fn(s); }); if (typeof off === 'function') heard.push(off); };
+if (framed) { window.__bye = () => { if (gone) return; gone = true; for (const off of heard) off(); try { renderer.dispose(); renderer.forceContextLoss(); } catch { /* already lost */ } }; window.addEventListener('pagehide', window.__bye); }
+if (desk) hear((s) => { game = s; useWords(s.settings); if (!sliding) { const l = lookOf(s.settings); if (JSON.stringify(l) !== JSON.stringify(look)) { look = l; applyLook(renderer, lens, EXPOSURE, look); } } });
 
 // camera state: mouse wheel zooms between the whole cross-section and a close view of the adventurer
 let zoom = clamp(Number(params.get('zoom') ?? 0.05), 0, 1), zoomTo = zoom;
@@ -119,7 +126,7 @@ let zoom = clamp(Number(params.get('zoom') ?? 0.05), 0, 1), zoomTo = zoom;
 function begin(theRun) {
   run = theRun; acc = 0; step = 0; mode = 'run'; shownFloor = -1;
   if (params.has('floor')) run.enterFloor(Number(params.get('floor')) - 1);
-  view.begin(run); hud.startRun(); showFloor();  window.__run = run;       // testing aid
+  view.begin(run); hud.startRun(); showFloor();  window.__run = run; window.__at = (x, y) => project(x, y, 0.3);       // testing aids: the run, and where on the screen a place in the dungeon is
   if (!params.has('zoom')) { zoom = 0.05; zoomTo = 0.72; }
 }
 // In the game: follow the run the desktop app holds, catching up on whatever has already happened.
@@ -223,6 +230,16 @@ function finishRun(result) {
   if ((result.mates || []).length) notes.push({ text: `The gold is shared out ${result.mates.length + 1} ways for the walk to the pot.` });
   const me = desk && record ? game.heroes.find((h) => h.id === record.heroId) : null;
   if (me) { const d = moraleChange(me, result, result.kind === 'won' && !record.repeat); notes.push({ text: `Morale ${d >= 0 ? '+' : ''}${d}` + (result.kind === 'failed' ? ': they will need to rest.' : ''), color: d < 0 ? '#a8322a' : '#3d7a3a' }); }
+  if (result.settledHere) {                                // the last monster of the dungeon fell on this run
+    notes.unshift({ text: `DUNGEON SETTLED! You have vanquished the evil from ${level.name}! Great work. Now you can beautify the dungeon and make it a wonderful place.`, color: '#a8641a' },
+      { text: 'Villagers move in. Press Visit on its card in the village to see them at home.', color: '#3d7a3a' },
+      { text: 'Buy decorations for it there: flowers, gardens, lamps, fountains and more. Each one lifts the town score.', color: '#3d7a3a' },
+      { text: 'Build defences, or the monsters creep back in time: a gate, walls, a lookout tower, traps and guards.', color: '#3d7a3a' },
+      { text: 'Later the Dungeon Hiring Hall and the Creature Shop bring dwellers, designers, painters and animals.', color: '#3d7a3a' });
+    hud.banner('DUNGEON SETTLED!'); sfx('levelup');
+    const shells = [[2.6, 0.5, 1.4], [0.4, 2.4, 1.9], [2.6, 1.9, 0.4], [1.3, 0.7, 2.8], [0.5, 1.5, 2.8], [2.6, 0.9, 0.5], [0.6, 2.6, 0.9]], hx = run.hero.x, hy = run.hero.y;
+    for (let i = 0; i < 16; i++) setTimeout(() => { sparks.firework(hx + (Math.random() - 0.5) * 9, hy + Math.random() * 2, 0.4, shells[i % shells.length]); sfx('whistle'); }, 200 + i * 380);
+  }
   hud.showReport(result, buttons, notes);
   playMusic('report');
   if (result.kind === 'retreat') sfx('retreat');
@@ -230,6 +247,7 @@ function finishRun(result) {
 // "Send again" as it stands: grey for anyone who must rest first, and with the health they would set out on if they are hurt.
 function againButton() {
   const crew = [record.heroId, ...(record.party || [])].map((id) => game.heroes.find((h) => h.id === id)), why = againWhy(crew, record.levelId, Date.now());
+  if (game.pop && popOf(game, record.levelId, Date.now()).settled) return { off: true, label: 'Settled: no monsters left' };      // nobody can be sent to a settled dungeon
   if (why) return { off: true, label: why === 'out' ? 'Send again' : `Send again: ${why}` };
   const low = Math.min(...crew.map((h) => h.health ?? 1));
   return { off: false, label: low < 0.995 ? `Send again at ${Math.round(low * 100)}% health` : 'Send again' };
@@ -240,7 +258,6 @@ async function again() {
   if (out) attach(out.rec); else hud.say('Not just now.');
 }
 
-window.__hud = hud;                                  // testing aid
 let aside = 0;
 const mouse = { x: 0, y: 0 }, follow = new THREE.Vector3(level.floors[0].start.x + 0.5, level.floors[0].grid.h - 2, 0), focusPoint = new THREE.Vector3(), v3 = new THREE.Vector3();
 function placeCamera(t, dt) {
@@ -289,15 +306,51 @@ function overWall(secret, cx, cy) {
   const near = touch.on ? 20 : 8;
   return cx > x0 - near && cx < x1 + near && cy > y0 - near && cy < y1 + near;
 }
+// ── the player's hand ──  With nudges on, the pointer over the dungeon is a pink hand that taps the air. A click with it
+// points at a place: the adventurer answers, may stop or walk over, and a creature is struck if there is god hand left.
+const HAND = ['........11......', '.......1221.....', '.......1221.....', '.......1221.....', '.......1221.....', '.......122111...', '....11.12212211.', '...121.122122121', '...1221222222221', '....122222222221', '....122222222221', '.....12222222221', '.....1222222221.', '......122222221.', '.......1222221..', '.......1111111..'];
+const handFrames = [0, 1, 2, 1].map((lift) => {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 40; const g = cv.getContext('2d'), s = 2;
+  HAND.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === '.') return; g.fillStyle = ch === '1' ? '#5a1038' : y < 6 ? '#ff9ad0' : '#ff5fb4'; g.fillRect(x * s, (y + lift) * s + 2, s, s); }));
+  if (lift === 0) { g.fillStyle = '#fff2a8'; for (const [x, y] of [[4, 1], [12, 1], [2, 5]]) g.fillRect(x * s, y * s, s, s); }      // a twinkle as the finger comes down
+  return `url(${cv.toDataURL()}) ${8 * s + 1} ${2 + lift * s}, pointer`;
+});
+const hotFrames = [0, 2, 0, 2].map((lift, n) => {              // over something it can touch: brighter, quicker, with sparks round the fingertip
+  const cv = document.createElement('canvas'); cv.width = cv.height = 40; const g = cv.getContext('2d'), s = 2;
+  HAND.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === '.') return; g.fillStyle = ch === '1' ? '#7a1048' : y < 6 ? '#fff2a8' : '#ff8ad0'; g.fillRect(x * s, (y + lift) * s + 2, s, s); }));
+  g.fillStyle = n % 2 ? '#ffffff' : '#ffd76a'; for (const [x, y] of n % 2 ? [[3, 2], [13, 2], [8, 0]] : [[4, 0], [12, 0], [2, 4], [14, 4]]) g.fillRect(x * s, y * s, s, s);
+  return `url(${cv.toDataURL()}) ${8 * s + 1} ${2 + lift * s}, pointer`;
+});
+let handOn = false, handHot = false;
+const handNow = () => (handHot ? hotFrames[Math.floor(performance.now() / 110) % hotFrames.length] : handFrames[Math.floor(performance.now() / 170) % handFrames.length]);
+setInterval(() => { if (handOn) document.body.style.cursor = handNow(); }, 55);
+// Whether the hand is over something that answers to it: the adventurer, a creature, a trap, a ladder, a chest or the like, a cracked wall.
+function overThing(cx, cy) {
+  if (!run || mode !== 'run') return false; if (overHero(cx, cy) || overSecretWall(cx, cy) >= 0) return true;
+  const [x, y] = worldAt(cx, cy), gx = Math.floor(x), gy = Math.floor(y);
+  return run.mobs.some((m) => !m.dead && Math.hypot(m.x - x, (m.span ? m.y + m.r * 0.7 : m.y) - y) < m.r + 0.7) || run.traps.some((q) => !q.spent && x > q.x0 - 0.7 && x < q.x1 + 1.7 && Math.abs(q.y - y) < 1.6)
+    || [0, 1, -1].some((dy) => run.grid.ladder(gx, gy + dy)) || run.floor.stops.some((s) => s.standAt && Math.abs(s.standAt[0] + 0.5 - x) < 1.6 && Math.abs(s.standAt[1] - y) < 2);
+}
+// Where in the dungeon the pointer is: on the plane the adventurers walk in.
+function worldAt(cx, cy) {
+  v3.set(cx / window.innerWidth * 2 - 1, -(cy / window.innerHeight) * 2 + 1, 0.5).unproject(camera); v3.sub(camera.position).normalize();
+  const k = (0.3 - camera.position.z) / v3.z; return [camera.position.x + v3.x * k, camera.position.y + v3.y * k];
+}
+// Holding the button down on the adventurer picks them up: they hang from the hand, wriggling, and go back where they were when let go.
+let holdTimer = null, holdTap = null, holding = false; const pointerAt = { x: 0, y: 0 };
+function overHero(cx, cy) { if (!run || !nudges || mode !== 'run') return false; const h = run.hero, a = project(h.x, h.y, 0.3), b = project(h.x, h.y + 1.9, 0.3), tall = Math.max(24, a[1] - b[1]); return Math.abs(cx - a[0]) < tall * 0.45 && cy < a[1] + 6 && cy > b[1] - 6; }
+function letGo() { holdTap = null; if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; } if (holding) { holding = false; nudge('drop'); return true; } return false; }
 let pull = null;                                             // the report card being dragged up or down
 window.addEventListener('wheel', (e) => { if (mode === 'report' && shutAt) shutAt = Date.now() + SHUT_AFTER * 1000; if (mode === 'report' && hud.scrollReport(e.deltaY * 0.3)) return; zoomTo = clamp(zoomTo - e.deltaY * 0.0012, 0, 1); }, { passive: true });
 onPinch(() => { pull = null; }, (ratio) => { zoomTo = clamp(zoomTo + Math.log(ratio) * 0.9, 0, 1); });       // two fingers zoom, as the wheel does
 window.addEventListener('pointermove', (e) => {
+  pointerAt.x = e.clientX; pointerAt.y = e.clientY;
   if (sliding) { slide(e.clientX); return; }
   if (e.pointerType !== 'touch') { mouse.x = e.clientX / window.innerWidth * 2 - 1; mouse.y = e.clientY / window.innerHeight * 2 - 1; }
   if (pull && hud.report) { const R = hud.report, d = (e.clientY - pull.y) / hud.zoom; pull.y = e.clientY; hud.scrollReport(pull.bar && R.bar ? d * R.max / R.bar.travel : -d); }
   if (e.pointerType === 'touch') return;
-  document.body.style.cursor = hud.hover(e.clientX, e.clientY) || overSecretWall(e.clientX, e.clientY) >= 0 ? 'pointer' : 'default';
+  const overButton = hud.hover(e.clientX, e.clientY); handOn = !overButton && nudges && mode === 'run' && !!run && !run.ending; handHot = handOn && overThing(e.clientX, e.clientY);
+  document.body.style.cursor = handOn ? handNow() : overButton || overSecretWall(e.clientX, e.clientY) >= 0 ? 'pointer' : 'default';
 });
 function leave(how) {                                 // done with this run: its window closes, or the town opens
   if (framed) window.parent.__closeFrame(window.frameElement);
@@ -331,9 +384,15 @@ window.addEventListener('pointerdown', (e) => {
   else if (!hit) {
     const i = overSecretWall(e.clientX, e.clientY);
     if (i >= 0 && nudge(i ? 'secret:' + i : 'secret')) { const [wx, wy] = secretsOf(run.floor)[i].wall[0]; sfx('click'); sparks.burst(wx + 0.5, wy + 1, 1.6, [2.2, 2.0, 1.2], { count: 12, speed: 1.6, life: 0.6 }); }
+    else if (i < 0 && nudges && run && mode === 'run') {      // the hand points: wherever it is, the adventurer is told
+      pointerAt.x = e.clientX; pointerAt.y = e.clientY;
+      if (overHero(e.clientX, e.clientY)) { const x0 = e.clientX, y0 = e.clientY; holdTimer = setTimeout(() => { holdTimer = null; holdTap = null; if (nudge('lift')) { holding = true; sfx('jump'); } }, 260); holdTap = () => { const [px, py] = worldAt(x0, y0); if (nudge(`point:${px.toFixed(1)}:${py.toFixed(1)}`)) sfx('click'); }; return; }      // a quick tap pokes them; holding lifts them
+      const [wx, wy] = worldAt(e.clientX, e.clientY);
+      if (nudge(`point:${wx.toFixed(1)}:${wy.toFixed(1)}`)) { sfx('click'); sparks.burst(wx, wy, 0.6, [2.4, 0.7, 1.6], { count: 10, speed: 1.4, up: 0.6, life: 0.5 }); }
+    }
   }
 });
-for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, () => { pull = null; sliding = null; });
+for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, () => { pull = null; sliding = null; if (holdTimer && holdTap) { const tap = holdTap; clearTimeout(holdTimer); holdTimer = null; holdTap = null; tap(); } else letGo(); });      // the tap is kept beside the timer: in a browser a timer is a number, and a number cannot carry it
 // a name can be typed straight in, or in the text box a tablet needs before it will show its keyboard
 const nameBox = document.getElementById('name');
 function nameDone() { const name = hud.key({ key: 'Enter' }); nameBox.blur(); nameBox.style.display = 'none'; window.scrollTo(0, 0); if (name) { sfx('click'); named(name); } }
@@ -399,7 +458,8 @@ function frame(now) {
     remarked = true;
     if (run.t < 45 && hintsOn()) { hud.showHint(SAYINGS.second, touch.on ? 'Tap here to close' : 'Click here to close', true); if (desk) desk.setting('toldFirst', true); }
   }
-  if (run) view.frame(run, mode === 'run' ? alpha : 1, dt, t);
+  if (run) view.liftAt = holding && run && run.hero.lifted ? worldAt(pointerAt.x, pointerAt.y) : null; if (holding && run && !run.hero.lifted) holding = false;      /* the sim set them down by itself */
+    view.frame(run, mode === 'run' ? alpha : 1, dt, t);
   // a glint on the cracked wall now and then, so a watchful player may think to click it
   if (mode === 'run' && nudges) for (const [i, s] of secretsOf(run.floor).entries()) if (run.secrets[i].state === 'hidden' && Math.random() < dt * 1.4) {
     const wall = s.wall, [wx, wy] = wall[Math.floor(Math.random() * wall.length)];

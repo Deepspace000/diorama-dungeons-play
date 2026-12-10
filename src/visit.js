@@ -160,7 +160,7 @@ function showFloor(f) {
   const first = plan.slice(0, f).reduce((a, b) => a + b, 0), here = plan[f] > 0 ? spotsByFloor[f] : [];
   world = buildWorld(Object.create(level.floors[f], { traps: { value: [] }, calm: { value: true } }), { seed: level.id * 100 + f, daylight: f === 0, theme: level.theme, paint: paintOf(), village: villageFor(here, plan[f], levelId, f, level.theme, { floor: level.floors[f], N: decorN, busy: f === busiestFloor(), dress: dressed() }) });
   village = world.village && world.village.houses.length ? { info: world.village } : null;
-  scene.add(world.group);
+  scene.add(world.group); lens.warm();
   floorNow = f; floorBuilt = f; builtWith = plan.join(',');
   if (village) village.info.houses.forEach((h, i) => {                         // the family of each house
     const sizeOf = first + i < live.houses ? familyOf(levelId, first + i) : 0;      // the houses after the families' are the dwellers' own
@@ -274,8 +274,14 @@ function resize() { const w = window.innerWidth, h = window.innerHeight; rendere
 window.addEventListener('resize', resize); resize();
 let builtFolk = '';
 const folkKey = () => { const v = folkNow(); if (!v) return ''; const q = (n) => Math.round(n * 4) / 4; return JSON.stringify([v.settled, v.people.map((p) => p.id), Object.entries(v.creatures).map(([k, c]) => [k, Math.round(c.wild), c.bought]), Math.round(v.flowers / 4), v.kinds.length, v.pets.map((p) => p.name), game.folk ? Object.entries(game.folk.paint[levelId] || {}).map(([k, e]) => [k, e.to, q(e.p * 4)]) : 0]); };
-if (desk) desk.onChange((s) => { if (!demo) game = s; useWords(s.settings); const fk = folkKey(); if (fk !== builtFolk && !params.has('houses') && floorBuilt >= 0) { builtFolk = fk; plan = allocate(live.houses + extraHouses()); showFloor(clamp(floorNow, 0, level.floors.length - 1)); } const dn = clamp(decorOfGame(), 0, 7); if (dn !== decorN) { decorN = dn; showFloor(clamp(floorNow, 0, level.floors.length - 1)); } if (!params.has('houses')) { const was = live.houses; live = counts(); if (live.houses !== was) { plan = allocate(live.houses + extraHouses()); showFloor(clamp(floorNow, 0, level.floors.length - 1)); } } });
-if (desk) desk.onChange((s) => { if (!hud.sliding) { const l = lookOf(s.settings); if (JSON.stringify(l) !== JSON.stringify(look)) { look = l; applyLook(renderer, lens, EXPOSURE, look); } } });
+// A page shown in a frame over the town listens to the town's own desk. When the frame is shut it must stop listening and give its
+// graphics back: left alone, the desk kept calling every shut frame twice a second for as long as the town stayed open, and held
+// on to all of its scenery (every dungeon window opened and shut cost memory that never came back).
+const heard = []; let gone = false;
+const hear = (fn) => { const off = desk.onChange((s) => { if (!gone) fn(s); }); if (typeof off === 'function') heard.push(off); };
+if (framed) { window.__bye = () => { if (gone) return; gone = true; for (const off of heard) off(); try { renderer.dispose(); renderer.forceContextLoss(); } catch { /* already lost */ } }; window.addEventListener('pagehide', window.__bye); }
+if (desk) hear((s) => { if (!demo) game = s; useWords(s.settings); const fk = folkKey(); if (fk !== builtFolk && !params.has('houses') && floorBuilt >= 0) { builtFolk = fk; plan = allocate(live.houses + extraHouses()); showFloor(clamp(floorNow, 0, level.floors.length - 1)); } const dn = clamp(decorOfGame(), 0, 7); if (dn !== decorN) { decorN = dn; showFloor(clamp(floorNow, 0, level.floors.length - 1)); } if (!params.has('houses')) { const was = live.houses; live = counts(); if (live.houses !== was) { plan = allocate(live.houses + extraHouses()); showFloor(clamp(floorNow, 0, level.floors.length - 1)); } } });
+if (desk) hear((s) => { if (!hud.sliding) { const l = lookOf(s.settings); if (JSON.stringify(l) !== JSON.stringify(look)) { look = l; applyLook(renderer, lens, EXPOSURE, look); } } });
 
 progress(90); await painted();
 builtFolk = folkKey();

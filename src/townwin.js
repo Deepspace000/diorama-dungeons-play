@@ -17,7 +17,7 @@ import { DUNGEONS, AREAS, sizeFeel } from './levels.js';
 import { PITCHES, POSTER_STYLE, STRENGTHS } from './game/posters.js';
 import { ASSETS } from './assets.js';
 import { webDesk } from './webdesk.js';
-import { VOICE_LINES, tongue, talkNow } from './sim/barks.js';
+import { VOICE_LINES, BARKS, tongue, talkNow } from './sim/barks.js';
 import { useWords } from './game/script.js';
 import { progress, ready, painted } from './loading.js';
 import { GOATS, GOAT, goatGoes, goatWell } from './game/goats.js';
@@ -40,7 +40,7 @@ window.addEventListener('unhandledrejection', (e) => console.error('page error:'
 const params = new URLSearchParams(location.search);
 const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), rad = THREE.MathUtils.degToRad;
 const hoursText = (h) => (h >= 1.5 ? `${Math.round(h)} hours` : `${Math.max(1, Math.round(h * 60))} minutes`);
-const clock = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
+const clock = (sec) => (sec >= 3600 ? `${Math.floor(sec / 3600)}:${String(Math.floor(sec % 3600 / 60)).padStart(2, '0')}:${String(Math.floor(sec % 60)).padStart(2, '0')}` : `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`);      // 4:05, or 8:59:18 from an hour up
 
 // Opened in a plain browser there is no desktop app behind the window, so show a sample town.
 const sample = {
@@ -55,7 +55,7 @@ const desk = params.has('sample') ? { state: async () => sample, onChange() {}, 
 const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('gl'), antialias: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 renderer.setSize(window.innerWidth, window.innerHeight, false);
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = true; window.__gl = renderer; window.__scene = () => scene;      // testing aids
 renderer.toneMapping = THREE.NeutralToneMapping;
 renderer.toneMappingExposure = Number(params.get('exposure') || 1.15);
 const scene = new THREE.Scene();
@@ -299,6 +299,7 @@ function moveActors(dt) {
     if (!indoors && a.shown) s.setLight(town.spriteLight(a.sx, 0.8, a.sz, lightBuf)); else if (indoors) s.setLight(noLight);      // out of doors they stand in the stored lamplight
     s.group.visible = a.shown; a.shadow.visible = a.shown && !lying;
     s.group.position.set(a.sx, lying ? 0.68 : 0, a.sz); a.shadow.position.set(a.sx, 0.03, a.sz);
+    if (lifted === a) { const [gx, gz] = groundAt(mouse.cx, mouse.cy); const lt = performance.now() / 1000; s.group.position.set(gx, 0.9 + 0.12 * Math.sin(lt * 9), gz); s.mesh.rotation.z = Math.sin(lt * 19) * 0.32; s.play('hurt'); }      // in the hand, wriggling: they go back where they stood
     s.update(dt);
     if (a.line) { a.line.age += dt; if (a.line.age > a.line.hold) a.line = null; }
   }
@@ -350,14 +351,14 @@ function goatUnder(cx, cy) {
 
 // ── plots ──  With the pot's card open, every plot there is gold enough to build on lights up with the outline of a house.
 const ghosts = town.sites.filter((q) => (q.plot && q.building) || q.house).map((site) => {
-  const g = new THREE.Group(), m = (o) => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffcb52, opacity: 0, side: THREE.DoubleSide, ...o }), line = new THREE.LineBasicMaterial({ color: 0xffe9a0, transparent: true, opacity: 0 });
+  const g = new THREE.Group(), m = (o) => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffcb52, opacity: 0, side: THREE.DoubleSide, forceSinglePass: true, ...o }), line = new THREE.LineBasicMaterial({ color: 0xffe9a0, transparent: true, opacity: 0 });
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(3.5, 3.5), m()), walls = new THREE.Mesh(new THREE.BoxGeometry(3, 2, 3), m()), top = new THREE.Mesh(new THREE.ConeGeometry(2.5, 1.3, 4), m()); floor.rotation.x = -Math.PI / 2; floor.position.y = 0.06; walls.position.y = 1.05; top.position.y = 2.7; top.rotation.y = Math.PI / 4;
   const e1 = new THREE.LineSegments(new THREE.EdgesGeometry(walls.geometry), line), e2 = new THREE.LineSegments(new THREE.EdgesGeometry(top.geometry), line); e1.position.copy(walls.position); e2.position.copy(top.position); e2.rotation.copy(top.rotation);
   g.add(floor, walls, top, e1, e2); g.position.set(site.at.x, 0, site.at.z); g.visible = false; scene.add(g);
   return { site, g, floor, walls, top, line, k: 0 };
 });
 const building = () => place !== 'inside' && !!chosen && (chosen.id === 'pot' || (chosen.plot && chosen.building && !state.built[chosen.building]) || !!chosen.house);      // choosing what to build
-const canBuild = (site) => site.house ? site.house === (state.houses | 0) + 1 && state.gold >= HOUSES[site.house - 1].price : !!site.plot && !!site.building && !state.built[site.building] && state.gold >= BUILDINGS[site.building].cost;
+const canBuild = (site) => site.house ? site.house === (state.houses | 0) + 1 && state.gold >= HOUSES[site.house - 1].price : !!site.plot && !!site.building && !state.built[site.building] && !(state.works || {})[site.building] && state.gold >= BUILDINGS[site.building].cost;
 function glowPlots(t, dt) {
   for (const q of ghosts) {
     const on = building() && canBuild(q.site), hot = on && (hover === q.site || chosen === q.site), to = !on ? 0 : hot ? 1 : 0.45 + 0.12 * Math.sin(t * 3 + q.site.at.x); q.k += (to - q.k) * Math.min(1, dt * 8);
@@ -395,6 +396,9 @@ function actorUnder(cx, cy) {                              // the adventurer und
   }
   return best;
 }
+let lifted = null, liftTimer = null;                        // the adventurer picked up by the pointer in the village, and the wait before a press counts as picking up
+function groundAt(cx, cy) { v3.set(cx / window.innerWidth * 2 - 1, -(cy / window.innerHeight) * 2 + 1, 0.5).unproject(camera); v3.sub(camera.position).normalize(); const k = (0.9 - camera.position.y) / v3.y; return [camera.position.x + v3.x * k, camera.position.z + v3.z * k]; }
+const linesFor = (heroId, kind) => { const h = state.heroes.find((q) => q.id === heroId), own = h && VOICE_LINES[h.voice] && VOICE_LINES[h.voice][kind]; return own && own.length ? own : BARKS[kind] || []; };
 let cardDrag = null;                                        // the card being dragged, and where it and the pointer were when that began
 let customer = null;                                        // who you last bought for
 const shopAt = (shop, heroId, from) => { const h = state.heroes.find((q) => q.id === (heroId || customer)) || state.heroes.find((q) => !q.runId) || state.heroes[0]; customer = h ? h.id : null; return { id: 'shop', name: SHOPS[shop].name, shop, heroId: customer, from: from || '', page: 0, at: town.sites[0].at }; };
@@ -428,6 +432,7 @@ function statusOf(h, s, now) {
 class TownHud extends Hud {
   tag(text, sx, sy, color = '#f4f0ff') { const w = textWidth(text); this.ctx.fillStyle = 'rgba(12,8,26,0.72)'; this.ctx.fillRect(sx - w / 2 - 4, sy - 3, w + 8, 13); drawText(this.ctx, text, Math.round(sx - w / 2), sy, color); }
   drawTown(dt, view) {
+    if (this.sheetSmall && !(view.chosen && view.chosen.id === 'sheet')) { this.sheetSmall = false; this.shrink = 0; this.resize(...this.css); }      // the Kit page is shut: the lettering goes back to its own size
     const c = this.ctx, W = this.canvas.width, H = this.canvas.height, z = this.zoom, s = view.state, now = view.now;
     const at = (x, y, zz) => { const p = project(x, y, zz); return [Math.round(p[0] / z), Math.round(p[1] / z)]; };
     this.time += dt; c.clearRect(0, 0, W, H); this.buttons = []; this.dialog = null; this.pot = view.pot;
@@ -436,7 +441,7 @@ class TownHud extends Hud {
     const tags = []; this.siteTags = tags;      // each name tag is also somewhere to click: see siteUnder
     for (const site of sitesNow()) {
       if (place !== 'inside' && (site.area || 1) !== area && site !== view.hover) continue;                // the other island's names wait until you look that way
-      if (!(site.id === 'tavern' || site.dungeon || site.id === 'board' || site.id === 'door' || site.id === 'pot' || site.house || (site.building && (s.built || {})[site.building]) || (site.secret && foundIt(site.secret)) || (site.plot && site.building && building()) || site === view.hover || site === view.chosen)) continue;
+      if (!(site.id === 'tavern' || site.dungeon || site.id === 'board' || site.id === 'door' || site.id === 'pot' || site.house || (site.building && (s.built || {})[site.building]) || (site.secret && foundIt(site.secret)) || (site.plot && site.building && (building() || (s.works || {})[site.building])) || site === view.hover || site === view.chosen)) continue;
       if (site.house && zoom < 0.5 && site !== view.hover && site !== view.chosen) continue;      // too many names when the whole island is in view
       if (site.giver) continue;                              // people have marks of their own, below
       let [sx, sy] = at(site.at.x, site.at.y + (site.id === 'tavern' ? 4.2 : site.plot || site.house || place === 'inside' ? 1.4 : 2.2), site.at.z);
@@ -447,7 +452,8 @@ class TownHud extends Hud {
       { const label = rated ? `${title}  ${rated[0]}-${rated[1]}` : title, half = textWidth(label) / 2 + 6; if (sy < 55 + s.heroes.length * 77 && sx - half < 190) sx = Math.round(190 + half); }      // never tucked under the list of adventurers
       const empty = (site.plot && site.building && !(s.built || {})[site.building]) || !!site.house, can = empty && canBuild(site), hot = can && building() && (site === view.hover || site === view.chosen), low = (site.name || '').toLowerCase();      // an empty plot: what can go there, and for how much
       if (can && building()) sy -= 26;
-      const text = site.house ? (hot ? `Build house ${site.house} here?  ${gp(HOUSES[site.house - 1].price)} ●` : `Next house  ${gp(HOUSES[site.house - 1].price)} ●`) : hot ? `Build ${/^[aeiou]/.test(low) ? 'an' : 'a'} ${low} here?  ${BUILDINGS[site.building].cost} ●` : empty ? `${site.name}  ${BUILDINGS[site.building].cost} ●` : rated ? `${title}  ${rated[0]}-${rated[1]}` : site.id === 'pot' ? `● ${view.pot}` : fresh ? `${site.name}: new faces!` : title, wide = textWidth(text) / 2 + 5;
+      const work = site.building && (s.works || {})[site.building];      // going up: the name and how long is left
+      const text = work ? `${site.name}: building  ${clock(Math.max(0, work.left))}` : site.house ? (hot ? `Build house ${site.house} here?  ${gp(HOUSES[site.house - 1].price)} ●` : `Next house  ${gp(HOUSES[site.house - 1].price)} ●`) : hot ? `Build ${/^[aeiou]/.test(low) ? 'an' : 'a'} ${low} here?  ${BUILDINGS[site.building].cost} ●` : empty ? `${site.name}  ${BUILDINGS[site.building].cost} ●` : rated ? `${title}  ${rated[0]}-${rated[1]}` : site.id === 'pot' ? `● ${view.pot}` : fresh ? `${site.name}: new faces!` : title, wide = textWidth(text) / 2 + 5;
       for (let n = 0; n < 6; n++) { const hit = tags.find((q) => Math.abs(q.x - sx) < q.wide + wide && Math.abs(q.y - sy) < 14); if (!hit) break; sy = hit.y + (sy >= hit.y ? 14 : -14); }      // never one on top of another
       tags.push({ x: sx, y: sy, wide, site, w: textWidth(text) + 8 });
       this.tag(text, sx, sy, hot ? '#ffffff' : can ? '#ffcb52' : empty ? '#8f88aa' : fresh ? (Math.floor(this.time * 2) % 2 ? '#fff2a8' : '#ffcb52') : site === view.chosen ? '#fff2a8' : site === view.hover ? '#ffffff' : wanted ? '#ffe36a' : '#cfc8e8');
@@ -593,10 +599,13 @@ class TownHud extends Hud {
       this.buttons.push({ id: rec || frames.has(id) ? `mini:open:${id}` : 'nothing', x: bx0, y: my, w: bw, h: 60 });      // a click anywhere on it opens it
       my += 66;
     }
+    const under = !!view.chosen && ['sheet', 'shop', 'where', 'board', 'hall', 'critters', 'garden'].includes(view.chosen.id);      // a big card is open: it reaches the top of the window, so the buttons there wait
+    if (!under) {
     const mw = this.button('mute', view.muted ? '♪ off' : '♪ on', W - 6 - textWidth(view.muted ? '♪ off' : '♪ on') - 8, 5);
     let left = W - 6 - mw - 3; if (desk.title) { left -= textWidth('Menu') + 8; this.button('menu', 'Menu', left, 5); left -= 3; }
     { const ready = s.quests.active.filter((e) => QUESTS[e.id] && e.got >= QUESTS[e.id].n).length, label = `Quests ${s.quests.active.length}/${QUESTS_AT_ONCE}`, lw = textWidth(label) + 8; left -= lw; this.button('quests', label, left, 5, ready ? { fill: 'rgba(40,90,60,0.9)', edge: '#92e56c', color: '#eaffdc' } : { edge: '#ffe36a' }); left -= 3; }
     if (place !== 'inside') { const goes = area === 2 ? [[1, 'Go to the town'], [3, 'Go to the High Crags']] : [[2, 'Go to the Painted Hills']]; let at = left, row = 5; for (const [n, label] of goes) { const lw = textWidth(label) + 8; if (at - lw <= 190) { at = W - 6; row = 21; } at -= lw; this.button(`look:${n}`, label, at, row, { edge: '#ffb86a' }); at -= 3; } }
+    }
     if (place === 'inside' && hasUp()) this.button(floor ? 'floor:0' : 'floor:1', floor ? 'Downstairs' : 'Upstairs', Math.round((W + textWidth('Step outside') + 8) / 2) + 6, 5);
     if (place === 'inside') this.button('outside', 'Step outside', Math.round((W - textWidth('Step outside') - 8) / 2), 5);
     this.buttons.push(...boxes);
@@ -685,7 +694,9 @@ class TownHud extends Hud {
     const comps = companionsOf(s, hero.id).map((q) => (q.goat ? { goat: s.goats.find((g) => g.id === q.id) } : { pet: s.pets.find((p) => p.id === q.id) })), pens = (s.pets || []).filter((p) => !p.with), askPets = comps.length > 0 || pens.length > 0 || !!built.pets;      // the village goat that follows them counts as one of the PET_LIMIT
     const styleLines = [...hero.traits.filter((t) => SKILLS[t]).flatMap((t) => wrapText(`${SKILLS[t].label}: ${SKILLS[t].does}.`, colW - 4)), ...wrapText(`${style.label}. ${style.hint}`, colW - 4)];      // what they are good at, and how they go about things
     const leftH = 12 + 20 + (mood ? 10 : 0) + 3 + styleLines.length * 10 + 4 + 11 + 16 + 13 + (Math.ceil(pack.slots / 12) - 1) * 13 + armsShown.length * 14 + (arms.length > 5 ? 10 : 0) + (hero.potions ? 13 : 0) + (askPets ? 13 + comps.length * 23 + (comps.length < PET_LIMIT ? Math.min(3, pens.length) * 14 : 0) : 0) + lore.length * 10, shopH = 13 + 9 * 20 + 14 + Math.max(1, Math.ceil(open.length / 3)) * 16, ordersH = 54;
-    const h = Math.min(H - 6, 44 + (two ? Math.max(leftH, shopH) : leftH + 8 + shopH) + ordersH), x = Math.round((W - w) / 2), y = Math.max(3, Math.round((H - h) / 2)), by = y + h - 47;
+    const full = 44 + (two ? Math.max(leftH, shopH) : leftH + 8 + shopH) + ordersH;
+    if (full > H - 6 && this.zoom > 1 && two) { this.shrink = (this.shrink || 0) + 1; this.sheetSmall = true; this.resize(...this.css); return; }      // too tall for this window: smaller lettering until the page is shut (see drawTown)
+    const h = Math.min(H - 6, full), x = Math.round((W - w) / 2), y = Math.max(3, Math.round((H - h) / 2)), by = y + h - 47;
     c.fillStyle = 'rgba(8,4,16,0.5)'; c.fillRect(0, 0, W, H);
     this.panel(x, y, w, h, 'closecard');
     drawText(c, hero.name, x + 10, y + 9, ink, 2, false);
@@ -864,7 +875,7 @@ class TownHud extends Hud {
     for (const id of Object.keys(SHOPS)) if (id !== site.shop && (built[id] || !open)) ox += this.button(`shop:${id}:${hero.id}:${site.from || ''}`, SHOPS[id].tab, ox, by, pale) + 3;
     let ex = x + w - 10 - textWidth('Done') - 8; this.button('closeshop', 'Done', ex, by, dark);
     if (pages > 1) { ex -= textWidth('More') + 11; this.button(`shoppage:${(page + 1) % pages}`, 'More', ex, by, dark); }
-    if (!open && this.pot >= BUILDINGS[site.shop].cost) { ex -= textWidth('Build') + 11; this.button(`build:${site.shop}`, 'Build', ex, by, dark); }
+    if (!open && !(s.works || {})[site.shop] && this.pot >= BUILDINGS[site.shop].cost) { ex -= textWidth('Build') + 11; this.button(`build:${site.shop}`, 'Build', ex, by, dark); }
     if (site.tip && this.time - site.tip[1] < 0.1 && site.tip[2]) {      // something with levels: each level, what it does and costs, with the one they have and the one on offer marked
       const it = site.tip[2], from = Math.max(0, Math.min(it.steps.length - 6, (it.lv || 0) - 2)), shown = it.steps.slice(from, from + 6);
       const rows = shown.map((st) => [roman(st.level), st.does, st.cost ? `${st.cost} ●` : '', st.level <= (it.lv || 0) ? (st.level === it.lv ? 'has this' : '') : st.level === it.to && !it.have ? 'next' : '', st.level <= (it.lv || 0) ? '#9ff0b8' : st.level === it.to && !it.have ? '#fff2a8' : '#b8b0cc']);
@@ -961,8 +972,8 @@ class TownHud extends Hud {
       if (this.posterAt > 0) this.button('poster:-1', '<', x0 - 16 < 2 ? 2 : x0 - 16, y0 + 70);
       if (this.posterAt + per < offers.length) this.button('poster:1', '>', Math.min(W - 16, x0 + total + 4), y0 + 70);
     }
-    const note = s.newFaces ? `Town score ${s.score}: word has got round, and new faces have turned up.` : s.heroes.length >= s.hire.beds ? `No free bed: the tavern sleeps ${s.hire.beds}.` + (s.hire.beds < 5 ? ' A loft would add two.' : '') : 'Read them closely. A poster says a lot about its owner.';
-    drawText(c, note, Math.round((W - textWidth(note)) / 2), y0 - 12, '#f4f0ff');
+    const note = s.newFaces ? `Town score ${s.score}: word has got round, and new faces have turned up.` : s.heroes.length >= s.hire.beds ? `No free bed: the tavern sleeps ${s.hire.beds}.` + ((s.works || {}).loft ? ' Another bed is being built.' : s.nextBed ? ` Another bed costs ${s.nextBed.cost} gold.` : '') : 'Read them closely. A poster says a lot about its owner.';
+    this.tag(note, Math.round(W / 2), y0 - 14);
     this.button('closecard', 'Back', Math.round((W - 34) / 2), y0 + ph + 22);
     this.dialog = { id: 'closecard', x: x0, y: y0, w: total, h: ph + 20 }; this.cross('closecard', x0 + total, y0);
   }
@@ -988,16 +999,15 @@ class TownHud extends Hud {
     if (st.frills === 'slashes') { c.fillStyle = '#c8201a'; for (let k = 0; k < 3; k++) for (let q = 0; q < 14; q++) c.fillRect(bx + bw - 8 - k * 5 - q, by + 3 + q, 2, 1); }
     // the name on a ribbon
     c.fillStyle = shy ? '#8a8690' : '#b8322a'; c.fillRect(x + 4, by + bh + 3, w - 8, 12);
-    const title = (o.level || 1) > 1 ? `${o.name}  Lv ${o.level}` : o.name; drawText(c, title, x + Math.round((w - textWidth(title)) / 2), by + bh + 5, '#fff6e6', 1, false);
+    const title = (o.level || 1) > 1 ? `${o.name}  Lv ${o.level}` : o.kit ? `${o.name}  Power ${heroPower({ level: 1, traits: o.traits, kit: o.kit, weapons: ['sword'] })}` : o.name;      // a newcomer with work done on their gear says how strong that makes them
+    drawText(c, title, x + Math.round((w - textWidth(title)) / 2), by + bh + 5, '#fff6e6', 1, false);
     // the words, in their own voice
     let ty = by + bh + 20;
     const heads = wrapText(pitch.head, w - 12);
     for (const l of heads) { const hx = shy ? x + 8 : x + Math.round((w - textWidth(l)) / 2); drawText(c, l, hx, ty, st.head, 1, false); if (loud) drawText(c, l, hx + 1, ty, st.head, 1, false); ty += 10; }
     ty += 2;
     const bodyEnd = y + h - 38, lines = wrapText(pitch.body, w - 12);
-    c.save(); c.beginPath(); c.rect(x + 2, ty - 1, w - 4, bodyEnd - ty + 1); c.clip();                   // too many words simply run off the page
-    lines.forEach((l, i) => drawText(c, l, x + 6, ty + i * 9, st.ink, 1, false));
-    c.restore();
+    lines.slice(0, Math.max(1, Math.floor((bodyEnd - ty) / 9))).forEach((l, i) => drawText(c, l, x + 6, ty + i * 9, st.ink, 1, false));      // too many words simply run off the page, a whole line at a time
     if (st.frills === 'rules') { c.fillStyle = st.ink; c.fillRect(x + 5, bodyEnd + 1, w - 10, 1); }
     // what they are good at, and the price
     const kin = KIN[o.kin], strengths = [...(kin ? [kin.perk] : []), ...o.traits.filter((t) => !kin || t !== kin.trait).map((t) => STRENGTHS[t] || t)].slice(0, 2);
@@ -1123,13 +1133,15 @@ class TownHud extends Hud {
     else if (site.id === 'beds') {
       const abed = s.heroes.filter((h) => !h.runId && h.doing && h.doing.until > now && h.doing.what === 'rest');
       lines.push(...wrapText(`${s.hire.beds} beds, ${s.heroes.length} taken. ` + (abed.length ? `Resting now: ${abed.map((h) => h.name).join(', ')}.` : 'Nobody is resting just now.'), w - 20));
-      if (s.nextBed) { lines.push(...wrapText(`Another bed costs ${s.nextBed.cost} gold, and makes room for one more adventurer.` + (s.extraBeds ? '' : ' The first one builds an upstairs, where everybody who is resting sleeps.') + ` The pot holds ${view.pot}.`, w - 20)); if (view.pot >= s.nextBed.cost) buttons.push(['build:loft', `Buy a bed: ${s.nextBed.cost} gold`]); }
+      if ((s.works || {}).loft) lines.push(...wrapText(`A bed is being built: ${clock(Math.max(0, s.works.loft.left))} to go.`, w - 20));
+      else if (s.nextBed) { lines.push(...wrapText(`Another bed costs ${s.nextBed.cost} gold, and makes room for one more adventurer.` + (s.extraBeds ? '' : ' The first one builds an upstairs, where everybody who is resting sleeps.') + ` The pot holds ${view.pot}.`, w - 20)); if (view.pot >= s.nextBed.cost) buttons.push(['build:loft', `Buy a bed: ${s.nextBed.cost} gold`]); }
       else lines.push(...wrapText('The tavern has all the beds it can hold.', w - 20));
     }
     else if (site.building) {
       const id = site.building, B = BUILDINGS[id], up = !!(s.built || {})[id];
       lines.push(...wrapText(B.blurb, w - 20));
-      if (!up) { lines.push(`Costs ${B.cost} gold. The pot holds ${view.pot}.`); if (view.pot >= B.cost) buttons.push([`build:${id}`, site.id === 'beds' ? 'Build the loft' : `Build the ${B.name.toLowerCase()}`]); if (SHOPS[id]) buttons.push([`shop:${id}::`, 'See what it sells']); }
+      if (!up && (s.works || {})[id]) lines.push(...wrapText(`The builders are at work: ${clock(Math.max(0, s.works[id].left))} to go. It takes five minutes with the game open, an hour with it closed.`, w - 20));
+      else if (!up) { lines.push(`Costs ${B.cost} gold. The pot holds ${view.pot}.`); if (view.pot >= B.cost) buttons.push([`build:${id}`, site.id === 'beds' ? 'Build the loft' : `Build the ${B.name.toLowerCase()}`]); if (SHOPS[id]) buttons.push([`shop:${id}::`, 'See what it sells']); }
       else {
         const does = Object.values(ACTIVITIES).filter((A) => A.at === id).map((A) => A.name.toLowerCase());
         if (id === 'hall' || id === 'creatures') buttons.push([`fopen:${id}`, id === 'hall' ? 'Open the hall' : 'Open the shop']);
@@ -1190,6 +1202,7 @@ window.addEventListener('pointermove', (e) => {
     if (e.pointerType !== 'touch' && !(e.buttons & 1)) cardDrag = null;
     else { const W = hud.canvas.width, H = hud.canvas.height, c = cardDrag.of; c.dx = Math.max(-W * 0.45, Math.min(W * 0.45, cardDrag.dx + (e.clientX - cardDrag.x) / hud.zoom)); c.dy = Math.max(-H * 0.45, Math.min(H * 0.45, cardDrag.dy + (e.clientY - cardDrag.y) / hud.zoom)); document.body.style.cursor = 'grabbing'; return; }
   }
+  if (lifted) { document.body.style.cursor = 'grabbing'; return; }
   if (drag) {
     if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > (finger ? 12 : 6)) drag.moved = true;
     if (drag.moved || !finger) slide(drag.px, drag.pz, e.clientX - drag.x, e.clientY - drag.y, scaleAt(zoom));
@@ -1204,7 +1217,12 @@ window.addEventListener('pointerdown', async (e) => {
   if (e.button === 2) { if (place !== 'inside') { spin = { x: e.clientX, yaw }; drag = null; document.body.style.cursor = 'ew-resize'; } return; }
   if (e.button > 0) return;
   const hit = e.pointerType === 'touch' ? hud.tap(e.clientX, e.clientY) : hud.click(e.clientX, e.clientY);
-  if (!hit) { drag = { x: e.clientX, y: e.clientY, px: pan.x, pz: pan.z, moved: false }; return; }
+  if (!hit) {
+    drag = { x: e.clientX, y: e.clientY, px: pan.x, pz: pan.z, moved: false };
+    const who = actorUnder(e.clientX, e.clientY);            // held down on an adventurer: up they come
+    if (who && !who.within) liftTimer = setTimeout(() => { liftTimer = null; if (drag && drag.moved) return; lifted = who; drag = null; sfx('jump'); const pool = linesFor(who.id, 'lifted'); if (pool.length) say(who, pool[Math.floor(Math.random() * pool.length)]); }, 280);
+    return;
+  }
   if (hit === 'nothing') { const off = hud.outside(e.clientX, e.clientY); if (off) press(off); else if (chosen) cardDrag = { x: e.clientX, y: e.clientY, dx: chosen.dx || 0, dy: chosen.dy || 0, of: chosen }; return; }      // the parchment itself, not the town behind it; but beside a box on top of it closes that box
   press(hit);
 });
@@ -1298,6 +1316,8 @@ async function press(hit) {
 }
 window.addEventListener('contextmenu', (e) => e.preventDefault());
 window.addEventListener('pointerup', (e) => {
+  if (liftTimer) { clearTimeout(liftTimer); liftTimer = null; }
+  if (lifted) { const a = lifted; lifted = null; sfx('land'); sparks.burst(a.x, 0.2, a.z, [1.1, 1.0, 0.8], { count: 10, speed: 1.2, up: 0.8, life: 0.5 }); const pool = linesFor(a.id, 'dropped'); if (pool.length && Math.random() < 0.6) say(a, pool[Math.floor(Math.random() * pool.length)]); document.body.style.cursor = 'default'; return; }
   if (cardDrag) { cardDrag = null; document.body.style.cursor = 'default'; return; }
   if (e.button === 2) { spin = null; document.body.style.cursor = 'default'; return; }
   const off = drag && !drag.moved && hud.outside(e.clientX, e.clientY), big = state.away.length || (chosen && ['sheet', 'shop', 'quests', 'where', 'board', 'hall', 'critters', 'garden'].includes(chosen.id));
@@ -1389,11 +1409,11 @@ function openFrame(runId, mode = 'float', visit = 0) {
   Object.assign(box, { mode, side, big, who: rec ? rec.hero.name : 'Your adventurer', float: { width: bw, height: bh, left: Math.max(4, Math.min(W - bw - 6, Math.round(W * 0.4) + n * 26)), top: Math.max(4, Math.min(H - bh - 6, headRoom() + n * 26)) } });
   if (touch.on && upright()) box.float = { width: W - 24, height: Math.min(bh, Math.round(H * 0.5)), left: 12, top: Math.max(4, H - Math.min(bh, Math.round(H * 0.5)) - 58 - n * 26) };       // a tablet held upright: across the foot of the page
   name.textContent = visit ? `A visit to ${DUNGEONS[visit].name}` : rec ? runTitle(rec) : 'A dungeon run';
-  frame.src = new URL((visit ? `./visit.html?dungeon=${visit}` : `./dungeon.html?run=${runId}`) + (params.get('slot') ? `${visit ? '&' : '&'}slot=${params.get('slot')}` : ''), location.href).href;
+  frame.src = new URL((visit ? `./visit.html?dungeon=${visit}` : `./dungeon.html?run=${runId}`) + (params.get('slot') ? `&slot=${params.get('slot')}` : ''), location.href).href;
   if (visit) small.style.display = 'none';
   tools.append(small, side, big, shut); bar.append(name, tools); box.append(bar, frame); document.body.append(box); frames.set(runId, box);
   const idOf = () => [...frames].find(([, v]) => v === box)[0];
-  const close = () => { box.remove(); frames.delete(idOf()); layout(); };
+  const close = () => { try { if (frame.contentWindow && frame.contentWindow.__bye) frame.contentWindow.__bye(); } catch { /* it has gone already */ } box.remove(); frames.delete(idOf()); layout(); };
   shut.addEventListener('click', close);
   small.addEventListener('click', () => { const was = box.mode; minis.set(idOf(), {}); setMode(box, 'min'); box.was = was; });
   side.addEventListener('click', () => setMode(box, box.mode === 'dock' ? 'float' : 'dock'));

@@ -105,7 +105,22 @@ export function textWidth(text, scale = 1) {
   for (const ch of text) w += (FONT[ch] || FONT[' '])[0].length + 1;
   return (w - 1) * scale;
 }
+// Lettering is drawn once into a small picture of its own, a string in a colour at a size, and stamped from then on. Drawing every
+// pixel of every letter afresh on every frame was a quarter of the work of a frame (`--profile` in main.js shows it).
+const inked = new Map(), INKED_MOST = 1400;
 export function drawText(ctx, text, x, y, color, scale = 1, shadow = true) {
+  if (!text) return;
+  if (typeof document === 'undefined' || typeof color !== 'string') { paintText(ctx, text, x, y, color, scale, shadow); return; }
+  const key = scale + (shadow ? 's' : 'n') + color + '\n' + text; let ink = inked.get(key);
+  if (!ink) {
+    ink = document.createElement('canvas'); ink.width = textWidth(text, scale) + 2 * scale; ink.height = 10 * scale;
+    paintText(ink.getContext('2d'), text, 0, 0, color, scale, shadow);
+    if (inked.size >= INKED_MOST) inked.clear();      // a full table is thrown away whole: what is on show is drawn again on the next frame
+    inked.set(key, ink);
+  }
+  ctx.drawImage(ink, Math.round(x), Math.round(y)); ctx.fillStyle = color;      // the colour is left set, as it was when the letters were painted straight on
+}
+function paintText(ctx, text, x, y, color, scale, shadow) {
   for (const pass of shadow ? [1, 0] : [0]) {
     ctx.fillStyle = pass ? 'rgba(8,4,16,0.85)' : color;
     let cx = x + pass * scale;
@@ -419,6 +434,7 @@ export class Hud {
     drawText(c, label, x0, y - 10, full ? '#ff8a6a' : '#cfc8e8');
     if (can) { const text = h.auto ? 'auto' : 'by hand'; this.button('pack:auto', text, x0 - textWidth(text) - 12, y, h.auto ? undefined : { fill: 'rgba(90,60,20,0.92)', edge: '#ffcb52', color: '#fff2a8' }); }
     if (tip) drawText(c, tip, Math.max(4, W - 8 - textWidth(tip)), y - 22, '#fff2a8');
+    else if (h.handsMax) { const t = `God hand ${h.hands}/${h.handsMax}`; drawText(c, t, Math.max(4, W - 8 - textWidth(t)), y - 22, h.hands ? '#ff8ad0' : '#8f88aa'); }      // strikes of the god hand left this run, on the line above the pack's own label
   }
   // shut: what closing it does. It puts a red cross on the corner, and a click outside does the same.
   panel(x, y, w, h, shut = null) {

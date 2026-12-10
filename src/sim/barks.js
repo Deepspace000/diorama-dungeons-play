@@ -171,6 +171,19 @@ export const BARKS = {
   notDead: ["{who} isn't dead, how dare you."],
   mateOut: ['Poor {who}.', 'They tried so hard.', "It's a shame about {who}.", '{who} is dead.', "We'll see {who} again.", '{who} will be in town, having a drink most likely.', 'Aw, I miss {who}.', 'One of us is down! Go back up and wait.', 'That is one fewer. Close up!', 'Get clear, we will manage.', 'Back up the ladder with you. We go on.', 'Down! Somebody is down!',
     'Wait at the entrance. We will fetch you.', 'They are out of it. Keep moving.', 'One of us is out. Stay close!', 'Go and sit down. That is an order.', 'We will finish this for you.'],
+  // the player's hand, pointing: at nothing much, at a trap, at the boss, at some other creature, at something worth a look,
+  // on getting there, and when the hand itself strikes a creature (the god hand, from the trader)
+  // the hand taps the adventurer, picks them up, and sets them down again where they were
+  poked: ["OK, OK, I'm moving.", 'Ouch!', 'Careful!', "You don't know your own strength!", "OK, I'm going.", "All right, I'm moving.", "Is there something you're trying to tell me?", 'Quit it!'],
+  lifted: ['Put me down!', 'Whoa!', 'Hey! I was walking there!', 'I can see everything from up here.'],
+  dropped: ['Oof.', 'Thank you. Please do not do that again.', 'Right. Where was I?'],
+  pointed: ['Huh? Yes?', 'Yes?', 'Oh, OK.', 'Thank you for alerting me.', 'Are you showing me something?', 'Yes, what is it?', 'Oh, thank you for showing me.'],
+  pointTrap: ['Thank you for showing me.', 'Oh! I would have walked right into that.', 'I see it now. Thank you.'],
+  pointBoss: ["Yes, that's the boss. I'll do my best.", 'I had noticed, yes. It is rather large.', 'The big one. I know. I am working up to it.'],
+  pointMob: ['Yes, I see it.', 'That one? I am on it.', 'It has seen me too, I think.'],
+  pointThing: ['Oh? Let me have a look.', 'That does look interesting.', 'Over there? All right.'],
+  pointArrive: ['Hm. So that is what it is.', 'Well spotted.', 'I see. Thank you for showing me.'],
+  smite: ['Was that you?', 'Thank you! Whoever you are.', 'A hand from above. Good.', 'I will take the help.'],
   reply: ['Yes.', 'No.', 'Maybe.', 'I agree.', 'Such insight.', 'You think?', 'OK already.', 'Enough!', 'Whatever.', 'Bro...', 'If you think so...', 'Hmmm.'],
   together: ['Stay close, all of you.', 'Company, for once. Good.', 'Mind where you swing that.', 'Stick together. No wandering.', 'I lead. You follow. Simple.', 'More of us this time. Good.', 'Keep up back there.',
     'Watch each other. I will watch the front.', 'Nobody gets left behind. Not for long, anyway.', 'Right, you lot. Down we go.'],
@@ -180,6 +193,7 @@ export const BARKS = {
 // How often each kind of line may come up: seconds before the same kind can be said again,
 // and the chance it is said at all when its moment arrives. Urgent lines skip the general pause.
 const RULES = {
+  poked: { urgent: true }, lifted: { urgent: true }, dropped: { urgent: true, chance: 0.6 }, pointed: { urgent: true }, pointTrap: { urgent: true }, pointBoss: { urgent: true }, pointMob: { urgent: true }, pointThing: { urgent: true }, pointArrive: { urgent: true }, smite: { urgent: true, chance: 0.7 },
   start: { urgent: true }, startAgain: { urgent: true }, arrive: { wait: 999 },
   see: { urgent: true }, seeAgain: { chance: 0.4, wait: 11 },
   kill: { chance: 0.38, wait: 8.5 }, weakHit: { chance: 0.5, wait: 30 }, crit: { chance: 0.42, wait: 14 },
@@ -215,6 +229,7 @@ export const VOICES = {
 };
 export const VOICE_LINES = {
   quiet: {
+    poked: ["...Ow.", "Hm.", "Moving.", "...Why."], lifted: ["...Down. Please.", "..."],
     start: ['Hm.', 'Down.', 'Right.', 'Go.', 'Ladder.'], see: { boss: ['Big.', 'Hm. Large.'], any: ['...', 'There.', 'Hm.', 'One of them.', 'Trouble.'] }, kill: { any: ['Done.', 'Mm.', 'Next.', 'So there.', 'Good.'] },
     hurt: ['Tch.', 'Hn.', 'Mph.', 'Ow.'], lowHealth: ['Bad.'], drop: ['Deep.'], drink: ['Good.'], treasure: ['Gold.', 'Good.', 'There.', 'Worth it.'], levelUp: ['Stronger.'],
     idle: ['...', 'Hm.', 'Damp.', 'Quiet.', 'Mm.', 'Cold.', 'Dark.', 'Long way.'],
@@ -222,6 +237,7 @@ export const VOICE_LINES = {
     fall: ['Ah.', '...no.', 'Hn...'], deeper: ['Deeper.', 'Down.', 'More.', 'Hm.'],
   },
   chatty: {
+    poked: ["Oh! Hello! Did you want something? I was just saying...", "A poke! That reminds me of my aunt.", "Yes yes, moving, but first let me tell you...", "You could just ask, you know. I love being asked."], lifted: ["Oh my, this is high. Have I told you about heights?", "Up! I am up! Is everyone seeing this?"],
     start: ['Right, ladder, here we go, did I pack the rope?', 'Off we go! I love a good cave. Mostly.', 'Did I ever tell you about my first cave? No? Later, then.', 'Ladder! I love a ladder. Well. I like a ladder.',
       'Down we go, mind your head, I never do.'],
     arrive: ['Ooh, look at the colours. Look at them!'],
@@ -243,6 +259,7 @@ export const VOICE_LINES = {
     deeper: ['More ladder! How deep is this? Nobody ever says.', 'Down again. My ears have popped, have yours?', 'Another floor. I shall name this one Gerald.', 'Deeper! It smells different. Worse, I think.'],
   },
   funny: {
+    poked: ["Careful, I bruise like a peach.", "Is this a poke or a proposal?", "Ow. My one good spot.", "Yes, I am the adventurer. Well found."], lifted: ["I can see my house from here.", "So this is how it ends. Wriggling."],
     start: ['After you. No? Fine. After me.', 'If I am not back by supper, eat mine.', 'Last one down buys supper. That is me. Alone.', 'Into the hole. Like a very brave rabbit.', 'If it has teeth, I was never here.'],
     see: { slime: ['A slime. Somebody sneezed a big one.'], bat: ['Bats. Mice with ambition.'], spider: ['A spider. I have boots older than you.'], boss: ['I have seen puddings like you. Smaller, though.'],
       any: ['Hello. Are you friendly? No? Shame.', 'Oh good. Something to disappoint.', 'You must be the welcoming party.', 'Is this your cave? Lovely what you have not done with it.'] },
@@ -260,6 +277,7 @@ export const VOICE_LINES = {
     deeper: ['Down again. I am starting to see a pattern.', 'Another ladder. They must get them cheap.', 'Lower. Like my expectations.', 'Further down. The rent must be nothing.'],
   },
   dark: {
+    poked: ["The hand of fate. It pokes.", "One day you will poke and I will not be here.", "Even the gods are bored.", "Yes. Hurry me to my doom."], lifted: ["Taken at last. Oh. Only lifted.", "So this is the afterlife. It wriggles."],
     start: ["Every cave is somebody's grave.", 'Down into the dark. It suits me.', 'The dark was here first. It will be here after.', 'Down, where the light gives up.', 'Something below already knows I am coming.'],
     see: { slime: ['A slime. It digests things slowly.'], bat: ['Bats. They wait for you to stop moving.'], spider: ['It was watching me the whole time.'], boss: ['It has eaten better adventurers than me.'],
       any: ['Something hungry is near.', 'There you are. I felt you watching.', 'It has been waiting. They always wait.', 'Another thing that will not see morning.'] },
@@ -276,6 +294,7 @@ export const VOICE_LINES = {
     deeper: ['Deeper. Nearer to whatever is at the bottom.', 'Down, where the old things are.', 'Every ladder is a little burial.', 'Lower. The dark thickens.'],
   },
   angry: {
+    poked: ["QUIT IT!", "Poke me again. Go on.", "I AM MOVING!", "Hands OFF!"], lifted: ["PUT. ME. DOWN.", "I will remember this!"],
     start: ['Let us get this over with.', 'Who put a cave HERE?', 'Right. Who wants some?', 'Stupid ladder. Stupid cave.', 'This had better be worth it.'],
     see: { slime: ['A slime. I HATE slimes.'], bat: ['Bats! Get out of my cave!'], spider: ['Come down here and say that!'], boss: ['Oh, you think you are big?'],
       any: ['You picked the wrong day.', 'What are YOU looking at?', 'Oh, good. Something to hit.', 'Out of my way!'] },
@@ -292,6 +311,7 @@ export const VOICE_LINES = {
     deeper: ['MORE ladder? Unbelievable.', 'Down again. Of course. Why not.', 'How deep IS this stupid hole?', 'Fine. Lower. See if I care.'],
   },
   scared: {
+    poked: ["Eek!", "Do not hurt me!", "I am going, I am going!", "What was that?!"], lifted: ["Aaah! Put me down!", "I do not like it up here!"],
     start: ['It is very dark down there...', 'I can do this. I can do this.', 'Do I have to go first? There is only me. Oh.', 'One rung. Two rungs. Do not look down.', 'It is fine. It is only a hole. A deep, dark hole.'],
     see: { slime: ['Eek! It is moving!'], bat: ['Oh no, oh no, bats.'], spider: ['S-s-spider!'], boss: ['Oh no. Oh no no no.'],
       any: ['W-what was that?', 'S-something is there!', 'Do not move. Maybe it has not seen me.', 'Oh no. It is looking at me.'] },
@@ -308,6 +328,7 @@ export const VOICE_LINES = {
     deeper: ['Further down? Oh dear.', 'It gets darker. Why does it get darker?', 'Another ladder. My hands are wet.', 'I am very far from the door now.'],
   },
   neurotic: {
+    poked: ["What? What is it? What did I do?", "Was that a sign? Is that a bad sign?", "Do not do that! My nerves!", "I am going! Am I going the right way?"], lifted: ["Too high! Too high! Is this safe?", "I did not check my straps for this!"],
     start: ['Rope, lantern, sword. Rope, lantern, sword.', 'Left foot first. It has to be left.', 'Twelve rungs. I counted from the top.', 'Check the knots. Check them again.', 'Right hand, left hand. Never two at once.'],
     see: { slime: ['Slime. Do not touch it. Do NOT touch it.'], bat: ['Bats carry things. Illnesses. Lots.'], spider: ['It touched me. Did it touch me?'], boss: ['This was not in the plan. Where is the plan?'],
       any: ['That is seven things wrong now.', 'Unexpected. I hate unexpected.', 'That was not there a moment ago. I checked.', 'One of them. Possibly more. Definitely more.'] },
@@ -324,6 +345,7 @@ export const VOICE_LINES = {
     deeper: ['Fourteen rungs this time. Not twelve.', 'Lower. The air has less air in it.', 'Deeper. That is further to carry me back.', 'Another level. I did not plan for another level.'],
   },
   optimistic: {
+    poked: ["Ha! That tickles.", "Oh, hello up there!", "A friendly prod. Lovely.", "I'm going, I'm going. Happily!"], lifted: ["Whee! What a view!", "Up we go! How nice."],
     start: ['What a day for it!', 'I have a good feeling about this one.', 'Today is the day. I can feel it!', 'Fresh air, deep hole, good boots. Perfect.', 'Something wonderful is down there. Probably.'],
     arrive: ['Oh, it is beautiful down here!'],
     see: { slime: ['A slime! They are sort of cute.'], bat: ['Bats! That means fresh air nearby.'], spider: ['A spider. Good luck, some say!'], boss: ['Big one! Big ones guard big treasure.'],
@@ -341,6 +363,7 @@ export const VOICE_LINES = {
     deeper: ['Further down! The best bits are always at the bottom.', 'Another floor! What luck.', 'Deeper. More to see!', 'Down again. I am getting good at ladders.'],
   },
   rigid: {
+    poked: ["That is not regulation.", "Poking is not in the rules.", "Noted. Proceeding.", "I shall file a complaint."], lifted: ["This is highly irregular!", "Put me down in an orderly fashion."],
     start: ['Descent begun. On schedule.', 'Proceeding as instructed.', 'Equipment checked. Commencing.', 'Entering. Time noted.', 'Orders are clear. Descending.'],
     see: { slime: ['Slime, common. Engaging.'], bat: ['Bats sighted. Holding position.'], spider: ['Ambush from above. Noted.'], boss: ['Primary target located.'],
       any: ['Hostile. Engaging.', 'Contact ahead.', 'Unknown creature. Assessing.', 'Obstacle sighted. Clearing it.'] },
@@ -356,6 +379,7 @@ export const VOICE_LINES = {
     deeper: ['Next level. Proceeding.', 'Descending further. As planned.', 'Depth increased. Noted.', 'Ladder located. Continuing down.'],
   },
   depressed: {
+    poked: ["Of course. Poke the sad one.", "I deserved that, probably.", "Fine. I will go.", "Even the sky prods me."], lifted: ["Higher, and still no better.", "Drop me. It hardly matters."],
     start: ['Another hole in the ground.', 'Might as well.', 'Down, then. It is where I belong.', 'Nobody waved me off. Fine.', 'Let us get the disappointment started.'],
     see: { slime: ['A slime. We have a lot in common.'], bat: ['Bats. At least they have each other.'], spider: ['Of course there is a spider.'], boss: ['Sure. Why not. A big one.'],
       any: ['Oh good. More of this.', 'Something that wants me dead. Join the queue.', 'There it is. The next bad thing.', 'It looks about as glad as I am.'] },
@@ -533,7 +557,7 @@ export function tongue(kin, text, name = 'Me') {
 addLines(BARKS, HILL_BARKS); addLines(VOICE_LINES, HILL_VOICES); addLines(KIN_LINES, HILL_KIN); Object.assign(RULES, HILL_RULES);
 addLines(BARKS, QUEST_BARKS); addLines(VOICE_LINES, QUEST_VOICES); Object.assign(RULES, QUEST_RULES);
 
-const ALWAYS_SAID = { tooHard: 1, retreat: 1, see: 1, treasure: 1, questFind: 1, questRescue: 1, questHunt: 1, rise: 1 };      // even the quiet ones say these
+const ALWAYS_SAID = { poked: 1, lifted: 1, pointed: 1, pointTrap: 1, pointBoss: 1, pointMob: 1, pointThing: 1, pointArrive: 1, tooHard: 1, retreat: 1, see: 1, treasure: 1, questFind: 1, questRescue: 1, questHunt: 1, rise: 1 };      // even the quiet ones say these
 // A line is remembered as a short number worked out from its words, so the memory stays small
 // and lines can be added or reworded freely.
 const mark = (text) => { let h = 2166136261; for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); } h >>>= 0; return (h ^ (h >>> 20)) & 0xfffff; };
@@ -547,7 +571,7 @@ let talkLevel = 10;
 export const setTalk = (n) => { talkLevel = Math.max(0, Math.min(10, Number(n ?? TALK))); };
 export const talkNow = () => talkLevel;
 const quietSpell = () => 60 * ((10 - talkLevel) / 10) ** 2;
-const MUST_SAY = new Set(['tooHard', 'levelUp', 'retreat', 'fall']);
+const MUST_SAY = new Set(['tooHard', 'levelUp', 'retreat', 'fall', 'poked', 'lifted', 'dropped', 'pointed', 'pointTrap', 'pointBoss', 'pointMob', 'pointThing', 'pointArrive', 'smite']);
 
 // Lines that would be out of place in a dungeon, going by what they mention: the hollow is Glowcap
 // Hollow, the Painted Hills are built of brick and are no caves, and not every dungeon has slimes.

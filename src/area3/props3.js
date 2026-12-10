@@ -96,7 +96,7 @@ export function plan3(args) {
       else if (f.kind === 'cavern') { tint(f.x, f.x1, Math.min(...f.floors) - 2, Math.max(...f.roofs) + 1, 0xd06a30, 0.2); for (let k = 0; k < (f.x1 - f.x) * 3; k++) { const i = Math.floor(dice() * f.floors.length), yy = f.floors[i] + 1 + dice() * (f.roofs[i] - f.floors[i] - 1); B(tiles[Math.floor(dice() * tiles.length)], 0.34, 0.34, px(1.5), f.x + i + dice(), yy, -1.42, E(0, 0, dice() * 1.5)); } }
     }
     const veils = Array.from({ length: 10 }, (_, k) => new THREE.MeshBasicMaterial({ color: 0x0a0a1e, transparent: true, opacity: 0.9 * Math.pow(1 - (k + 1) / 11, 1.3), depthWrite: false }));       // bottom strip darkest
-    const fog = new THREE.MeshBasicMaterial({ color: 0xc8d8ff, transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide });
+    const fog = new THREE.MeshBasicMaterial({ color: 0xc8d8ff, transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
 
     for (const f of feats) {
       if (f.kind === 'window') {                                                  // a window of coloured glass, set in the back wall

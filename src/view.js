@@ -94,7 +94,7 @@ export class RunView {
     this.world = world; this.floor = f;
     for (const v of this.mobs.values()) this.dropMob(v);
     this.mobs.clear();
-    for (const p of this.props) this.root.remove(p.sprite.group);
+    for (const p of this.props) { this.root.remove(p.sprite.group); p.sprite.dispose(); }
     for (const p of this.wanted || []) this.dropWanted(p);
     for (const w of this.webs || []) { this.root.remove(w.mesh); w.mesh.geometry.dispose(); w.mesh.material.map.dispose(); w.mesh.material.dispose(); }
     this.props = []; this.webs = []; this.wanted = [];
@@ -102,7 +102,7 @@ export class RunView {
     f.stops.forEach((s, i) => {
       if (s.type === 'web') {                                // a curtain from floor to roof
         const tall = Math.max(2, (s.roof ?? s.y + 2) + 1 - s.y), light = world.spriteLight(s.x, s.y + tall / 2, this.tmp), k = 0.35 + 0.25 * Math.min(2, Math.max(light[0], light[1], light[2]));
-        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1.25, tall), new THREE.MeshBasicMaterial({ map: webTexture(tall), transparent: true, depthWrite: false, color: new THREE.Color(k, k, k * 1.08), side: THREE.DoubleSide }));
+        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1.25, tall), new THREE.MeshBasicMaterial({ map: webTexture(tall), transparent: true, depthWrite: false, color: new THREE.Color(k, k, k * 1.08), side: THREE.DoubleSide, forceSinglePass: true }));
         mesh.position.set(s.x, s.y + tall / 2, 0.35); mesh.visible = !run.done[i];
         this.root.add(mesh); this.webs.push({ stop: i, mesh });
         return;
@@ -138,7 +138,7 @@ export class RunView {
     }
     this.wanted.push(p);
   }
-  dropWanted(p) { this.root.remove(p.halo); p.halo.material.dispose(); if (p.sprite) this.root.remove(p.sprite.group); if (p.mesh) { this.root.remove(p.mesh); p.mesh.geometry.dispose(); p.mesh.material.map.dispose(); p.mesh.material.dispose(); } }
+  dropWanted(p) { this.root.remove(p.halo); p.halo.material.dispose(); if (p.sprite) { this.root.remove(p.sprite.group); p.sprite.dispose(); } if (p.mesh) { this.root.remove(p.mesh); p.mesh.geometry.dispose(); p.mesh.material.map.dispose(); p.mesh.material.dispose(); } }
   propFor(stop) { return this.props.find((p) => p.stop === stop); }
   addMob(m) {
     if (this.mobs.has(m.id)) return;
@@ -154,7 +154,7 @@ export class RunView {
     sprite.group.position.set(m.x, m.y, big ? -0.25 : 0.1 + (m.id % 5) * 0.03);
     this.root.add(sprite.group); this.mobs.set(m.id, v);
   }
-  dropMob(v) { this.root.remove(v.sprite.group); if (v.shadow) this.root.remove(v.shadow); if (v.thread) this.root.remove(v.thread); }
+  dropMob(v) { this.root.remove(v.sprite.group); v.sprite.dispose(); if (v.shadow) { this.root.remove(v.shadow); v.shadow.geometry.dispose(); } if (v.thread) { this.root.remove(v.thread); v.thread.geometry.dispose(); } }
 
   // ── every frame: put everything where the simulation says it is ──
   frame(run, alpha, dt, t) {
@@ -164,7 +164,8 @@ export class RunView {
     hero.group.position.set(hx, hy, 0);
     this.attackT = Math.max(0, this.attackT - dt);
     let anim = { walk: 'walk', climb: 'climb', fall: 'fall', guard: 'guard', idle: 'idle', cheer: 'cheer', retreat: 'walk', down: 'hurt', loot: 'work', reach: 'work', drink: 'work',
-      gather: 'work', rest: 'idle', descend: 'climb', attack: 'attack', bash: 'attack', cut: 'attack', muse: 'idle' }[h.state] || 'idle';
+      gather: 'work', rest: 'idle', descend: 'climb', attack: 'attack', bash: 'attack', cut: 'attack', muse: 'idle', lifted: 'fall' }[h.state] || 'idle';
+    if (h.state === 'lifted') { const at = this.liftAt || [hx, hy + 2.2]; hero.group.position.set(at[0], at[1] - 1.0, 0.4); }      // in the player's hand: wherever the pointer is, or just overhead
     if (h.state === 'bash') {                              // hammering at the cracked wall
       this.bashT -= dt;
       if (this.bashT <= 0) { this.bashT = 0.36; hero.play('attack', true); sfx('thud'); this.sparks.burst(hx + h.face * 0.8, hy + 0.9, 0.6, SPARK.stone, { count: 6, speed: 2 }); }
@@ -174,7 +175,8 @@ export class RunView {
     if (anim !== 'attack' || hero.anim !== 'attack') hero.play(anim);
     const ladder = h.state === 'climb' || h.state === 'descend';
     hero.face(ladder ? 1 : h.state === 'retreat' ? -h.face : h.face, ladder);
-    hero.mesh.rotation.z += ((h.state === 'down' ? -Math.PI / 2 : 0) - hero.mesh.rotation.z) * Math.min(1, dt * 8);
+    if (h.state === 'lifted') hero.mesh.rotation.z = Math.sin(t * 19) * 0.32;      // wriggling
+    else hero.mesh.rotation.z += ((h.state === 'down' ? -Math.PI / 2 : 0) - hero.mesh.rotation.z) * Math.min(1, dt * 8);
     hero.flash = h.hurt > 0.14 ? 0.8 : 0;
     hero.update(dt);
     hero.setLight(this.world.spriteLight(hx, hy + 0.8, this.tmp));
@@ -340,6 +342,7 @@ export class RunView {
       case 'slam': sp.burst(e.x, e.y + 0.05, 0.4, SPARK.dust, { count: 26, speed: 4, up: 1.2, life: 0.6, spread: 1.6 }); sfx('slam'); this.shake = 0.42; break;
       case 'bossSplit': sp.burst(e.x, e.y + 0.8, 0.3, SPARK.white, { count: run.many > 1 ? 10 : 24, speed: 4 }); sfx('pop'); break;
       case 'cloud': sp.burst(e.x, e.y, 0.3, SPARK.spores, { count: 26, speed: 1.6, up: 0.4, gravity: 0, life: 1.4, spread: e.r, size: 2 }); sfx('hiss'); break;
+      case 'smite': sp.burst(e.x, e.y, 0.4, [2.6, 0.7, 1.8], { count: 34, speed: 4.4, up: 1.2, life: 0.7, spread: 0.5, size: 2 }); hud.float(`God hand! -${e.dmg}`, e.x, e.y + 1.2, '#ff8ad0', true); sfx('slam'); this.shake = Math.max(this.shake, 0.22); break;      // the player's own hand comes down
       case 'heal': sp.burst(e.x, e.y + 0.8, 0.3, SPARK.heal, { count: 22, speed: 1.4, up: 2.2, gravity: -1, life: 1.1, spread: 0.7 }); hud.float(`+${e.amount} ♥`, e.x, e.y + 1.6, '#7dffb0'); sfx('heal'); break;
       case 'levelUp': {                                    // rare, so make a show of it
         sp.burst(e.x, e.y + 0.9, 0.3, SPARK.gold, { count: 40, speed: 3.4, up: 2.6, gravity: 2, life: 1.0 });

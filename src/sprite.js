@@ -52,6 +52,9 @@ function litSpriteMaterial(map, glow, glowStrength) {
 }
 
 export class PixelSprite {
+  // Hands the sprite's shape back to the graphics card when it leaves for good. (Its material and pictures are left alone: they are
+  // shared in the card's memory with every other sprite of the kind, and freeing the last one would mean building it again.)
+  dispose() { this.mesh.geometry.dispose(); }
   constructor(id, { glow = 2.5, lit = true } = {}) {
     const sheet = sheets.get(id); if (!sheet) throw new Error('sprite not loaded: ' + id);
     const meta = this.meta = sheet.meta;
@@ -61,7 +64,7 @@ export class PixelSprite {
     const geo = new THREE.PlaneGeometry(w, h);
     geo.translate(w / 2 - meta.anchorX * u, meta.baseline * u - h / 2, 0);             // anchor point at the origin
     this.material = lit ? litSpriteMaterial(this.tex, this.glowTex, glow)
-      : new THREE.MeshBasicMaterial({ map: this.tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, color: new THREE.Color(glow, glow, glow) });
+      : new THREE.MeshBasicMaterial({ map: this.tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, color: new THREE.Color(glow, glow, glow) });
     this.mesh = new THREE.Mesh(geo, this.material);
     this.mesh.castShadow = lit;
     this.turn = new THREE.Group(); this.turn.add(this.mesh);      // spins like a card when changing direction

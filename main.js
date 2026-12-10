@@ -24,6 +24,7 @@ const flag = (name) => process.argv.includes(`--${name}`);
 //       --do steps: hire, send:<hero>:<level>, go:<leader>:<level>:<id,id>, wait:<ms>, type:<text>, enter, click:<town or run>:<x>:<y>
 //   --shot=<file.png> --page=src/town.html [--web] [--js=a.js,b.js]   any page; --web leaves out the desktop app, as in a browser;
 //       --js runs each script file in the page in turn
+//   --profile=<file.txt>   with any of the above: six seconds of each window under the profiler; lists where each frame's work went
 //   --title   with --shots: open on the title page, as the game itself does
 //   --fps   print how many frames a second each window manages
 //   --shot-delay=<ms>   how long to wait before the pictures
@@ -261,6 +262,22 @@ async function test() {
     const before = await w.webContents.executeJavaScript('window.__frames || 0'); await sleep(5000);
     const after = await w.webContents.executeJavaScript('window.__frames || 0'), info = await w.webContents.executeJavaScript(`(() => { const c = document.createElement('canvas').getContext('webgl2'), e = c && c.getExtension('WEBGL_debug_renderer_info'); return [e ? c.getParameter(e.UNMASKED_RENDERER_WEBGL) : 'unknown', devicePixelRatio, innerWidth, innerHeight].join(' | '); })()`);
     console.log(`FPS ${((after - before) / 5).toFixed(1)}  ${w.getTitle()}  ${info}`);
+  }
+  // --profile=<file>: six seconds of each window under the sampling profiler; writes where the processor time went, by function
+  if (arg('profile')) {
+    const out = [];
+    for (const w of allWindows()) {
+      const d = w.webContents.debugger; try { d.attach('1.3'); } catch { continue; }
+      await d.sendCommand('Profiler.enable'); await d.sendCommand('Profiler.setSamplingInterval', { interval: 250 }); await d.sendCommand('Profiler.start');
+      const f0 = await w.webContents.executeJavaScript('window.__frames || 0'); await sleep(6000); const f1 = await w.webContents.executeJavaScript('window.__frames || 0');
+      const { profile } = await d.sendCommand('Profiler.stop'); d.detach();
+      const self = new Map(), byId = new Map(profile.nodes.map((n) => [n.id, n])); let all = 0, idle = 0;
+      profile.samples.forEach((id, i) => { const n = byId.get(id), dt = profile.timeDeltas[i] || 0, f = n.callFrame, key = `${f.functionName || '(anonymous)'}  ${f.url.split('/').slice(-2).join('/')}:${f.lineNumber + 1}`; all += dt; if (f.functionName === '(idle)') idle += dt; self.set(key, (self.get(key) || 0) + dt); });
+      const frames = Math.max(1, f1 - f0), busy = all - idle;
+      out.push(`== ${w.webContents.getURL().split('/').pop().slice(0, 70)}   ${frames} frames in 6 s, ${(busy / 1000 / frames).toFixed(2)} ms of work a frame, ${Math.round(100 * busy / all)}% of the time busy`);
+      for (const [k, v] of [...self].filter(([k]) => !k.startsWith('(idle)')).sort((a, b) => b[1] - a[1]).slice(0, 45)) out.push(`${(v / 1000 / frames).toFixed(3).padStart(8)} ms/frame ${String(Math.round(100 * v / busy)).padStart(3)}%  ${k}`);
+    }
+    fs.writeFileSync(path.resolve(arg('profile')), out.join('\n') + '\n');
   }
   if (arg('scroll')) for (const w of allWindows()) await w.webContents.executeJavaScript(`window.scrollTo(0, ${Number(arg('scroll'))})`);
   await sleep(shotDelay);

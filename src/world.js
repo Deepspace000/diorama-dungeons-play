@@ -187,7 +187,12 @@ export function buildWorld(floor, { seed: floorSeed = 1, daylight = true, theme 
   const lit = [0, 0, 0];
   const newBuckets = () => ({ rock: [], moss: [], top: [], lichen: [], cracked: [], carved: [] });
   let curZc = 1;      // which layer is being laid (paint: the cut face and the carved signs are trim, the tops of blocks floor, the rest walls)
+  // The slab is kept in pieces, CHUNK blocks square, each its own mesh: only the pieces on the screen, and the pieces the lantern's
+  // light reaches, are drawn. As one mesh, a big dungeon (700,000 triangles in the Painted Hills' deepest) was drawn whole every
+  // frame, and again for each of the six sides of the lantern's shadow.
+  const CHUNK = 16, chunks = new Map();
   const pushBrick = (buckets, side, cx, cy, cz, w, h, tint) => {
+    if (buckets === stone) { const k = Math.floor(cx / CHUNK) + ',' + Math.floor(cy / CHUNK); buckets = chunks.get(k); if (!buckets) chunks.set(k, buckets = newBuckets()); }
     const sign = side === 'carved', uo = sign ? 0 : Math.floor(rand() * 64) / 64, vo = sign ? 0 : Math.floor(rand() * 64) / 64;      // a carved block shows exactly one sign
     const shape = bevelBoxTris(w - GAP, h - GAP, 1 - GAP, BEVEL);
     for (const tri of w * h > 2 ? cutTris(shape, 1.6) : shape) {
@@ -264,10 +269,10 @@ export function buildWorld(floor, { seed: floorSeed = 1, daylight = true, theme 
       geo.setAttribute('uv', new THREE.InterleavedBufferAttribute(buf, 2, 6));
       geo.setAttribute('color', new THREE.InterleavedBufferAttribute(buf, 3, 8));
       geo.setAttribute('baked', new THREE.InterleavedBufferAttribute(buf, 3, 11));
-      const mesh = new THREE.Mesh(geo, mats[name]); mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh);
+      const mesh = new THREE.Mesh(geo, mats[name]); mesh.castShadow = true; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; parent.add(mesh);      // stone stays where it is built: nothing to work out each frame
     }
   };
-  meshFrom(stone, group);
+  for (const piece of chunks.values()) meshFrom(piece, group);
   if (V) {                                                 // a visit: the houses' bricks, lit the same way as the stone round them
     const flatMats = new Map(), seen = [0, 0, 0];
     for (const [name, data] of V.bricks.buckets) {
@@ -388,7 +393,7 @@ export function buildWorld(floor, { seed: floorSeed = 1, daylight = true, theme 
   }
   // webs across the corners
   if (T.cobwebs) {
-    const webMat = new THREE.MeshBasicMaterial({ map: cobwebTex(), transparent: true, depthWrite: false, color: 0x6f6a86, side: THREE.DoubleSide });
+    const webMat = new THREE.MeshBasicMaterial({ map: cobwebTex(), transparent: true, depthWrite: false, color: 0x6f6a86, side: THREE.DoubleSide, forceSinglePass: true });
     for (const [x, y] of ceilings) for (const side of [-1, 1]) {
       if (!rock(x + side, y) || trand() > T.cobwebs) continue;
       const size = 1.0 + trand() * 1.0, front = trand() < 0.3;
@@ -437,7 +442,7 @@ export function buildWorld(floor, { seed: floorSeed = 1, daylight = true, theme 
   group.add(sun, sun.target);
   const rayTex = softTex('fx/ray.png'), rays = [];
   for (const [dx, dz, w, o] of [[0, 0.3, 1.9, 0.3], [0.25, -0.5, 1.5, 0.22], [-0.2, 0.9, 1.3, 0.16]]) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, 11), new THREE.MeshBasicMaterial({ map: rayTex, color: new THREE.Color(0.55, 0.75, 1.0), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: o, side: THREE.DoubleSide }));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, 11), new THREE.MeshBasicMaterial({ map: rayTex, color: new THREE.Color(0.55, 0.75, 1.0), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: o, side: THREE.DoubleSide, forceSinglePass: true }));
     m.position.set(sx + dx, H - 4.5, dz); m.visible = daylight; group.add(m); rays.push({ m, o });
   }
   group.add(new THREE.AmbientLight(T.ambient, 0.3));
@@ -446,7 +451,7 @@ export function buildWorld(floor, { seed: floorSeed = 1, daylight = true, theme 
   for (const [x, y] of beams) {
     const tall = downFrom(x, y) + 0.6;
     for (const [dx, dz, w, o] of [[0, 0.25, 1.5, 0.26], [0.2, -0.4, 1.1, 0.16]]) {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, tall), new THREE.MeshBasicMaterial({ map: rayTex, color: T.beams.color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: o, side: THREE.DoubleSide }));
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, tall), new THREE.MeshBasicMaterial({ map: rayTex, color: T.beams.color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: o, side: THREE.DoubleSide, forceSinglePass: true }));
       m.position.set(x + 0.5 + dx, y + 1.1 - tall / 2, dz); m.rotation.z = (trand() - 0.5) * 0.16; group.add(m); rays.push({ m, o });
     }
   }

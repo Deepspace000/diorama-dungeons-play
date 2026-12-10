@@ -26,5 +26,5 @@ contextBridge.exposeInMainWorld('desk', {
     state: ask('update:state'), check: ask('update:check'), restart: ask('update:restart'), page: ask('update:page'),
     onChange: (fn) => ipcRenderer.on('update:changed', (event, state) => fn(state)),
   },
-  onChange: (fn) => ipcRenderer.on('game:changed', (event, state) => fn(state)),
+  onChange: (fn) => { const heard = (event, state) => fn(state); ipcRenderer.on('game:changed', heard); return () => ipcRenderer.removeListener('game:changed', heard); },      // gives back the way to stop listening
 });

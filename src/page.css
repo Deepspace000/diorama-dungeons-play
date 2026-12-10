@@ -3,6 +3,5 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; oversc
 body { position: fixed; inset: 0; width: 100%; }
 canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 #hud { image-rendering: pixelated; pointer-events: none; }
-#gems, #glints { pointer-events: none; }
 /* where a name is typed: the game draws the letters, and this unseen box over them brings up the tablet's keyboard */
 #name { position: absolute; display: none; box-sizing: border-box; margin: 0; padding: 0; border: 0; opacity: 0; font-size: 16px; -webkit-user-select: text; user-select: text; touch-action: manipulation; }

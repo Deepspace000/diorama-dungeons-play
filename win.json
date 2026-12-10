@@ -1,5 +1,5 @@
 {
- "version": "0.0.33",
+ "version": "0.0.34",
  "shell": 1,
  "files": {
   "boot.js": [
@@ -7,12 +7,12 @@
    2511
   ],
   "main.js": [
-   "2552f8a53a07c3711bd4491e9ffa2800b4569610930043bfd544b4d85f5526d3",
-   19297
+   "78dbc78b76f7e8ba0adba919ee1658cf6d9725dac4eb7dabc40163a2c6f07432",
+   21164
   ],
   "preload.js": [
-   "ed04c8da7046e7389618b781908f92babc5e330449b5296710eec844a2258d69",
-   2060
+   "7660df2b68770a92f76e61dd0f707a032d67176fcf2515507a782201e0dcb3cf",
+   2195
   ],
   "updater.js": [
    "bbfc8065564093fa0f6d4f2e5094e2264fc09e30e9e4bef049f2ec4da2437c7d",
@@ -91,8 +91,8 @@
    3768
   ],
   "src/area3/props3.js": [
-   "28d363a935bafd14622624be6cdbea97a30b0df2da807e754f945e81e0f66dc1",
-   36340
+   "0e16b531343c90b606700d29e96b152e36f5d98cb55425e201a57ea7242af687",
+   36363
   ],
   "src/assets.js": [
    "13b5316f1c7c45e1f1fbcd628929c9743918b3f12182e5f2111b14ba16b63d82",
@@ -131,8 +131,8 @@
    1220
   ],
   "src/dungeon.js": [
-   "13cdcdad00fb876ff6e27d8fa5e8241032da445bb632759630da77d8b641959c",
-   33794
+   "89934a707dbe0d31ee621dec9df05adb89c1e90a098557fe95b9f21980bbf7b3",
+   41799
   ],
   "src/folkart.js": [
    "cbc67ac505214e0649eadea74695deff9cd0257e14507a43b36c27988253e688",
@@ -195,8 +195,8 @@
    5698
   ],
   "src/game/state.js": [
-   "c8bdf8ae174f6c372ff491fbafcecf0fe7347a70a88f7e2ea9ca7e5e39f5eb4b",
-   73152
+   "77d28a413afc1f9fbf4f81f14d86187e1a1307fe0dfc9535b02757d9d01fb654",
+   76631
   ],
   "src/game/talk.js": [
    "99fb2e1049aea3f53487a561a02f1491abefcc29ed466c486de663113b7f58f4",
@@ -219,8 +219,8 @@
    22716
   ],
   "src/hud.js": [
-   "7f6050069edd2e8ce5e8af41d177940dc0a405bd233d02ad473ccd79a32f321f",
-   45705
+   "5a408100781153f196cde2e13179dc1a0efa37f257e28c3c3e59d3b68daa5c73",
+   47090
   ],
   "src/index.html": [
    "3ac94be2a4c1ef77e74b776d571581a648c27c5ddc718615ff98eb4377994d6f",
@@ -251,8 +251,8 @@
    3044
   ],
   "src/news.js": [
-   "697c227a7c4762e6198d6e1b1c4bb4181f3c17752df55a08b55c12a21b41c18f",
-   10859
+   "db3053922b8ac7bc7faf85d133ebf312614c1d98922be715c3ff700c76eb917e",
+   12097
   ],
   "src/pace.js": [
    "2e4309a8722cb878c8eb5332c2485377be660851686e4d7fd164f66e7f9b8d88",
@@ -263,16 +263,16 @@
    23
   ],
   "src/page.css": [
-   "933b7bb4ea1d13c5647a05df0721902601d22adc47da382bb8c20f6f86e88473",
-   994
+   "6d204fe335a6074a3574c102f63b606e08e59c12857ce1cb9e8423864dd3423a",
+   953
   ],
   "src/post.js": [
-   "2cdd07736948395e93019bb82f99728f7c5c03200d6f08b23591e3dc60a3a940",
-   6948
+   "d8ce9df017cd259d36060da97da0b8859658d7a7a8b5534297a2020318728816",
+   7623
   ],
   "src/sim/barks.js": [
-   "bfb69b65ab077486affaf92140696c053fd40791f471ee413a480888eae8967b",
-   76463
+   "65129f75213b132499427151f858d20646705eda0fe01fb765fab3204ef85758",
+   80484
   ],
   "src/sim/barks2.js": [
    "df0bfb61e0d7101801d059d4619e0da453bf29dca6bd495057de054a4d0d56d1",
@@ -283,8 +283,8 @@
    7369
   ],
   "src/sim/gear.js": [
-   "04739d4ce567d3c1e2684491d8b4c967ff5ee47330f8abaa090fee9f7ce3e74a",
-   27166
+   "bc4b01de3db72b886a21f2e762d5a3a11125b15d5bf8c88c90e216484fed9071",
+   27534
   ],
   "src/sim/gen.js": [
    "48a99e6169838208eeafd3f48220669d79f4b38b9dc7e07db16e0db24784225c",
@@ -303,12 +303,12 @@
    19954
   ],
   "src/sim/run.js": [
-   "21bdc34abee76b518fa81c26571f10cd8aaecac68292b8e035d7457e6f309974",
-   115122
+   "0ca7f3c2d8dc46790e9c3786d3ac82893a7a600b61149b5d6364b301dfb1b5a4",
+   120767
   ],
   "src/sprite.js": [
-   "24d7928b2972bf305929b9517ef8cb552debbc73a830a08e09dba513ec0d0fbd",
-   5502
+   "3d043050b7ba2d95a6a695cbc940b39ddbaadb9bf3a855e8f9e6c4f20af20bc2",
+   5830
   ],
   "src/tavern.js": [
    "c6a71a274493a8503ad6110ec3d97af6e20d8bbd6f06e600febbb1a9ad0e61fd",
@@ -319,12 +319,12 @@
    7355
   ],
   "src/title.html": [
-   "301a2e6f1293cf16a3d73721fc1be07848df982da7cbc8396f22adf41f40b81d",
-   1098
+   "819a6c9924448f54115c00d20464aab42907f3f1a1201c8f2c739cab7ad54b9c",
+   1036
   ],
   "src/title.js": [
-   "01af17642cbf67a7886719ec7e1c5ae889312313d8bfa19dcb04af64bb6094a4",
-   21693
+   "0a75bc135b49b08d965bd777c205fc795b3d0625e407507cb3fd3b0337ba0cb1",
+   20655
   ],
   "src/touch.js": [
    "94bfeccc17dfb51de1975c345130fa86fac994440274373cec4796ab960c7e89",
@@ -343,16 +343,16 @@
    9850
   ],
   "src/townwin.js": [
-   "07aeb2bca0817561ee3a19ff1f961a37986bad18d6e8651ff9649a57f44eb5ca",
-   173425
+   "dfcd8bc17945fa9d5ae68e73acf76c5842062c3aac175d16bbebc951d896e67d",
+   177190
   ],
   "src/trapview.js": [
-   "c123618fe0bbedee4967bbc7a44abc0a312d686d6add6caf6c3e14edc3f6d945",
-   7686
+   "13faf86548eb9638b4de45cdd22a8ea1febb773ac040633bb565447a105d192b",
+   7718
   ],
   "src/view.js": [
-   "f374236174c819dbeddf6944b16173bcfe1c2ff8f4d7096e0cabea23bd7635cb",
-   33668
+   "b24dce41e72de919d48a28fcd961c31a8059e89ba1af98b6ee08189febc63e80",
+   34440
   ],
   "src/village.js": [
    "ec750894bc4b5091a165f5b76d5d5364e10930503169b27c7a2efba99d0b8a4a",
@@ -363,16 +363,16 @@
    1218
   ],
   "src/visit.js": [
-   "0b1e351a8d74f1e7917962308a59216ac79d5cd2e1b3cacb85fc1bf8a974ffd5",
-   28728
+   "6de9988583961df534e0cc3c3a0c155555df18577d6763269b7b93c55043b2d0",
+   29495
   ],
   "src/webdesk.js": [
-   "65858f72aa7a828c6c965ab57e3392fdac0b68410baba6315403ce0d8ce4beab",
-   6234
+   "c2a83d5d528d687aaa8b893476b75d3a7afb08d7776810f492b2f27520946e14",
+   6371
   ],
   "src/world.js": [
-   "5e37b4d3efaef295806d865510f0f3d5a9c9bcf430d8129e9fd5de3af4dd4c16",
-   40943
+   "8b93ffb44f2822397451cf887b6ef22437f091028e57c7ce6d8086648ca2f192",
+   41700
   ],
   "assets/blocks/bark.png": [
    "bcf6c4d5c6144ad92c7f04ffc3a08067e36b8bfcefb5e72c8ed62533363a3587",
@@ -1311,8 +1311,8 @@
    725
   ],
   "assets/music/README.txt": [
-   "3bc49db585c934b18b9531ca1a60dd03e656fca8c72ebee44c9291f5024b2ff4",
-   356
+   "c37038adddafe0806710547f92e5bcc0e827427672a7ab3dd2c63946a94c173b",
+   366
   ],
   "assets/props/cap.png": [
    "a988ae95f756c7d3b80991087afd29e3d1b977cd24db4ad01cfc680b9aa93055",
@@ -2963,7 +2963,7 @@
    1081
   ],
   "package.json": [
-   "314e1b8fbe2eb5002dc5a887fd57ca4e770f867face41a952476fe991731d191",
+   "b77aa579170630777da3ca9068e26f7f4cab5b35c00bbdc14088c311956ce0da",
    190
   ]
  }

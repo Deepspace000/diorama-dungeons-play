@@ -13,7 +13,7 @@ import { decorOf, decorTotal } from './decor.js';
 import { useWords } from './script.js';
 import { GOAT, GRAZE, freshGoats, allGoats, goatOf, goatGoes } from './goats.js';
 import { PETS, PET_TAGS, PET_LIMIT, PET_XP, PET_REST, petWell, nameFor, companionsOf, hasRoom } from './pets.js';
-import { WEAPONS, PACKS, KIT, POTION, draughtOf, roman, STYLES, CAST, NAMES, KIN, DRUNK, KNOW_AT, SKILLS, WORN, TONICS, kitCap, kitOf, gearOf, ITEM_LEVELS, levelled, lvOf, levelCost, armAt, armOf, wornAt, wornOf, doesArm, doesWorn, DRAUGHT, draughtLv, OLD_PACKS } from '../sim/gear.js';
+import { WEAPONS, PACKS, KIT, POTION, draughtOf, roman, STYLES, CAST, NAMES, KIN, DRUNK, KNOW_AT, SKILLS, WORN, TONICS, kitCap, kitOf, gearOf, ITEM_LEVELS, levelled, lvOf, levelCost, armAt, armOf, wornAt, wornOf, doesArm, doesWorn, DRAUGHT, draughtLv, OLD_PACKS, GOD_HAND } from '../sim/gear.js';
 import { MOBS, HARD } from '../sim/run.js';
 import { QUESTS, QUESTS_AT_ONCE, ASK_AGAIN, PLACES_HIDDEN, askOf, payOf, questsFor } from './quests.js';
 import { DEF, defOf, span, overrunIn, priceOf, wageOf, TRAP, WARN_HOURS } from './defences.js';
@@ -34,6 +34,10 @@ export const sleepNeed = (hero) => Math.max(TIRED.least, (hero.sleep || 8) - TIR
 export const sleepLeft = (hero) => (hero.tired || 0) / 100 * sleepNeed(hero);      // hours in bed until they are fresh
 // Beds beyond the tavern's first three are bought one at a time. The first of them builds the upstairs.
 export const BED_COSTS = [1000, 1500];
+// Building takes time: BUILD.seconds of it with the game open (the counter runs on the plot), and BUILD.away times as long with it
+// closed: five minutes, or an hour. What is going up is in game.works: { smith: { left, total } }, left in seconds of open game.
+export const BUILD = { seconds: 300, away: 12 };
+export const NEWCOMER_KIT = [{ atk: 0, hp: 0, def: 0 }, { atk: 1, hp: 1, def: 0 }, { atk: 1, hp: 1, def: 1 }, { atk: 2, hp: 2, def: 1 }, { atk: 2, hp: 2, def: 2 }];      // steps of sharpening, jerkin and buckler a level-1 newcomer arrives with, by how good the town is
 export const MAX_HEROES = 5;                 // as many adventurers as there can be, for now
 export const AWAY_CAP = 4 * 3600;            // runs make at most this many seconds of progress while the game is closed
 // Monsters in each dungeon: each kill lowers the number, and at none the dungeon is settled and nobody is sent.
@@ -171,6 +175,8 @@ export function shopList(hero, gold, built = { tavern: true }, finds = {}, world
     const have = world.have || 0, held = world.owned || 0, pens = PET_LIMIT * (world.heroes || 1);
     add('pet:' + kind, P.name, `${PET_TAGS[kind] || "Bites"}. Eats ${P.keep} ● a run`, P.price, wants('pets') || (hero.level < P.need ? `Needs level ${P.need}` : have >= PET_LIMIT ? `Has ${PET_LIMIT} companions` : held >= pens ? 'The stable is full' : ''), { at: ['pets'], icon: 'pet:' + kind, keep: P.keep });
   }
+  { const L = hero.hand || 0, to = Math.min(GOD_HAND.most, L + 1), top = L >= GOD_HAND.most;      // the god hand: your own hand strikes a creature, so many times a run
+    add('hand', `God hand ${roman(to)}`, `click a creature to strike it yourself, ${GOD_HAND.strikes(to)} times a run`, GOD_HAND.costs[to], top ? 'Top level' : wants('trader'), { at: ['trader'], icon: 'gloves', have: top, owned: L > 0, lv: L, to, now: L ? `${GOD_HAND.strikes(L)} strikes a run` : '', steps: Array.from({ length: GOD_HAND.most }, (_, i) => ({ level: i + 1, does: `${GOD_HAND.strikes(i + 1)} strikes a run`, cost: GOD_HAND.costs[i + 1] })) }); }
   const next = PACKS[(hero.pack || 0) + 1];
   if (next) add('pack', `${next.name}, ${next.slots} slots`, `one more slot (now ${pack.slots})`, next.cost, next.slots > 5 ? wants('trader') || level('trader', next) : '', { needs: next.needs, at: next.slots > 5 && built.trader ? ['trader'] : ['tavern', 'trader'], icon: 'pack', owned: true, lv: hero.pack || 0, to: (hero.pack || 0) + 1, now: `${pack.slots} slots`, steps: PACKS.slice(1).map((P, i) => ({ level: i + 1, does: `${P.slots} slots`, cost: P.cost })) });
   return out;
@@ -190,6 +196,7 @@ export function giveTo(hero, id) {
     if (was === name) hero.lv[name] = Math.min(ITEM_LEVELS, lvOf(hero, name) + 1); else { delete hero.lv[was]; hero.worn[place] = name; hero.lv[name] = 1; }
   }
   else if (kind === 'draught') hero.draught = Math.min(DRAUGHT.most, draughtLv(hero) + 1);
+  else if (kind === 'hand') hero.hand = Math.min(GOD_HAND.most, (hero.hand || 0) + 1);
   else if (kind === 'tonic') hero.tonic = name;
   else if (kind === 'tea') { if (name === 'clear') hero.drunkUntil = 0; else hero.morale = Math.max(hero.morale, MORALE.steady); }
   else if (kind === 'potion') hero.potions++;
@@ -205,7 +212,7 @@ export function shelfOf(shop, hero, gold, built = { tavern: true }, finds = {}, 
 export const shopsOpen = (built) => Object.keys(SHOPS).filter((id) => built[id]);
 
 // What a run needs to know besides its dungeon, its leader and its seed. The windows use this too, so that they show the same run.
-export const runOptions = (rec) => ({ repeat: rec.repeat, mates: rec.mates || [], hard: rec.hard || 0, quests: rec.quests || [], goats: rec.goats || [] });
+export const runOptions = (rec) => ({ repeat: rec.repeat, mates: rec.mates || [], hard: rec.hard || 0, quests: rec.quests || [], goats: rec.goats || [], ...(rec.left ? { left: rec.left } : {}) });
 // The hardest setting a dungeon can be gone into on: one above the hardest it has been beaten on.
 // The harder settings wait until every dungeon has been settled at least once (pass the game to check that).
 export const allSettledOnce = (game) => Object.values(DUNGEONS).filter((d) => (d.area || 1) < 3).map((d) => d.id).every((id) => ((game && game.pop) || {})[id]?.once);
@@ -237,6 +244,8 @@ export class Game {
     this.fillOffers(now);
     // time away from the game counts, but only up to a limit
     const gone = (now - this.lastSeen) / 1000;
+    this.works ||= {}; for (const w of Object.values(this.works)) w.left = Math.max(0, w.left - Math.max(0, gone) / BUILD.away);      // builders work on with the game closed, at their own pace
+    this.worksAt = now;
     this.closed = gone > 60 ? { from: now - Math.min(gone, AWAY_CAP) * 1000, to: now } : null;      // the stretch counted while it was closed (not saved)
     if (gone > AWAY_CAP) {
       const shift = (gone - AWAY_CAP) * 1000;
@@ -305,9 +314,13 @@ export class Game {
       const onBoard = this.offers.flatMap((o) => o.traits), rest = known.filter((t) => !onBoard.includes(t)), from = rest.length > 2 ? rest : known;      // three posters, as little alike as can be
       let a = (kin && kin.trait) || pick(from), b = pick(from); while (b === a) b = pick(from);      // an orc is always sturdy, a goblin always quick
       if (newest && a !== newest && ![...this.heroes, ...this.offers].some((p) => (p.traits || []).includes(newest))) b = newest;      // the skill this score has drawn to town
-      const level = 1 + Math.floor((score - 1 + this.offers.length) / 3), rare = [a, b].filter((t) => SKILLS[t].score || t === 'Sturdy' || t === 'Hasty').length;
-      const cost = 180 + 45 * rare + 210 * (level - 1) + pick([0, 10, 20, 30, 40]);      // three times what it was before 0.0.24
-      this.offers.push({ id: this.nextId++, name: pick(names.length ? names : pool), look, kin: CAST[look].kin || null, traits: [a, b], level, voice: pick(voices.length ? voices : VOICE_NAMES), style: pick(STYLE_NAMES), cost, pitch: pick([0, 1]) });
+      // The bigger the town, the better the newcomers. Until somebody has won a dungeon beyond the bridge that means level 1 with work
+      // already done on their gear (it takes a long while to reach level 2, so a level-2 newcomer would be worth more than anyone trained
+      // at home); after that they come at higher levels.
+      const rank = Math.floor((score - 1 + this.offers.length) / 3), far = Object.entries(this.clears || {}).some(([id, c]) => c && c.count && (DUNGEONS[id] || {}).area >= 2);
+      const level = far ? 1 + rank : 1, kit = far ? null : NEWCOMER_KIT[Math.min(rank, NEWCOMER_KIT.length - 1)], rare = [a, b].filter((t) => SKILLS[t].score || t === 'Sturdy' || t === 'Hasty').length;
+      const cost = 180 + 45 * rare + 210 * rank + pick([0, 10, 20, 30, 40]);      // three times what it was before 0.0.24
+      this.offers.push({ id: this.nextId++, name: pick(names.length ? names : pool), look, kin: CAST[look].kin || null, traits: [a, b], level, ...(kit && (kit.atk || kit.hp || kit.def) ? { kit: { ...kit } } : {}), voice: pick(voices.length ? voices : VOICE_NAMES), style: pick(STYLE_NAMES), cost, pitch: pick([0, 1]) });
     }
   }
   canHire(offerId) {
@@ -323,12 +336,22 @@ export class Game {
     this.gold -= offer.cost;
     this.offers = this.offers.filter((o) => o !== offer);
     const hero = this.addHero(offer.name, { look: offer.look, traits: offer.traits, voice: offer.voice, style: offer.style, level: offer.level, now });
+    if (offer.kit) hero.kit = { ...offer.kit };                // the work already done on their gear comes with them
     this.fillOffers(now);                    // a new poster goes up in the gap
     return hero;
   }
   beds() { return Math.min(MAX_HEROES, BEDS + this.extraBeds()); }
   extraBeds() { return this.built.loft ? this.bedsBought ?? BED_COSTS.length : 0; }      // a loft from before beds were sold singly had both
-  nextBed() { const n = this.extraBeds(); return n < BED_COSTS.length && BEDS + n < MAX_HEROES ? { n: n + 1, cost: BED_COSTS[n] } : null; }
+  nextBed() { const n = this.extraBeds(); return !(this.works || {}).loft && n < BED_COSTS.length && BEDS + n < MAX_HEROES ? { n: n + 1, cost: BED_COSTS[n] } : null; }
+  // Start on a building, or finish it at once if building takes no time
+  begun(id, more, now) { const w = { left: BUILD.seconds, total: BUILD.seconds, ...more }; if (BUILD.seconds > 0) (this.works ||= {})[id] = w; else this.raise(id, w, now); }
+  // A building is finished: it stands, and word gets round
+  raise(id, w, now) {
+    if (this.works) delete this.works[id];
+    const first = !this.built[id]; this.built[id] = true; if (w.bed) this.bedsBought = w.bed;
+    if (first) { this.offers = []; this.fillOffers(now); this.newFaces = this.buildScore(); }      // new faces at the notice board
+    this.raised = [...(this.raised || []), id].slice(-6);      // for the page to make a show of
+  }
   // Time down a dungeon makes them tired; a full bar makes them weary
   tire(hero, seconds) { hero.tired = Math.min(100, (hero.tired || 0) + Math.max(0, seconds) / (TIRED.hours * 36)); if (hero.tired >= 100) hero.weary = true; }
   // Weary: to bed until it is all slept off (from: when they reach the tavern). A standing order waits for them.
@@ -340,7 +363,7 @@ export class Game {
   stats(hero) { return heroStats(hero.level, hero.traits, kitOf(hero), moodOf(hero)); }
 
   // What both kinds of window need to see of this, besides what they list for themselves.
-  shared() { return { hard: this.hard, found: this.found, quests: this.quests, goats: this.goats, pets: this.pets, caught: this.caught, houses: this.houses, folk: this.folk, nextBed: this.nextBed(), extraBeds: this.extraBeds() }; }
+  shared() { return { hard: this.hard, found: this.found, quests: this.quests, goats: this.goats, pets: this.pets, caught: this.caught, houses: this.houses, folk: this.folk, nextBed: this.nextBed(), extraBeds: this.extraBeds(), works: this.works || {} }; }
   population() { return populationOf(this.houses); }
   // ── quests ──
   // quest: accept (who asks), drop (quest id) or handin (quest id, the adventurer who gets what is given to wear)
@@ -374,13 +397,11 @@ export class Game {
       if (U) { if (this.gold < U.cost || lacking(U.needs, this.materials)) return false; this.gold -= U.cost; spend(U.needs, this.materials); this.built[args[0]] = levelOf(this.built, args[0]) + 1; return true; }
       if (args[0] === 'loft') {                            // beds are bought one at a time; the first of them builds the upstairs
         const bed = this.nextBed(), first = !this.built.loft; if (!bed || this.gold < bed.cost) return false;
-        this.gold -= bed.cost; this.built.loft = true; this.bedsBought = bed.n;
-        if (first) { this.offers = []; this.fillOffers(now); this.newFaces = this.buildScore(); }
+        this.gold -= bed.cost; this.begun('loft', { bed: bed.n }, now);
         return true;
       }
-      if (!B || this.built[args[0]] || this.gold < B.cost) return false;
-      this.gold -= B.cost; this.built[args[0]] = true;
-      this.offers = []; this.fillOffers(now); this.newFaces = this.buildScore();      // word gets round: new faces at the notice board
+      if (!B || this.built[args[0]] || (this.works || {})[args[0]] || this.gold < B.cost) return false;
+      this.gold -= B.cost; this.begun(args[0], {}, now);
       return true;
     }
     if (what === 'folkhire') return hireFolk(this, Number(args[0]));      // dungeon folk (game/folk.js): hire from the hall, let go, send to a dungeon (0: back to town), buy and let go creatures, order paint
@@ -533,12 +554,13 @@ export class Game {
     const snap = (h) => ({
       name: h.name, level: h.level, xp: h.xp, traits: h.traits, look: h.look, voice: h.voice, style: h.style, kin: h.kin, voiceKnown: !!h.last || h.heard || h.id === this.heroes[0].id,
       health: h.health, drunk: Math.max(0, (h.drunkUntil - now) / 1000), limber: h.limberUntil > now,
-      kit: { ...h.kit }, worn: { ...h.worn }, tonic: h.tonic || null, mood: moodOf(h), weapons: [...h.weapons], potions: h.potions, nets: h.nets || 0, cages: h.cages || 0, lv: h.lv ? { ...h.lv } : null, draught: h.draught || 1, heals: Math.max(1, Math.round(this.stats(h).hpMax * draughtOf(this.built, h).share)), slots: slotsOf(h), knows: { ...h.knows }, auto: h.auto, said: h.said || null,
+      kit: { ...h.kit }, worn: { ...h.worn }, tonic: h.tonic || null, mood: moodOf(h), weapons: [...h.weapons], potions: h.potions, nets: h.nets || 0, cages: h.cages || 0, lv: h.lv ? { ...h.lv } : null, draught: h.draught || 1, ...(h.hand ? { hand: h.hand } : {}), heals: Math.max(1, Math.round(this.stats(h).hpMax * draughtOf(this.built, h).share)), slots: slotsOf(h), knows: { ...h.knows }, auto: h.auto, said: h.said || null,
     });
     for (const h of crew) { h.doing = null; h.treat = null; if (!own) h.tryingSince = now; if (mates.length) h.repeat = null; }      // a standing order is for someone going alone
     const rec = {
       id: this.nextId++, heroId, party: mates.map((m) => m.id), levelId, seed: (Math.floor(now) % 1000003) + heroId * 7919, startedAt: now, nudges: [],
       repeat: !!this.clears[levelId] && (this.clears[levelId].hard || 0) >= hardNow, hero: snap(hero), mates: mates.map(snap),
+      ...(popOf(this, levelId, now).left > 0 ? { left: popOf(this, levelId, now).left } : {}),      // the monsters living there now: the run ends when the last of them falls
     };
     if (hardNow) rec.hard = hardNow;
     // someone going straight back down leaves what they found at the mouth, and picks it up on the way home
@@ -594,6 +616,8 @@ export class Game {
   }
   // Bring every run, and everyone at the tavern, up to the present. Returns the runs that finished since last time.
   advance(now) {
+    { const dt = Math.max(0, now - (this.worksAt ?? now)) / 1000; this.worksAt = now;      // what is being built gets nearer done, and is finished when nothing is left to do
+      for (const [id, w] of Object.entries(this.works || {})) { w.left -= dt; if (w.left <= 0) this.raise(id, w, now); } }
     for (const g of this.goats) { if (!this.runs.some((r) => (r.goats || []).some((q) => q.id === g.id))) g.health = Math.min(1, (g.health ?? 1) + GRAZE.perMin * Math.max(0, now - (g.grazed ?? now)) / 60000); g.grazed = now; }      // grazing
     for (const p of this.pets) { if (!this.petOut(p)) p.health = Math.min(1, (p.health ?? 1) + PET_REST.perMin * Math.max(0, now - (p.grazed ?? now)) / 60000); p.grazed = now; }      // pets rest at home
     useWords(this.settings);           // any changes to the dialogue, before anybody speaks
@@ -605,7 +629,7 @@ export class Game {
         this.sims.set(rec.id, sim);
         const h = sim.run.hero;
         const floors = sim.run.level.floors.length, stops = Math.max(1, sim.run.floor.stops.length);
-        rec.status = { t: sim.run.t, hp: h.hp, hpMax: h.hpMax, state: h.state, floor: sim.run.floorIndex + 1, floors, progress: (sim.run.floorIndex + Math.min(1, sim.run.stopAt / stops)) / floors, mates: sim.run.mates.map((c) => ({ hp: c.hp, hpMax: c.hpMax, out: c.out })) };      // progress: how far through the whole dungeon
+        rec.status = { t: sim.run.t, hp: h.hp, hpMax: h.hpMax, state: h.state, floor: sim.run.floorIndex + 1, floors, progress: (sim.run.floorIndex + Math.min(1, sim.run.stopAt / stops)) / floors, mates: sim.run.mates.map((c) => ({ hp: c.hp, hpMax: c.hpMax, out: c.out })), kills: sim.run.stats.kills || 0 };      // progress: how far through the whole dungeon
         sim.run.mates.forEach((c, i) => { if (c.out && !(rec.gone || []).includes(rec.party[i])) this.leave(rec, i, c, rec.startedAt + (c.outAt ?? sim.run.t) * 1000); });      // whoever dropped out is home already
         if (sim.run.finished) { done.push(this.finish(rec, sim.run.result, rec.startedAt + sim.run.t * 1000)); again = true; }
       }
@@ -693,7 +717,7 @@ export class Game {
   // Take monsters off a dungeon's count, at once (pellets) or when a run ends (kills). Returns true if that settled it.
   lower(L, n, at) {
     this.mind(L, at);                                     // wages and traps up to now, under whatever defences stand
-    const was = popOf(this, L, at), left = Math.max(0, was.n - n), settledNow = !was.settled && left <= 0;
+    const was = popOf(this, L, at), gone = was.n - n < 1, left = gone ? 0 : was.n - n, settledNow = !was.settled && gone;      // less than one monster is none: a few creep back while a run is going on
     this.pop[L] = { n: left, at, settled: was.settled || settledNow, ...(was.once || settledNow ? { once: true } : {}) };
     return settledNow;
   }

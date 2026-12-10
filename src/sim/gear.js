@@ -158,6 +158,10 @@ export function gearOf(hero) {
 export function kitOf(hero) { const g = gearOf(hero); return g.hp || g.atk || g.def ? { ...(hero.kit || {}), more: { hp: g.hp, atk: g.atk, def: g.def } } : hero.kit || {}; }
 export const BLOW_NAMES = { slash: 'blades', bash: 'clubs', stab: 'spears' };
 
+// The god hand, from the trader: the player's own hand may strike a creature in the dungeon, so many times a run.
+// Each level bought allows one more strike (two at level 1). hit: how hard, against the adventurer's own blow.
+export const GOD_HAND = { costs: [0, 2500, 6000, 15000, 40000, 100000], most: 5, hit: 2, strikes: (level) => (level > 0 ? level + 1 : 0) };
+
 // Packs. Everything carried takes a slot: each weapon, each draught, and whatever is found on
 // the way. What does not fit is left where it lay, coins included.
 // A pack grows a slot at a time, each dearer than the last: PACKS[n] holds 3 + n slots. The innkeeper sells the first two

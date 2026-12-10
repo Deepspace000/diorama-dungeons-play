@@ -78,7 +78,7 @@ export function webDesk() {
     },
     quit: async () => false,            // a browser tab has no desktop to go back to
     music: async () => [],
-    onChange: (fn) => listeners.push(fn),
+    onChange: (fn) => { listeners.push(fn); return () => { const i = listeners.indexOf(fn); if (i >= 0) listeners.splice(i, 1); }; },      // gives back the way to stop listening
     reset: () => { localStorage.removeItem(KEY); },
   };
   window.__desk = made;

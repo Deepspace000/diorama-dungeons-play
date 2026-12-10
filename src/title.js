@@ -2,14 +2,11 @@
 // A placeholder for now. Start game, Continue, Load, Settings, Exit to desktop. The Windows version
 // also has Check for update, and shows a new version coming down at the foot of the page.
 import * as THREE from 'three';
-import { loadSprites } from './sprite.js';
-import { Lens } from './post.js';
-import { Governor } from './pace.js';
 import { Hud, drawText, textWidth, wrapText, canDraw } from './hud.js';
 import { readScript } from './game/script.js';
 import { TALK } from './sim/barks.js';
 import { NEWS } from './news.js';
-import { LOOK, lookOf, applyLook } from './look.js';
+import { LOOK, lookOf } from './look.js';
 import { webDesk } from './webdesk.js';
 import { sfx, setMuted, isMuted } from './audio.js';
 import { progress, ready, painted } from './loading.js';
@@ -17,19 +14,16 @@ import { progress, ready, painted } from './loading.js';
 window.addEventListener('error', (e) => console.error('page error:', e.message));
 window.addEventListener('unhandledrejection', (e) => console.error('page error:', e.reason && (e.reason.stack || e.reason)));
 
-const params = new URLSearchParams(location.search), rad = THREE.MathUtils.degToRad, clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const params = new URLSearchParams(location.search), clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const desk = window.desk || webDesk(), desktop = !!window.desk;
 
 // ── the picture behind the menu: the rampart on the fifth floor of the Glass Cathedral (dungeon 12), by night, drifting ──
 const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('gl'), antialias: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 renderer.setSize(window.innerWidth, window.innerHeight, false);
-renderer.shadowMap.enabled = true;
 renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.0;
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0a0818);
-const FOV = 24, PITCH = rad(16), RAMPART = { x: 89.4, y: 31, h: 13, ...(params.has('cam') ? Object.fromEntries(params.get('cam').split(',').map((v, i) => [['x', 'y', 'h'][i], Number(v)])) : {}) }, camera = new THREE.PerspectiveCamera(FOV, window.innerWidth / window.innerHeight, 3, 520);      // h: how many blocks tall the picture is, on a wide window
 progress(60);
-await loadSprites(['glowcap', 'vein', 'fire', 'chest', 'cocoon', 'spring']);
 progress(68); await painted();
 // the scenery's pictures arrive on their own once it is built; the loading screen stays until they are in
 const pictures = new Promise((go) => { const m = THREE.DefaultLoadingManager; m.onProgress = (url, got, all) => progress(80 + 15 * got / all); m.onLoad = go; setTimeout(go, 15000); });
@@ -48,7 +42,7 @@ function placePicture(t) {
   plane.scale.set(w, h, 1); plane.position.set(Math.sin(t * 0.05) * 0.008, -(h - 1.03) * 0.2 + Math.sin(t * 0.037 + 1) * 0.006, 0);
 }
 progress(80); await painted();
-const lens = new Lens(renderer), governor = new Governor(renderer, lens), hud = new Hud(document.getElementById('hud'), { bigger: 0.5 });
+const hud = new Hud(document.getElementById('hud'), { bigger: 0.5 });
 
 let state = await desk.state();
 if (state.settings.muted || params.has('mute')) setMuted(true);
@@ -79,13 +73,12 @@ picker.addEventListener('change', async () => {
 
 // ── sliders ──  how much adventurers talk, and the light in the dungeons. While Settings is open the scenery behind it shows the light.
 const talkOf = () => state.settings.talk ?? TALK, talkWord = (n) => (!n ? 'None' : n < 3 ? 'Rare' : n < 5 ? 'Now and then' : n < 8 ? 'Often' : 'Frequent');
-let sliding = null, lit = '';
+let sliding = null;
 function slide(cssX) {
   const n = hud.slideAt(sliding, cssX), k = sliding.slice(5);
   if (sliding === 'talk') { if (n !== talkOf()) { state.settings.talk = n; desk.setting('talk', n); sfx('click'); } }
   else if (n !== lookOf(state.settings)[k]) { state.settings.look = { ...lookOf(state.settings), [k]: n }; desk.setting('look', state.settings.look); sfx('click'); }
 }
-function showLight() { const l = lookOf(panel === 'settings' ? state.settings : null), key = JSON.stringify(l); if (key !== lit) { lit = key; applyLook(renderer, lens, 1.0, l); } }
 window.addEventListener('pointermove', (e) => { if (sliding) slide(e.clientX); });
 for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, () => { sliding = null; });
 
@@ -232,16 +225,15 @@ function draw(dt) {
 window.addEventListener('pointermove', (e) => { if (e.pointerType === 'touch') return; const over = hud.click(e.clientX, e.clientY); hud.hover(e.clientX, e.clientY); document.body.style.cursor = over && over !== 'nothing' ? 'pointer' : 'default'; });
 window.addEventListener('pointerdown', (e) => { const hit = e.pointerType === 'touch' ? hud.tap(e.clientX, e.clientY) : hud.click(e.clientX, e.clientY); if (hit === 'talk' || (hit && hit.startsWith('look:'))) { sliding = hit; slide(e.clientX); } else if (hit === 'nothing' && panel === 'news') news.pull = { y: e.clientY, bar: !!news.bar && e.clientX / hud.zoom >= news.bar.x }; else if (hit) press(hit); else if (panel) panel = null; });
 window.addEventListener('keydown', (e) => { const by = { ArrowUp: -14, ArrowDown: 14, PageUp: -120, PageDown: 120, Home: -9999, End: 9999 }[e.key]; if (by && panel === 'news') { scrollNews(by); return; } if (e.key === 'Enter' && panel === 'news') { panel = null; return; } if (e.key === 'Escape') panel = null; if (e.key === 'Enter' && !panel) press(hasGame() ? 'continue' : 'start'); });
-function resize() { const w = window.innerWidth, h = window.innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); lens.setSize(); hud.resize(w, h); }
+function resize() { const w = window.innerWidth, h = window.innerHeight; renderer.setSize(w, h, false); hud.resize(w, h); }
 window.addEventListener('resize', resize); resize();
 
 await pictures; progress(95); await painted();
 window.__hud = hud;                                  // testing aid
 let last = performance.now(), t = 0, hotAt = null;
 function frame(now) {
-  governor.frame((now - last) / 1000);
   const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
-  placePicture(t); showLight(); renderer.setRenderTarget(null); renderer.render(scene, flat);
+  placePicture(t); renderer.render(scene, flat);
   draw(dt);
   window.__frames = (window.__frames || 0) + 1;
   if (window.__frames === 2) { ready(); }                  // the first picture is the slow one

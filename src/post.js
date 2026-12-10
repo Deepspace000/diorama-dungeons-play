@@ -110,10 +110,17 @@ export class Lens {
     this.grade.uniforms.uAspect.value = size.x / size.y;
   }
   // focusY: where the sharp band sits, from 0 (bottom of the picture) to 1 (top). band: half its height.
+  // warm(): the next frame draws everything in the scene, in view or not. Shaders are built, and shapes and pictures handed to the
+  // graphics card, the first time a thing is drawn; left to happen as the camera reaches each thing, every one is a stutter in the
+  // middle of play. Called when a scene is new (the first frame, a new floor), while the loading screen or the fade still covers it.
+  warm() { this.cold = true; }
   render(scene, camera, focusY, band = 0.17) {
     const r = this.renderer, u = this.cocMat.uniforms;
     u.uBand.value = band;
+    let culled = null;
+    if (this.cold !== false) { this.cold = false; culled = []; scene.traverse((o) => { if (o.frustumCulled) { o.frustumCulled = false; culled.push(o); } }); }
     r.setRenderTarget(this.scene); r.render(scene, camera);
+    if (culled) for (const o of culled) o.frustumCulled = true;
     u.uProjInv.value.copy(camera.projectionMatrixInverse); u.uCamWorld.value.copy(camera.matrixWorld); u.uFocusY.value = focusY;
     this.quad.material = this.cocMat; r.setRenderTarget(this.coc); this.quad.render(r);
     this.quad.material = this.dofMat; r.setRenderTarget(this.dof); this.quad.render(r);

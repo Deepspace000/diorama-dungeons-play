@@ -18,7 +18,7 @@ export class TrapView {
   }
   clear() {
     for (const it of this.items) { this.root.remove(it.group); it.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
-    for (const s of this.bolts.values()) this.root.remove(s.group);
+    for (const s of this.bolts.values()) { this.root.remove(s.group); if (s.dispose) s.dispose(); }
     for (const t of this.tongues.values()) this.root.remove(t);
     this.items = []; this.bolts.clear(); this.tongues.clear();
   }
