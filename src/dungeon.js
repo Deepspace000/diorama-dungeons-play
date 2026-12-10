@@ -323,7 +323,7 @@ window.addEventListener('pointerdown', (e) => {
   if (!hit && mode === 'report' && hud.report && hud.report.max) { const b = hud.report.bar, x = e.clientX / hud.zoom; pull = { y: e.clientY, bar: !!b && x >= b.x && x < b.x + b.w }; document.body.setPointerCapture(e.pointerId); return; }
   if (hit === 'again') again();
   else if (hit === 'town' || hit === 'close') leave(hit);
-  else if (hit && hit.startsWith('pack:')) nudge(hit.slice(5));       // a draught to drink, a weapon to take up, or the pack handed back to the adventurer
+  else if (hit && hit.startsWith('pack:')) { const k = hit.slice(5); if (!nudge(k) && k === 'potion' && run && mode === 'run') hud.float(run.hero.hp >= run.hero.hpMax ? 'Not hurt: nothing to heal' : 'Cannot drink just now', run.hero.x, run.hero.y + 2.2, '#ffe36a'); }       // a draught to drink, a weapon to take up, or the pack handed back to the adventurer
   else if (hit === 'retreat') nudge('retreat');
   else if (hit === 'nudges') { nudges = !nudges; if (run) run.allowNudges = nudges; if (desk) desk.setting('nudges', nudges); else { save.nudges = nudges; storeSave(); } }
   else if (hit === 'speed') speed = speed >= 4 ? 1 : speed * 2;

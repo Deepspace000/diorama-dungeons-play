@@ -17,7 +17,7 @@ export const BUILDINGS = {
   hall:     { name: 'Dungeon Hiring Hall', cost: 40000, blurb: 'Hires dungeon folk: dwellers who grow and sell flowers and herbs, designers who make a dungeon beautiful, and painters. Send them to dungeons that have no monsters left.' },
   creatures: { name: 'Creature Shop', cost: 30000, blurb: 'Sells peaceful animals to let loose in a settled dungeon: butterflies, rabbits, cats, dogs, deer and more.' },
   pets:     { name: 'Pet shop', cost: SHOP_COST, blurb: 'Sells battle pets that go down dungeons with an adventurer: up to 3 each. They need feeding on every run.' },
-  loft:     { name: 'Tavern loft', cost: 2000, blurb: 'Two more beds under the roof, so room for two more adventurers.' },
+  loft:     { name: 'Tavern upstairs', cost: 1000, blurb: 'More beds, bought one at a time. The first one builds an upstairs, where everybody who is resting sleeps.' },
 };
 export const PLOTS = ['park', 'trader', 'smith', 'armourer', 'green', 'library', 'herbs', 'hunter', 'hall', 'creatures', 'pets'];      // one staked plot for each, in this order
 

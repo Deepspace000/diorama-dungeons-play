@@ -32,7 +32,7 @@ const cycle = (list, n, from = 0) => Array.from({ length: n }, (_, i) => list[(f
 export const AREAS = { 1: 'Around the town', 2: 'The Painted Hills', 3: 'The High Crags' };
 export const DUNGEONS = {
   1: {
-    id: 1, level: 1, name: 'Glowcap Hollow', walk: 29, par: 75, clearXp: 0, power: [5, 7], pop: 400, armour: 1, tough: 1.9, theme: 'glowcap',
+    id: 1, level: 1, name: 'Glowcap Hollow', walk: 29, par: 75, clearXp: 0, power: [5, 7], pop: 200, armour: 1, tough: 1.9, theme: 'glowcap',
     blurb: 'A cave mouth that breathes cool, damp air. Pale lights drift somewhere inside.',
     build: level1,
   },

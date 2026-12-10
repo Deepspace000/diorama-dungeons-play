@@ -25,6 +25,15 @@ import { BUILDINGS, ACTIVITIES, BREW, SHOPS, TEAS, UPGRADES, HUNT, catchWorth, f
 export const HIRE_COST = 240;              // a typical price; each poster names its own
 export const LOOKS = CAST.length - 1;      // how many different-looking adventurers there are sprites for
 export const BEDS = 3;                       // a small tavern sleeps three; the loft takes it to five
+// Tiredness. Time down a dungeon wears an adventurer out: TIRED.hours of it fills the bar (hero.tired, 0 to 100). Once it is full
+// they are weary and will not go out again until they have slept it all off, which takes as many hours in bed as they need
+// (sleepNeed: their own figure, hero.sleep, a little less for each level past TIRED.from). Before that, any time in bed brings
+// it down at the same rate. Sleep is real time: it counts in full while the game is closed.
+export const TIRED = { hours: 4, sleep: [7, 7.5, 8, 8.5, 9], perLevel: 0.25, from: 4, least: 5 };
+export const sleepNeed = (hero) => Math.max(TIRED.least, (hero.sleep || 8) - TIRED.perLevel * Math.max(0, (hero.level || 1) - TIRED.from));
+export const sleepLeft = (hero) => (hero.tired || 0) / 100 * sleepNeed(hero);      // hours in bed until they are fresh
+// Beds beyond the tavern's first three are bought one at a time. The first of them builds the upstairs.
+export const BED_COSTS = [1000, 1500];
 export const MAX_HEROES = 5;                 // as many adventurers as there can be, for now
 export const AWAY_CAP = 4 * 3600;            // runs make at most this many seconds of progress while the game is closed
 // Monsters in each dungeon: each kill lowers the number, and at none the dungeon is settled and nobody is sent.
@@ -219,6 +228,7 @@ export class Game {
   constructor(save, now) {
     const s = save && save.version === 2 ? save : Game.fromOldSave(save);
     Object.assign(this, { gold: 0, gems: 0, fame: 0, materials: {}, heroes: [], runs: [], clears: {}, built: { tavern: true }, nextId: 1, away: [], settings: { nudges: true, notify: null, muted: false }, lastSeen: now, hard: {}, found: [], quests: { active: [], done: {}, wait: {} }, goats: freshGoats(), pop: {}, caught: {}, villagers: {}, defs: {}, decor: {}, houses: 0, folk: null, pets: [], nextPet: 1 }, s); this.goats = allGoats(this.goats);
+    for (const [id, p] of Object.entries(this.pop || {})) { const max = (DUNGEONS[id] || {}).pop; if (p && max && p.n > max) p.n = max; }      // a dungeon that holds fewer monsters than it used to
     this.sims = new Map();                   // run id → the worked-out run so far (not saved)
     for (const h of this.heroes) Game.fit(h, now);
     this.folk = fitFolk(this.folk);      // older saves have no dungeon folk
@@ -232,6 +242,7 @@ export class Game {
       const shift = (gone - AWAY_CAP) * 1000;
       for (const r of this.runs) r.startedAt += shift;
       for (const g of Object.values(this.folk.gardens)) g.at += shift;      // gardens too: time away counts for at most AWAY_CAP
+      for (const h of this.heroes) if (!h.runId && h.doing && h.doing.what === 'rest') { h.tired = Math.max(0, (h.tired || 0) - shift / 3600e3 * 100 / sleepNeed(h)); if (h.tired <= 0.01) { h.tired = 0; h.weary = false; } }      // sleep is real time: what the cap leaves out still counts in bed
       for (const h of this.heroes) { h.moraleAt += shift; if (h.doing) h.doing.until += shift; if (h.tryingSince) h.tryingSince += shift; if (h.haul) { h.haul.since += shift; h.haul.until += shift; } }
     }
     this.lastSeen = now;
@@ -242,7 +253,7 @@ export class Game {
     h.kin ??= (CAST[h.look] || {}).kin || null;
     if (!STYLES[h.style]) h.style = STYLE_NAMES[nameNumber(h.name + ' at work') % STYLE_NAMES.length];
     h.kit ||= {}; h.owned ||= ['sword']; h.weapons ||= ['sword']; h.potions ||= 0; h.pack ||= 0; h.knows ||= {};
-    h.worn ||= {}; h.tonic ??= null; h.nets ||= 0; h.cages ||= 0;
+    h.worn ||= {}; h.tonic ??= null; h.nets ||= 0; h.cages ||= 0; h.tired ??= 0; h.weary ??= false; h.sleep ??= TIRED.sleep[nameNumber(h.name + ' asleep') % TIRED.sleep.length];
     if (h.plan && h.plan.minutes > 240) h.plan.minutes = 240;      // "try again for 8 hours" is gone
     if (!h.slotPacks) { h.pack = OLD_PACKS[h.pack || 0] ?? 0; h.slotPacks = true; }      // packs used to come six sizes: the same number of slots as before
     h.draught ??= 3;                                      // somebody from before draughts had levels: about what theirs healed
@@ -315,12 +326,21 @@ export class Game {
     this.fillOffers(now);                    // a new poster goes up in the gap
     return hero;
   }
-  beds() { return Math.min(MAX_HEROES, BEDS + (this.built.loft ? 2 : 0)); }
+  beds() { return Math.min(MAX_HEROES, BEDS + this.extraBeds()); }
+  extraBeds() { return this.built.loft ? this.bedsBought ?? BED_COSTS.length : 0; }      // a loft from before beds were sold singly had both
+  nextBed() { const n = this.extraBeds(); return n < BED_COSTS.length && BEDS + n < MAX_HEROES ? { n: n + 1, cost: BED_COSTS[n] } : null; }
+  // Time down a dungeon makes them tired; a full bar makes them weary
+  tire(hero, seconds) { hero.tired = Math.min(100, (hero.tired || 0) + Math.max(0, seconds) / (TIRED.hours * 36)); if (hero.tired >= 100) hero.weary = true; }
+  // Weary: to bed until it is all slept off (from: when they reach the tavern). A standing order waits for them.
+  sleepOff(hero, from, retry = null) {
+    const until = from + sleepLeft(hero) * 3600e3 + 1000, d = hero.doing;
+    hero.doing = { what: 'rest', until: Math.max(until, d && d.what === 'rest' ? d.until : 0), why: retry ? 'mend' : 'sleep', retry };
+  }
   power(hero) { return heroPower({ ...hero, mood: moodOf(hero) }); }
   stats(hero) { return heroStats(hero.level, hero.traits, kitOf(hero), moodOf(hero)); }
 
   // What both kinds of window need to see of this, besides what they list for themselves.
-  shared() { return { hard: this.hard, found: this.found, quests: this.quests, goats: this.goats, pets: this.pets, caught: this.caught, houses: this.houses, folk: this.folk }; }
+  shared() { return { hard: this.hard, found: this.found, quests: this.quests, goats: this.goats, pets: this.pets, caught: this.caught, houses: this.houses, folk: this.folk, nextBed: this.nextBed(), extraBeds: this.extraBeds() }; }
   population() { return populationOf(this.houses); }
   // ── quests ──
   // quest: accept (who asks), drop (quest id) or handin (quest id, the adventurer who gets what is given to wear)
@@ -352,6 +372,12 @@ export class Game {
     if (what === 'build') {
       const B = BUILDINGS[args[0]], U = upgradeOf(this.built, args[0]);
       if (U) { if (this.gold < U.cost || lacking(U.needs, this.materials)) return false; this.gold -= U.cost; spend(U.needs, this.materials); this.built[args[0]] = levelOf(this.built, args[0]) + 1; return true; }
+      if (args[0] === 'loft') {                            // beds are bought one at a time; the first of them builds the upstairs
+        const bed = this.nextBed(), first = !this.built.loft; if (!bed || this.gold < bed.cost) return false;
+        this.gold -= bed.cost; this.built.loft = true; this.bedsBought = bed.n;
+        if (first) { this.offers = []; this.fillOffers(now); this.newFaces = this.buildScore(); }
+        return true;
+      }
       if (!B || this.built[args[0]] || this.gold < B.cost) return false;
       this.gold -= B.cost; this.built[args[0]] = true;
       this.offers = []; this.fillOffers(now); this.newFaces = this.buildScore();      // word gets round: new faces at the notice board
@@ -449,7 +475,7 @@ export class Game {
       if (hero.runId || hero.haul) return false;        // time off needs them here in town
       const d = hero.doing && hero.doing.until > now ? hero.doing : null;
       if (d && d.what !== 'rest') return false;         // let them finish what they are doing
-      if (args[1] === 'rest') { if (hero.morale >= 99 && hero.health >= 0.995) return false; this.bed(hero, now, 100, 'treat', null); }
+      if (args[1] === 'rest') { if (hero.morale >= 99 && hero.health >= 0.995 && (hero.tired || 0) < 1) return false; this.bed(hero, now, 100, 'treat', null); }
       else if (!this.begin(hero, args[1], now, 'treat', null)) return false;
       // what it will do for them, kept so that it can be shown: from, and to when it is over
       const A = ACTIVITIES[args[1]], abed = args[1] === 'rest', mins = (hero.doing.until - now) / 60000;
@@ -480,7 +506,7 @@ export class Game {
     return null;
   }
   bed(hero, at, target, why, retry) {
-    const minutes = Math.max(0, (target - hero.morale) / MORALE.bedPerMin, (1 - hero.health) / HEALTH.bedPerMin);      // until spirits and body are both mended
+    const minutes = Math.max(0, (target - hero.morale) / MORALE.bedPerMin, (1 - hero.health) / HEALTH.bedPerMin, hero.weary || why === 'treat' ? sleepLeft(hero) * 60 : 0);      // until spirits and body are both mended, and (sent to bed, or weary) until they are fresh
     hero.doing = { what: 'rest', until: at + minutes * 60000, why, retry };
     if (minutes > 0) hero.drunkUntil = Math.min(hero.drunkUntil, at + minutes * 60000);       // and they sleep off the drink
   }
@@ -493,6 +519,7 @@ export class Game {
     const d = hero.doing;
     if (d && d.until > now && d.what !== 'rest') return { ok: false, why: `${hero.name} is busy: ${ACTIVITIES[d.what].doing.toLowerCase()}.` };
     if (hero.morale < MORALE.spent) return { ok: false, why: `${hero.name} is worn out and needs rest.` };
+    if (hero.weary) { const h = sleepLeft(hero); return { ok: false, why: `${hero.name} is too tired, and must sleep for ${h >= 1 ? `${Math.ceil(h * 2) / 2} more hours` : `${Math.max(1, Math.ceil(h * 60))} more minutes`}.` }; }
     if (popOf(this, levelId, now).settled) return { ok: false, why: `${DUNGEONS[levelId].name} is settled. There are no monsters left to fight.` };
     return { ok: true, why: '' };
   }
@@ -607,6 +634,7 @@ export class Game {
         hero.morale = Math.min(100, hero.morale + (abed ? MORALE.bedPerMin : (A.morale + (A.craft ? 2 * hero.craft : 0)) / (A.seconds / 60)) * mins);
         hero.health = Math.min(1, hero.health + (abed ? HEALTH.bedPerMin : (A.health || 0) / (A.seconds / 60) + HEALTH.idlePerMin / 2) * mins);
         hero.moraleAt = end; this.mark(hero);
+        if (abed) { hero.tired = Math.max(0, (hero.tired || 0) - mins / 60 * 100 / sleepNeed(hero)); if (hero.tired <= 0.01) { hero.tired = 0; hero.weary = false; } }      // sleep takes the tiredness off
         if (now >= d.until) left = this.onward(hero, d, end) || left;
       } else {
         // nothing to do: spirits drift back towards where this one usually sits
@@ -615,6 +643,7 @@ export class Game {
         hero.health = Math.min(1, hero.health + HEALTH.idlePerMin * (now - t) / 60000);
         hero.moraleAt = now; this.mark(hero);
         if (hero.morale < MORALE.spent) this.recover(hero, now, null);       // worn out, and nobody told them to rest: they see to it themselves
+        else if (hero.weary) this.sleepOff(hero, now);                         // too tired to stand: to bed
       }
     }
     return left;
@@ -694,6 +723,7 @@ export class Game {
     hero.morale = Math.max(0, Math.min(100, hero.morale + change)); hero.moraleAt = at; this.mark(hero);
     hero.last = { runId: rec.id, levelId: rec.levelId, kind: 'failed', letter: null, at, morale: change, left: null, nowKnown: [], together: true };
     hero.haul = null; hero.banked = null; hero.repeat = null; hero.doing = { what: 'rest', until: at + PATCH_UP * 1000, why: 'patch', retry: null };
+    this.tire(hero, c.outAt || 0); if (hero.weary) this.sleepOff(hero, at);
   }
   finish(rec, result, at) {
     const L = result.level.id, ids = [rec.heroId, ...(rec.party || [])], crew = ids.map((id) => ((rec.gone || []).includes(id) ? null : this.hero(id))), walk = (DUNGEONS[L].walk || 20) * 1000, solo = ids.length === 1;
@@ -717,7 +747,7 @@ export class Game {
       if (!hero) return;
       const lead = i === 0, me = lead ? result.hero : (result.mates || [])[i - 1] || result.hero, fell = lead ? result.kind === 'failed' : !!me.out;
       const kind = fell ? 'failed' : result.kind === 'failed' ? 'retreat' : result.kind;      // someone who walked out of a lost run was not carried
-      hero.level = me.level; hero.xp = me.xp; hero.runId = null;
+      hero.level = me.level; hero.xp = me.xp; hero.runId = null; this.tire(hero, result.time || 0);
       hero.potions = Math.max(0, hero.potions - ((lead ? result.potionsUsed : me.potionsUsed) || 0));      // any bought while they were out are waiting for them
       if (lead && result.hero.auto !== undefined) hero.auto = result.hero.auto;
       if (lead && result.said) hero.said = result.said;
@@ -742,6 +772,7 @@ export class Game {
         hero.doing = { what: 'rest', until: at + walk + wait * 1000, why: 'mend', retry: hero.repeat }; hero.tryingSince = at; again = true;
       }
       else hero.repeat = null;
+      if (hero.weary) { this.sleepOff(hero, at + walk, solo && result.kind === 'won' ? hero.repeat || null : null); if (!hero.repeat) again = again && false; }      // a full bar: nothing more until they have slept
       if (lead) morale = change;
     });
     if (!given) { this.gold += result.loot.gold; this.gems += result.loot.gems; }      // nobody left to carry it: it is found at the door

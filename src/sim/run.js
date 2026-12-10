@@ -392,7 +392,8 @@ export class DungeonRun {
 
   // ── nudges from the player ──
   nudge(kind) {
-    if (!this.allowNudges || this.finished || this.ending) return false;
+    const pack = kind === 'potion' || kind === 'auto' || kind.startsWith('equip:');      // the player's own hand in the pack is always allowed, nudges or no
+    if ((!this.allowNudges && !pack) || this.finished || this.ending) return false;
     if (kind === 'retreat') { this.retreat(); return true; }
     // the player's own hand in the pack: drink a draught, change weapon, or hand the pack back to the adventurer
     if (kind === 'potion') { if (!this.drink()) return false; this.nudgesUsed++; return true; }

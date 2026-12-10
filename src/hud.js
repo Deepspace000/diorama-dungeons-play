@@ -218,9 +218,18 @@ export class Hud {
   }
   // A click, in screen pixels. Returns the name of the button hit, if any.
   click(cssX, cssY) {
-    const x = cssX / this.zoom, y = cssY / this.zoom;
-    for (const b of this.buttons) if (x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h) return b.id;
-    return null;
+    const x = cssX / this.zoom, y = cssY / this.zoom, PAD = 3;      // PAD: how far outside a button (in lettering pixels) still counts as on it
+    const direct = this.buttons.find((b) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h);
+    if (direct && direct.id !== 'nothing' && direct.id !== 'hintbox') return direct.id;
+    // just off the edge of a button: the nearest one within reach, so long as it is drawn on whatever the pointer is over
+    let best = null, bd = Infinity;
+    for (const b of this.buttons) {
+      if (b.id === 'nothing' || b.id === 'hintbox' || b.w > 200 || b.h > 40) continue;      // only real buttons grow: a whole card or list box does not
+      if (direct && !(b.x + b.w / 2 >= direct.x && b.x + b.w / 2 <= direct.x + direct.w && b.y + b.h / 2 >= direct.y && b.y + b.h / 2 <= direct.y + direct.h)) continue;      // over a card: only that card's own buttons, never one hidden behind it
+      const dx = Math.max(b.x - x, x - b.x - b.w, 0), dy = Math.max(b.y - y, y - b.y - b.h, 0), d = Math.hypot(dx, dy);
+      if (dx <= PAD && dy <= PAD && d < bd) { bd = d; best = b; }
+    }
+    return best ? best.id : direct ? direct.id : null;
   }
   // A finger, which is wider than a pointer: whatever it lands on, or else the nearest button whose
   // edge it is close to, as if every button were at least 44 screen pixels each way.
@@ -371,10 +380,15 @@ export class Hud {
       if (!this.report) place('nudges', view.nudges ? 'Nudges on' : 'Nudges off');
       if (view.nudges && !this.report) place('retreat', 'Call back', this.warnT > 0 && Math.floor(this.time * 3) % 2 ? { fill: 'rgba(150,40,50,0.95)', edge: '#ffb0a8', color: '#ffffff' } : undefined);
       // where and when, shortened if the window is too narrow to fit it beside the buttons
-      const long = `Level ${L.level}  ${L.name}  ${view.floors > 1 ? `Floor ${view.floor}/${view.floors}  ` : ''}${mm}:${ss}${view.monsters ? `  Monsters ${view.monsters.left} of ${view.monsters.max}` : ''}`;
-      drawText(c, textWidth(long) < bx - 12 ? long : `${mm}:${ss}`, 8, textWidth(long) < bx - 12 || bx > 40 ? 8 : 22, '#cfc8e8');
+      const long = `Level ${L.level}  ${L.name}  ${view.floors > 1 ? `Floor ${view.floor}/${view.floors}  ` : ''}${mm}:${ss}`, topY = textWidth(long) < bx - 12 || bx > 40 ? 8 : 22;
+      drawText(c, textWidth(long) < bx - 12 ? long : `${mm}:${ss}`, 8, topY, '#cfc8e8');
+      // how many monsters still live in this dungeon: a box of its own under the top line, with the number writ large
+      const mon = view.monsters, monH = mon ? 24 : 0;
+      if (mon) { const n = String(mon.left), of = `of ${mon.max}`, w = 8 + textWidth('Monsters') + 8 + textWidth(n, 2) + 6 + textWidth(of) + 8, y0 = topY + 12;
+        c.fillStyle = '#8a744e'; c.fillRect(7, y0 - 1, w + 2, 22); c.fillStyle = 'rgba(14,9,28,0.92)'; c.fillRect(8, y0, w, 20);
+        drawText(c, 'Monsters', 16, y0 + 6, '#cfc8e8'); drawText(c, n, 16 + textWidth('Monsters') + 8, y0 + 3, mon.left ? '#ffcb52' : '#92e56c', 2); drawText(c, of, 16 + textWidth('Monsters') + 8 + textWidth(n, 2) + 6, y0 + 6, '#9a92b8'); }
       // what they have been asked to see to down here
-      (view.quests || []).forEach((q, i) => { const done = q.got >= q.n; drawText(c, `★ ${q.title}${q.n > 1 ? ` ${q.got}/${q.n}` : ''}${done ? ': done' : ''}`, 8, (textWidth(long) < bx - 12 || bx > 40 ? 20 : 34) + i * 11, done ? '#92e56c' : '#ffe36a'); });
+      (view.quests || []).forEach((q, i) => { const done = q.got >= q.n; drawText(c, `★ ${q.title}${q.n > 1 ? ` ${q.got}/${q.n}` : ''}${done ? ': done' : ''}`, 8, (textWidth(long) < bx - 12 || bx > 40 ? 20 : 34) + monH + i * 11, done ? '#92e56c' : '#ffe36a'); });
     }
     if (view.look && !this.report) this.drawLook(view.look, W);
     if (view.veil > 0) { c.fillStyle = `rgba(4,2,10,${Math.min(1, view.veil)})`; c.fillRect(0, 0, W, H); if (view.floors > 1 && view.veil > 0.25) { const text = `Floor ${view.floor}`; drawText(c, text, Math.round((W - textWidth(text, 2)) / 2), Math.round(H / 2) - 8, '#cfc8e8', 2); } }
@@ -389,11 +403,11 @@ export class Hud {
   drawPack(h, view, W, H) {
     const c = this.ctx, items = [];
     for (const w of h.weapons) items.push({ icon: w, lit: w === h.wield, id: w === h.wield ? null : `pack:equip:${w}`, tip: `${WEAPONS[w].name}, ${WEAPONS[w].blow}` + (w === h.wield ? ' (in hand)' : '') });
-    for (let i = 0; i < h.potions; i++) items.push({ icon: 'potion', id: 'pack:potion', tip: 'Healing draught' });
+    for (let i = 0; i < h.potions; i++) items.push({ icon: 'potion', id: 'pack:potion', tip: `Healing draught, heals ${h.heals}` });
     const bar = h.goldStack || STACK.gold; for (let g = h.gold; g > 0; g -= bar) items.push({ icon: 'coin', tip: `${Math.min(g, bar)} gold` });
     for (let g = h.gems; g > 0; g -= STACK.gems) items.push({ icon: 'gem', tip: `${Math.min(g, STACK.gems)} gem${Math.min(g, STACK.gems) > 1 ? 's' : ''}` });
     for (const [k, v] of Object.entries(h.materials)) for (let g = v; g > 0; g -= STACK.material) items.push({ icon: 'sack', tip: `${Math.min(g, STACK.material)} ${k}` });
-    const n = Math.max(h.slots, items.length), row = Math.min(n, Math.max(5, Math.floor((W - 190) / 13))), rows = Math.ceil(n / row), x0 = W - 8 - row * 13, y = (W < 560 && view.mobs.some((m) => m.rank === 'boss' && m.awake) ? H - 50 : H - 21) - (rows - 1) * 14, can = view.nudges && !this.report;
+    const n = Math.max(h.slots, items.length), row = Math.min(n, Math.max(5, Math.floor((W - 190) / 13))), rows = Math.ceil(n / row), x0 = W - 8 - row * 13, y = (W < 560 && view.mobs.some((m) => m.rank === 'boss' && m.awake) ? H - 50 : H - 21) - (rows - 1) * 14, can = (view.nudges || h.auto === false) && !this.report;
     let tip = null;
     for (let i = 0; i < n; i++) {
       const it = items[i], x = x0 + (i % row) * 13, sy = y + Math.floor(i / row) * 14, hot = this.mouse.x >= x && this.mouse.x < x + 13 && this.mouse.y >= sy && this.mouse.y < sy + 13;
