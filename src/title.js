@@ -232,7 +232,8 @@ await pictures; progress(95); await painted();
 window.__hud = hud;                                  // testing aid
 let last = performance.now(), t = 0, hotAt = null;
 function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
+  const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;      // never backwards: the first frame after a long load can carry a time from before it
+  t += dt;
   placePicture(t); renderer.render(scene, flat);
   draw(dt);
   window.__frames = (window.__frames || 0) + 1;

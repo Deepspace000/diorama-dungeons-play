@@ -1,5 +1,5 @@
 {
- "version": "0.0.34",
+ "version": "0.0.35",
  "shell": 1,
  "files": {
   "boot.js": [
@@ -131,8 +131,8 @@
    1220
   ],
   "src/dungeon.js": [
-   "89934a707dbe0d31ee621dec9df05adb89c1e90a098557fe95b9f21980bbf7b3",
-   41799
+   "57f2e0120960377e11e6a7f5b30e0f39db4a59b720859957d67ce382578b4db0",
+   41905
   ],
   "src/folkart.js": [
    "cbc67ac505214e0649eadea74695deff9cd0257e14507a43b36c27988253e688",
@@ -251,8 +251,8 @@
    3044
   ],
   "src/news.js": [
-   "db3053922b8ac7bc7faf85d133ebf312614c1d98922be715c3ff700c76eb917e",
-   12097
+   "d40996ca4f3a6b4e58251ad626e1d8be91d3d8dcd15222ac3b2b155b65c0a709",
+   12349
   ],
   "src/pace.js": [
    "2e4309a8722cb878c8eb5332c2485377be660851686e4d7fd164f66e7f9b8d88",
@@ -323,8 +323,8 @@
    1036
   ],
   "src/title.js": [
-   "0a75bc135b49b08d965bd777c205fc795b3d0625e407507cb3fd3b0337ba0cb1",
-   20655
+   "6ca5a257f2319ba88456d264ffab30fec2d882cbd102aaf2e02fa0e675616dbb",
+   20761
   ],
   "src/touch.js": [
    "94bfeccc17dfb51de1975c345130fa86fac994440274373cec4796ab960c7e89",
@@ -343,8 +343,8 @@
    9850
   ],
   "src/townwin.js": [
-   "dfcd8bc17945fa9d5ae68e73acf76c5842062c3aac175d16bbebc951d896e67d",
-   177190
+   "8d162cfd5e77b2a2d543baea6d08d06e026eb5bec6682fd48e6fcfbb459bd344",
+   177296
   ],
   "src/trapview.js": [
    "13faf86548eb9638b4de45cdd22a8ea1febb773ac040633bb565447a105d192b",
@@ -363,16 +363,16 @@
    1218
   ],
   "src/visit.js": [
-   "6de9988583961df534e0cc3c3a0c155555df18577d6763269b7b93c55043b2d0",
-   29495
+   "d34a3b92a140c8451ca89a49d10fe7251349063014f3b72661f12793e95b3778",
+   29601
   ],
   "src/webdesk.js": [
    "c2a83d5d528d687aaa8b893476b75d3a7afb08d7776810f492b2f27520946e14",
    6371
   ],
   "src/world.js": [
-   "8b93ffb44f2822397451cf887b6ef22437f091028e57c7ce6d8086648ca2f192",
-   41700
+   "73cfa2ce20e2532e7ffbcac76518f503fef7156dd344d47226b5a789679cf067",
+   42687
   ],
   "assets/blocks/bark.png": [
    "bcf6c4d5c6144ad92c7f04ffc3a08067e36b8bfcefb5e72c8ed62533363a3587",
@@ -2963,7 +2963,7 @@
    1081
   ],
   "package.json": [
-   "b77aa579170630777da3ca9068e26f7f4cab5b35c00bbdc14088c311956ce0da",
+   "b4ebc69592ec646ab45df9e2d3690fc3113e687a4be7a65f9ff572c06fe45604",
    190
   ]
  }

@@ -440,7 +440,8 @@ let last = performance.now(), t = 0, talked = 0;
 function frame(now) {
   if (framed && window.frameElement && window.frameElement.parentElement.classList.contains('min')) { last = now; requestAnimationFrame(frame); return; }      // minimised: nothing to draw, and it catches up when it is opened again
   governor.frame((now - last) / 1000);
-  const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
+  const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;      // never backwards: the first frame after a long load can carry a time from before it
+  t += dt;
   let alpha = 1;
   if (mode === 'run' && run) {
     if (view.freeze > 0 && (desk || speed === 1)) view.freeze -= dt;      // a held breath when a blow lands

@@ -313,7 +313,8 @@ function floorLine() { const n = plan[floorNow]; return level.floors.length > 1 
 let last = performance.now(), t = 0, smoke = 0;
 function frame(now) {
   governor.frame((now - last) / 1000);
-  const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
+  const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;      // never backwards: the first frame after a long load can carry a time from before it
+  t += dt;
   peopleFrame(dt, t); beastFrame(dt, t);
   smoke -= dt;
   if (smoke <= 0 && village) { smoke = 0.35; const k = village.info.chimneys[Math.floor(Math.random() * village.info.chimneys.length)]; if (k) sparks.burst(k.x, k.y, k.z, [0.16, 0.15, 0.18], { count: 1, speed: 0.12, up: 0.6, gravity: -0.3, life: 2.2, spread: 0.1, size: 1.1 }); }

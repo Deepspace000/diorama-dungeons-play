@@ -1494,7 +1494,8 @@ function frame(now) {
   const open = [...frames.values()].some((b) => b.mode !== 'min');
   if (open && turn++ % 4) return;
   if (!open) governor.frame((now - last) / 1000);
-  const dt = Math.min(open ? 0.2 : 0.05, (now - last) / 1000); last = now; t += dt;
+  const dt = Math.max(0, Math.min(open ? 0.2 : 0.05, (now - last) / 1000)); last = now;      // never backwards: the first frame after a long load can carry a time from before it
+  t += dt;
   moveActors(dt); moveGoats(dt); glowPlots(t, dt); for (const f of folk) f.sprite.update(dt); for (const g of guardsAll) g.sprite.update(dt);
   smoke -= dt;
   if (Math.random() < dt * 1.6 && place !== 'inside') { const s = town.sites.filter((q) => q.secret && !foundIt(q.secret)); if (s.length) { const q = s[Math.floor(Math.random() * s.length)]; sparks.burst(q.at.x + (Math.random() - 0.5) * 5, 3.4, q.at.z + (Math.random() - 0.5) * 5, [2.2, 2.0, 1.0], { count: 3, speed: 0.4, up: 0.8, gravity: -0.3, life: 1.6, spread: 0.6 }); } }      // now and then something glints behind the trees

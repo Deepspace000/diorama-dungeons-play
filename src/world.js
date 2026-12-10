@@ -167,12 +167,23 @@ export function buildWorld(floor, { seed: floorSeed = 1, daylight = true, theme 
     }
     return v;
   };
+  // The lights are sorted into squares NEAR blocks across, each holding the lights that can reach it, in the order they were made.
+  // A point then asks only the lights near it. Asking every light of the floor for every corner of every brick made the Obsidian
+  // Spire take 16 seconds to build; the light that arrives is the same.
+  const NEAR = 8, NO_LIGHTS = []; let nearBy = null, nearCount = -1;
+  const lightsNear = (x, y) => {
+    if (nearCount !== lights.length) {
+      nearCount = lights.length; nearBy = new Map();
+      for (const L of lights) for (let qy = Math.floor((L.y - L.range) / NEAR); qy <= Math.floor((L.y + L.range) / NEAR); qy++) for (let qx = Math.floor((L.x - L.range) / NEAR); qx <= Math.floor((L.x + L.range) / NEAR); qx++) { const k = qy * 4096 + qx; let list = nearBy.get(k); if (!list) nearBy.set(k, list = []); list.push(L); }
+    }
+    return nearBy.get(Math.floor(y / NEAR) * 4096 + Math.floor(x / NEAR)) || NO_LIGHTS;
+  };
   // Light arriving at a point facing a given way. wrap: lit from both sides, for flat sprites.
   const lightAt = (x, y, z, nx, ny, nz, out, wrap = false) => {
     out[0] = out[1] = out[2] = 0;
     const cx = Math.floor(x + nx * 0.3), cy = Math.floor(y + ny * 0.3);
-    for (const L of lights) {
-      const dx = L.x - x, dy = L.y - y, dz = L.z - z, d = Math.hypot(dx, dy, dz);
+    for (const L of lightsNear(x, y)) {
+      const dx = L.x - x, dy = L.y - y, dz = L.z - z, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
       if (d > L.range) continue;
       let facing = (nx * dx + ny * dy + nz * dz) / (d || 1);
       if (wrap) facing = Math.abs(facing) * 0.7 + 0.3; else if (facing <= 0) continue;
