@@ -300,7 +300,11 @@ function moveActors(dt) {
     }
     const abed = !!d && d.what === 'rest' && a.within, atBar = !!d && d.what === 'drink' && a.within, indoors = place === 'inside';
     const up = hasUp(), bedsNow = up ? upper.beds : inside.beds;      // with an upstairs, whoever is resting sleeps up there
-    const [ix, iz] = abed ? bedsNow[n % bedsNow.length] : atBar ? inside.bar[n % inside.bar.length] : inside.spots[a.spot % inside.spots.length];
+    // a bed or a place at the bar each: counted among those doing the same now, not by place in the whole list (two drinkers
+    // once stood on the one spot and flickered); more than there are places and the extra ones stand in between
+    const rank = (what) => state.heroes.filter((h) => { const o = doingNow(h); return o && o.what === what; }).indexOf(who);
+    const placeIn = (list, k, dx) => { const [x, z] = list[k % list.length]; return [x + dx * Math.floor(k / list.length), z]; };
+    const [ix, iz] = abed ? placeIn(bedsNow, Math.max(0, rank('rest')), 0.45) : atBar ? placeIn(inside.bar, Math.max(0, rank('drink')), 0.85) : inside.spots[a.spot % inside.spots.length];
     a.sx = indoors ? ix : a.x; a.sz = indoors ? iz : a.z; a.shown = indoors ? a.within && (!up || (abed ? floor === 1 : floor === 0)) : !a.hidden && !a.within;       // in the tavern or out of doors, never both
     if (indoors && a.within) s.play(abed ? 'hurt' : 'idle');
     const lying = indoors && abed;                           // flat on the bed, head to the pillow

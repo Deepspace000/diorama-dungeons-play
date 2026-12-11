@@ -1,5 +1,5 @@
 {
- "version": "0.0.44",
+ "version": "0.0.45",
  "shell": 1,
  "files": {
   "boot.js": [
@@ -323,8 +323,8 @@
    3044
   ],
   "src/news.js": [
-   "6caaf99b9fcc0aceff5204dd82a46663447c604416cb99a7e3545f1ba4ad664a",
-   19306
+   "14ec3eccd297630515c0698120374550faae74fd17e030786fcfe396d06d8473",
+   19471
   ],
   "src/pace.js": [
    "2e4309a8722cb878c8eb5332c2485377be660851686e4d7fd164f66e7f9b8d88",
@@ -423,8 +423,8 @@
    9850
   ],
   "src/townwin.js": [
-   "508d6eafafdb1da88521eb7a7f12c7cf86b4d579a35ae36f9bd65e166d649b1b",
-   194399
+   "62a061138bee12720de85da26f893d942ad0fb5d907fc5a656942c96f274d894",
+   194935
   ],
   "src/trapview.js": [
    "13faf86548eb9638b4de45cdd22a8ea1febb773ac040633bb565447a105d192b",
@@ -3615,7 +3615,7 @@
    39153
   ],
   "package.json": [
-   "0108424af0b82f72e902d48c238def156d445b41b8095e5b3aa056c05b0aec3c",
+   "bc556cf04825f4c24246cfa5cee7f2709240aabb8a65b03fce64a019c16c7d56",
    190
   ]
  }
