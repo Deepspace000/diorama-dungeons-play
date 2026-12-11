@@ -1,5 +1,5 @@
 {
- "version": "0.0.42",
+ "version": "0.0.43",
  "shell": 1,
  "files": {
   "boot.js": [
@@ -179,8 +179,8 @@
    1220
   ],
   "src/dungeon.js": [
-   "53d0ba1ababae1cae7d66fe3c42ab78d94886c90b9202ea9844de464e14ab52d",
-   52651
+   "659b8ccf233cbbd6c62e640411ba76f20cef38189169a55f4eaad9555299fe00",
+   52741
   ],
   "src/folkart.js": [
    "cbc67ac505214e0649eadea74695deff9cd0257e14507a43b36c27988253e688",
@@ -311,8 +311,8 @@
    15018
   ],
   "src/loading.js": [
-   "47fb58470976fc9836833d93d5f50bc6393c7c0f02162c0ca2c26129b203eb8d",
-   5239
+   "01c19be052da9fc8eca2a552f71a355f22f2c8698abbec1db4229492251adee8",
+   6617
   ],
   "src/look.js": [
    "8068d3791e88a556f80dea5d413b79782714d01d979c67b0c2489a34fe522877",
@@ -323,8 +323,8 @@
    3044
   ],
   "src/news.js": [
-   "eedb8210e39359b69617f6be0c2e558fa4453ca7c9553c74b0dfdf93ed1e944a",
-   18621
+   "e2dbfdd431067b1215d850d1c4b55021b3076736e4637c78ce8cd79978dde121",
+   18926
   ],
   "src/pace.js": [
    "2e4309a8722cb878c8eb5332c2485377be660851686e4d7fd164f66e7f9b8d88",
@@ -3615,7 +3615,7 @@
    39153
   ],
   "package.json": [
-   "7752c582847a2592825e51a0949284f0ef6758b773a66b9dc49e1026383a1018",
+   "948b0b0c2b430531d45031fd7fe7bb723b8333704e430132445e653761e46c5e",
    190
   ]
  }

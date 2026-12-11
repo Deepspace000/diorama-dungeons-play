@@ -84,7 +84,8 @@ scene.add(world.group); backdrop();
 // The Windows app joins the floors: all of them are built and hung one under another, a rope from each way down to the
 // floor below, and the view can zoom out past the floor to the whole dungeon. The floor being played stays where it is
 // (at the origin), so nothing else changes: the others are moved about it. The browser (iPad) keeps one floor at a time.
-const JOINED = (!!window.desk || params.has('joined')) && !params.has('apart') && level.floors.length > 1, GAP = 0;      // no gap: each floor stands right on the one below
+const JOINED = (!!window.desk || !!parentDesk || params.has('joined'))      // the app's own window, or a dungeon window inside the app's town
+  && !params.has('apart') && level.floors.length > 1, GAP = 0;      // no gap: each floor stands right on the one below
 const stack = (() => {
   if (!JOINED) return null;
   const at = [{ x: 0, y: 0 }];

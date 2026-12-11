@@ -1,35 +1,46 @@
 // The loading screen: the name of the game, "Loading" and a bar with its number. It is the first thing each page
 // runs (title, town and dungeon) and needs only the lettering, so it is up while everything else arrives.
 // The page says in its <body> what to load next (data-page) and about how many files that fetches (data-files).
-// The number is real: files that have come in, then what the page itself reports. In a small dungeon window
+// The bar runs on time: each page remembers how long it took to load last time, and the bar fills over about that
+// long, slowing as it nears the end, until the page is ready. The fill is moved by the browser's own animation, which
+// keeps going even while the page is busy building the scene and cannot draw anything else. In a small dungeon window
 // inside the town only the bar is shown.
 import { drawText, textWidth } from './hud.js';
 
 const PAGE = document.body.dataset.page, FILES = Number(document.body.dataset.files);      // being a little out only makes the bar jump
-const SHARE = PAGE === './title.js' ? 60 : 85;             // how much of the bar those files are
 const framed = (() => { try { return window.parent !== window && !!window.parent.__closeFrame; } catch { return false; } })();
 const canvas = document.createElement('canvas'), c = canvas.getContext('2d');
 canvas.id = 'loading'; canvas.style.cssText = 'z-index: 10; image-rendering: pixelated; transition: opacity 0.35s;';
 document.body.append(canvas);
+// the time it took last time (a new version's first start is slower: the estimate catches up the time after)
+const KEY = `dd-load:${PAGE}${framed ? ':framed' : ''}`, GUESS = { './townwin.js': 40000, './dungeon.js': 15000, './title.js': 8000 }[PAGE] || 12000;
+const EST = (() => { try { const v = Number(localStorage.getItem(KEY)); return v > 500 ? v : GUESS; } catch { return GUESS; } })();
+const along = (t) => 99 * (1 - Math.exp(-3 * t / EST));         // percent after t ms: 95 at the estimate, then creeping on
+const fillEl = document.createElement('div');
+fillEl.style.cssText = 'position: fixed; z-index: 11; pointer-events: none; transform-origin: 0 50%; transform: scaleX(0); background: linear-gradient(#fff2a8 0 25%, #ffcb52 25%); transition: opacity 0.35s;';
+document.body.append(fillEl);
+const STEPS = 24, run = fillEl.animate(Array.from({ length: STEPS + 1 }, (_, i) => ({ offset: i / STEPS, transform: `scaleX(${along(i / STEPS * EST * 3) / 100})` })),
+  { duration: EST * 3, delay: -performance.now(), fill: 'forwards' });       // from when the page began to load, not from when this script ran
 
-let target = 0, shown = 0, done = false, over = false, failed = '', last = performance.now();
+let shown = 0, done = false, doneAt = 0, over = false, failed = '', last = performance.now();
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-export function progress(percent) { target = Math.max(target, Math.min(100, percent)); }      // it never goes backwards
-export function ready() { progress(100); done = true; }
+export function progress() { }      // the pages still say how far they have got; the bar now goes by time
+export function ready() {
+  if (done) return; done = true; doneAt = performance.now();
+  try { localStorage.setItem(KEY, String(Math.round(Number(localStorage.getItem(KEY)) > 500 ? 0.5 * Number(localStorage.getItem(KEY)) + 0.5 * doneAt : doneAt))); } catch { /* no storage: the guess is used again */ }
+  const now = getComputedStyle(fillEl).transform; run.cancel();
+  fillEl.animate([{ transform: now }, { transform: 'scaleX(1)' }], { duration: 220, fill: 'forwards' });
+}
 // Let the bar be drawn before a long piece of work holds the page up. A hidden page draws nothing, so do not wait for ever.
 export const painted = () => new Promise((go) => { setTimeout(go, 150); requestAnimationFrame(() => setTimeout(go, 0)); });
 
-let came = 0;
-const watch = new PerformanceObserver((list) => { came += list.getEntries().length; progress(SHARE * Math.min(1, came / FILES)); window.__files = came; });
-try { watch.observe({ type: 'resource', buffered: true }); } catch { /* an old browser: the later steps still move the bar */ }
 
 // nothing behind this screen can be pressed until it has gone
 for (const type of ['pointerdown', 'keydown']) window.addEventListener(type, (e) => { if (!over) e.stopImmediatePropagation(); }, true);
 
 function draw(now) {
   const dt = Math.max(0, now - last) / 1000; last = now;      // true time, however few frames there are: a slow computer must not wait longer for the bar than for the game
-  if (!done && !failed) target = Math.max(target, target + (97 - target) * Math.min(dt, 1) * 0.035);      // a big file can take a while to arrive: the bar creeps on meanwhile, slower as it nears the end, and real news overtakes it
-  shown = Math.min(target, shown + Math.max(done ? 200 : 12, (target - shown) * 7) * Math.min(dt, done ? 1 : 0.1));
+  shown = done ? Math.min(100, shown + 100 * dt / 0.22) : Math.max(shown, along(now));      // the number follows the same curve as the bar
   const cssW = window.innerWidth, cssH = window.innerHeight, zoom = clamp(Math.round(Math.min(cssH / 330, cssW / 300)), 1, 3), W = Math.ceil(cssW / zoom), H = Math.ceil(cssH / zoom);
   if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
   c.fillStyle = '#0a0818'; c.fillRect(0, 0, W, H);
@@ -45,17 +56,18 @@ function draw(now) {
   const w = Math.min(framed ? 150 : 220, W - 24), x = Math.round((W - w) / 2), n = `${Math.floor(shown + 0.001)}%`;
   if (failed) {
     const again = 'Check your connection, then open it again.';
+    fillEl.style.display = 'none'; run.cancel();
     drawText(c, failed, Math.round((W - textWidth(failed)) / 2), y, '#ff9a8a'); drawText(c, again, Math.round((W - textWidth(again)) / 2), y + 12, '#d6ccf2');
   } else {
     drawText(c, 'Loading', x, y, '#d6ccf2'); drawText(c, n, x + w - textWidth(n), y, '#ffcb52');
     const full = w - 2, fill = Math.round(full * shown / 100);
     c.fillStyle = '#5e5878'; c.fillRect(x, y + 12, w, 10); c.fillStyle = '#1a0f2e'; c.fillRect(x + 1, y + 13, full, 8);
-    c.fillStyle = '#ffcb52'; c.fillRect(x + 1, y + 13, fill, 8); c.fillStyle = '#fff2a8'; c.fillRect(x + 1, y + 13, fill, 2);
+    const z = cssW / W;      // the fill is the animated block over the bar, placed in the page's own pixels
+    Object.assign(fillEl.style, { left: `${(x + 1) * z}px`, top: `${(y + 13) * z}px`, width: `${full * z}px`, height: `${8 * z}px`, display: '' });
     if (!framed) { const note = 'Can take a while after updates.'; drawText(c, note, Math.round((W - textWidth(note)) / 2), y + 28, '#8a84a6'); }      // the first start of a new version is the slow one
   }
   if (done && shown >= 100) {
-    watch.disconnect();
-    setTimeout(() => { over = true; canvas.style.opacity = 0; canvas.style.pointerEvents = 'none'; setTimeout(() => canvas.remove(), 400); }, 200);      // long enough to see it reach 100
+    setTimeout(() => { over = true; canvas.style.opacity = 0; fillEl.style.opacity = 0; setTimeout(() => fillEl.remove(), 400); canvas.style.pointerEvents = 'none'; setTimeout(() => canvas.remove(), 400); }, 200);      // long enough to see it reach 100
     return;
   }
   requestAnimationFrame(draw);
