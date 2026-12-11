@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { buildTown, YAW } from './town.js';
 import { buildTavernInside, buildTavernUpstairs } from './tavern.js';
+import { buildRoom, hasRoom, ROOM_SPRITES } from './rooms.js';
 import { loadSprites, PixelSprite } from './sprite.js';
 import { softTex } from './assets.js';
 import { Sparks } from './fx.js';
@@ -67,7 +68,7 @@ scene.background = new THREE.Color(0x0a0818);
 const FOV = 20, PITCH = rad(36);
 const camera = new THREE.PerspectiveCamera(FOV, window.innerWidth / window.innerHeight, 10, 4000);      // far enough to see all four islands from the furthest zoom
 
-await loadSprites([...Array.from({ length: LOOKS }, (_, i) => (i ? 'hero' + (i + 1) : 'hero')), 'door', 'window', 'sign', 'fire', 'keeper', ...GOATS.map((g) => g.coat), ...Object.values(GIVERS).map((g) => g.sprite), ...Object.values(COLLECTORS).map((g) => g.sprite)]);
+await loadSprites([...Array.from({ length: LOOKS }, (_, i) => (i ? 'hero' + (i + 1) : 'hero')), 'door', 'window', 'sign', 'fire', 'keeper', ...GOATS.map((g) => g.coat), ...Object.values(GIVERS).map((g) => g.sprite), ...Object.values(COLLECTORS).map((g) => g.sprite), ...ROOM_SPRITES]);
 const spriteOf = (look) => (look > 1 ? 'hero' + look : 'hero');
 const portraits = {};                 // the same sprite sheets as flat pictures, for the posters
 for (let look = 1; look <= LOOKS; look++) { const img = new Image(); img.src = `${ASSETS}sprites/${spriteOf(look)}.png`; portraits[look] = img; }
@@ -97,13 +98,16 @@ const town = buildTown();
 progress(94); await painted();
 const inside = buildTavernInside(), upper = buildTavernUpstairs();
 scene.add(town.group, inside.group, upper.group);
-let place = params.get('place') === 'inside' ? 'inside' : 'outside', fade = 0;      // which of the two you are looking at
+let place = params.get('place') === 'inside' || params.has('room') ? 'inside' : 'outside', fade = 0;      // which of the two you are looking at
+// the other rooms you can go into (rooms.js): a shop or a residents' house, built the first time somebody goes in. roomKey: the one you are in, or null for the tavern
+const rooms = new Map(); let roomKey = params.get('room') || null;
+const roomOf = (k) => { if (!rooms.has(k)) { const r = buildRoom(k, rooms.size); rooms.set(k, r); scene.add(r.group); } return rooms.get(k); };
 // People with something to ask stand about the town, at the farms and in the hidden places. They can be pointed at like anything else.
 const folk = Object.entries(GIVERS).map(([id, G]) => ({ id: 'folk:' + id, giver: id, name: G.name, area: G.area, at: new THREE.Vector3(town.folk[id][0], 0.9, town.folk[id][1]), reach: 1.15 }));
 // The collectors of artefacts, in front of the tavern (src/game/artefacts.js): always there, pointed at like the folk.
 const dealers = Object.entries(COLLECTORS).map(([id, C]) => ({ id: 'collector:' + id, collector: id, name: C.name, at: new THREE.Vector3(town.collectors[id][0], 0.9, town.collectors[id][1]), reach: 1.15 }));
 const foundIt = (id) => (state.found || []).includes(id), here = (s) => !s.giver || ((!GIVERS[s.giver].place || foundIt(GIVERS[s.giver].place)) && ((state.quests && state.quests.people) || 0) >= (GIVERS[s.giver].people || 0));      // the people who have moved in to the new houses are only there once the houses are
-const sitesNow = () => (place === 'inside' ? (floor && hasUp() ? upper.sites : hasUp() ? [...inside.sites.filter((q) => q.id !== 'beds'), inside.stairsSite] : inside.sites) : [...folk.filter(here), ...dealers, ...town.sites.filter((q) => !q.house || q.house === (state.houses | 0) + 1)]);      // of the residents' houses, only the next one to buy can be pointed at
+const sitesNow = () => (place === 'inside' && roomKey ? roomOf(roomKey).sites : place === 'inside' ? (floor && hasUp() ? upper.sites : hasUp() ? [...inside.sites.filter((q) => q.id !== 'beds'), inside.stairsSite] : inside.sites) : [...folk.filter(here), ...dealers, ...town.sites.filter((q) => !q.house || q.house <= (state.houses | 0) + 1)]);      // of the residents' houses, those standing (to go in) and the next one to buy
 // who moves in as the houses fill: the people marked with a number of residents in quests.js
 const nextMover = (before, after) => {
   const people = Object.values(GIVERS).filter((g) => g.people).sort((p, q) => p.people - q.people), now = people.find((g) => g.people > before && g.people <= after), later = people.find((g) => g.people > after);
@@ -118,14 +122,14 @@ const wantedAt = (L) => state.quests.active.filter((e) => QUESTS[e.id] && QUESTS
 let area = 1, glide = null, follow = null;                 // follow: the adventurer the view is staying with
 const areaCentre = (n) => (n === 4 ? town.wilds.centre.z - town.centre.z : n === 3 ? town.crags.centre.z - town.centre.z : n === 2 ? town.hills.centre.z - town.centre.z : 0);
 function lookTo(n) { follow = null; glide = { x: 0, z: areaCentre(n) }; chosen = null; hover = null; if (zoomTo > 1.6) zoomTo = 1; }
-function go(where) { glide = null; follow = null; floor = 0; place = where; fade = 1; chosen = null; hover = null; pan.set(0, 0, 0); zoomTo = 1; sfx('thud'); }
+function go(where, key = null) { glide = null; follow = null; floor = 0; place = where; roomKey = where === 'inside' ? key : null; fade = 1; chosen = null; hover = null; pan.set(0, 0, 0); zoomTo = 1; sfx('thud'); }
 const lens = new Lens(renderer, { flat: true }), governor = new Governor(renderer, lens);
 const sparks = new Sparks(scene);
 const blobTex = softTex('fx/blob.png');
 
 let state = await desk.state(); useWords(state.settings);
 let floor = params.get('floor') === '1' ? 1 : 0;                                             // inside the tavern: 0 the room below, 1 upstairs (once a bed has been bought beyond the first three)
-const hasUp = () => !!(state && state.built && state.built.loft), room = () => (floor && hasUp() ? upper : inside);
+const hasUp = () => !!(state && state.built && state.built.loft), room = () => (roomKey ? roomOf(roomKey) : floor && hasUp() ? upper : inside);
 function goFloor(n) { floor = n && hasUp() ? 1 : 0; fade = 1; chosen = null; hover = null; pan.set(0, 0, 0); zoomTo = 1; sfx('step'); }
 if (state.settings.muted || params.has('mute')) setMuted(true);
 
@@ -451,6 +455,7 @@ class TownHud extends Hud {
       if (place !== 'inside' && (site.area || 1) !== area && site !== view.hover) continue;                // the other island's names wait until you look that way
       if (!(site.id === 'tavern' || site.dungeon || site.id === 'board' || site.id === 'door' || site.id === 'pot' || site.house || (site.building && (s.built || {})[site.building]) || (site.secret && foundIt(site.secret)) || (site.plot && site.building && (building() || (s.works || {})[site.building])) || site === view.hover || site === view.chosen)) continue;
       if (site.house && zoom < 0.5 && site !== view.hover && site !== view.chosen) continue;      // too many names when the whole island is in view
+      if (site.house && site.house <= (s.houses | 0) && site !== view.hover) continue;      // a house that stands is named only when pointed at
       if (site.giver || site.collector) continue;                              // people have marks of their own, below
       let [sx, sy] = at(site.at.x, site.at.y + (site.id === 'tavern' ? 4.2 : site.plot || site.house || place === 'inside' ? 1.4 : 2.2), site.at.z);
       const listed = 51 + s.heroes.length * 77, pinned = site === view.chosen || site === view.hover;
@@ -458,10 +463,10 @@ class TownHud extends Hud {
       const rated = site.dungeon && ratingOf(DUNGEONS[site.dungeon]), wanted = site.dungeon && wantedAt(site.dungeon).length > 0, title = (wanted ? '★ ' : '') + nameOf(site);
       const fresh = s.newFaces && (site.id === 'tavern' || site.id === 'board');      // word has got round: there are new posters up
       { const label = rated ? `${title}  ${rated[0]}-${rated[1]}` : title, half = textWidth(label) / 2 + 6; if (sy < 55 + s.heroes.length * 77 && sx - half < 190) sx = Math.round(190 + half); }      // never tucked under the list of adventurers
-      const empty = (site.plot && site.building && !(s.built || {})[site.building]) || !!site.house, can = empty && canBuild(site), hot = can && building() && (site === view.hover || site === view.chosen), low = (site.name || '').toLowerCase();      // an empty plot: what can go there, and for how much
+      const empty = (site.plot && site.building && !(s.built || {})[site.building]) || (!!site.house && site.house > (s.houses | 0)), can = empty && canBuild(site), hot = can && building() && (site === view.hover || site === view.chosen), low = (site.name || '').toLowerCase();      // an empty plot: what can go there, and for how much
       if (can && building()) sy -= 26;
       const work = site.building && (s.works || {})[site.building];      // going up: the name and how long is left
-      const text = work ? `${site.name}: building  ${clock(Math.max(0, work.left))}` : site.house ? (hot ? `Build house ${site.house} here?  ${gp(HOUSES[site.house - 1].price)} ●` : `Next house  ${gp(HOUSES[site.house - 1].price)} ●`) : hot ? `Build ${/^[aeiou]/.test(low) ? 'an' : 'a'} ${low} here?  ${BUILDINGS[site.building].cost} ●` : empty ? `${site.name}  ${BUILDINGS[site.building].cost} ●` : rated ? `${title}  ${rated[0]}-${rated[1]}` : site.id === 'pot' ? `● ${view.pot}` : fresh ? `${site.name}: new faces!` : title, wide = textWidth(text) / 2 + 5;
+      const text = work ? `${site.name}: building  ${clock(Math.max(0, work.left))}` : site.house && site.house <= (s.houses | 0) ? `${site.name}: go in` : site.house ? (hot ? `Build house ${site.house} here?  ${gp(HOUSES[site.house - 1].price)} ●` : `Next house  ${gp(HOUSES[site.house - 1].price)} ●`) : hot ? `Build ${/^[aeiou]/.test(low) ? 'an' : 'a'} ${low} here?  ${BUILDINGS[site.building].cost} ●` : empty ? `${site.name}  ${BUILDINGS[site.building].cost} ●` : rated ? `${title}  ${rated[0]}-${rated[1]}` : site.id === 'pot' ? `● ${view.pot}` : fresh ? `${site.name}: new faces!` : title, wide = textWidth(text) / 2 + 5;
       for (let n = 0; n < 6; n++) { const hit = tags.find((q) => Math.abs(q.x - sx) < q.wide + wide && Math.abs(q.y - sy) < 14); if (!hit) break; sy = hit.y + (sy >= hit.y ? 14 : -14); }      // never one on top of another
       tags.push({ x: sx, y: sy, wide, site, w: textWidth(text) + 8 });
       this.tag(text, sx, sy, hot ? '#ffffff' : can ? '#ffcb52' : empty ? '#8f88aa' : fresh ? (Math.floor(this.time * 2) % 2 ? '#fff2a8' : '#ffcb52') : site === view.chosen ? '#fff2a8' : site === view.hover ? '#ffffff' : wanted ? '#ffe36a' : '#cfc8e8');
@@ -621,7 +626,7 @@ class TownHud extends Hud {
     { const ready = s.quests.active.filter((e) => QUESTS[e.id] && e.got >= QUESTS[e.id].n).length, label = `Quests ${s.quests.active.length}/${QUESTS_AT_ONCE}`, lw = textWidth(label) + 8; left -= lw; this.button('quests', label, left, 5, ready ? { fill: 'rgba(40,90,60,0.9)', edge: '#92e56c', color: '#eaffdc' } : { edge: '#ffe36a' }); left -= 3; }
     if (place !== 'inside') { const goes = area === 2 ? [[1, 'Go to the town'], [3, 'Go to the High Crags']] : area === 3 ? [[2, 'Go to the Painted Hills'], [4, 'Go to the Far Wilds']] : area === 4 ? [[3, 'Go to the High Crags']] : [[2, 'Go to the Painted Hills']]; let at = left, row = 5; for (const [n, label] of goes) { const lw = textWidth(label) + 8; if (at - lw <= 190) { at = W - 6; row = 21; } at -= lw; this.button(`look:${n}`, label, at, row, { edge: '#ffb86a' }); at -= 3; } }
     }
-    if (place === 'inside' && hasUp()) this.button(floor ? 'floor:0' : 'floor:1', floor ? 'Downstairs' : 'Upstairs', Math.round((W + textWidth('Step outside') + 8) / 2) + 6, 5);
+    if (place === 'inside' && !roomKey && hasUp()) this.button(floor ? 'floor:0' : 'floor:1', floor ? 'Downstairs' : 'Upstairs', Math.round((W + textWidth('Step outside') + 8) / 2) + 6, 5);
     if (place === 'inside') this.button('outside', 'Step outside', Math.round((W - textWidth('Step outside') - 8) / 2), 5);
     this.buttons.push(...boxes);
     if (view.guide && view.guide.open) drawGuide(this, view.guide, W, H);      // the Guide, over whatever else is open
@@ -1222,6 +1227,7 @@ class TownHud extends Hud {
     } else if (site.id === 'boarded') lines.push(...wrapText('Nailed shut, and for good reason. Whatever is down there is beyond your adventurers for now.', w - 20));
     else if (site.id === 'road') { lines.push(...wrapText('The road goes over a bridge to the Painted Hills. There are six dungeons there. They are harder than the five around the town, with more traps, jumps and hidden rooms.', w - 20)); buttons.push(['look:2', 'Go to the Painted Hills']); }
     else if (site.id === 'roadnorth') { lines.push(...wrapText('The bridge goes on to the High Crags. Five huge dungeons stand among spires and ruins there, for the strongest adventurers.', w - 20)); buttons.push(['look:3', 'Go to the High Crags']); }
+    else if (site.id === 'librarian') lines.push(...wrapText('Shelves of books about every creature in the dungeons. An adventurer with time off can come here to read up on one they do not know yet: choose Time off on their card, then Reading up on creatures.', w - 20));
     else if (site.id === 'roadnorth4') { lines.push(...wrapText('The bridge goes on to the Far Wilds: a forest, a desert, the clouds and the stars, with a dungeon in each. They are the hardest of all.', w - 20)); buttons.push(['look:4', 'Go to the Far Wilds']); }
     else if (site.id === 'roadback4') { lines.push(...wrapText('The bridge leads back to the High Crags.', w - 20)); buttons.push(['look:3', 'Go to the High Crags']); }
     else if (site.id === 'roadback3') { lines.push(...wrapText('The bridge leads back to the Painted Hills.', w - 20)); buttons.push(['look:2', 'Go to the Painted Hills']); }
@@ -1436,6 +1442,9 @@ window.addEventListener('pointerup', (e) => {
     if (goat) { if (chosen && chosen.goat === goat.goat) chosen = null; else { chosen = { id: 'goat', name: goat.name, goat: goat.goat, at: town.sites[0].at }; bleat(goat, BAAH[Math.floor(Math.random() * 3)]); } drag = null; return; }
     if (who) { chosen = chosen && chosen.id === 'person' && chosen.heroId === who.id ? null : person(who.id); sfx('click'); }
     else if (s && s.id === 'tavern') go('inside'); else if (s && s.id === 'door') go('outside'); else if (s && s.id === 'stairs') goFloor(1); else if (s && s.id === 'down') goFloor(0);
+    else if (s && place !== 'inside' && s.building && state.built[s.building] && hasRoom(s.building)) go('inside', s.building);      // into the shop: the keeper is inside (rooms.js)
+    else if (s && place !== 'inside' && s.house && s.house <= (state.houses | 0)) go('inside', 'house:' + s.house);
+    else if (s && s.id === 'librarian') { chosen = s; sfx('click'); }
     else if (s && (s.building === 'hall' || s.building === 'creatures') && state.built[s.building]) { chosen = { id: s.building === 'hall' ? 'hall' : 'critters', name: s.name, at: s.at, tab: 'hire' }; sfx('click'); }       // through the door, either way
     else if (s && (s.id === 'keeper' || (SHOPS[s.building] && state.built[s.building]))) { chosen = shopAt(s.building || 'tavern'); sfx('click'); }      // straight to the counter
     else { chosen = s === chosen ? null : s; if (s) { s.with = []; s.thanked = null; s.fresh = false; sfx('click'); } if (s && s.id === 'board' && state.newFaces) setTimeout(() => desk.act('seenboard'), 6000); }      // the news has been read
@@ -1596,6 +1605,7 @@ desk.onChange((s) => {
 settled(); sync(true);
 if (params.has('lengths')) console.log('error lengths ' + JSON.stringify(Object.fromEntries(Object.entries(town.ways).map(([k, w]) => [k, Math.round(w.reduce((n, p, i) => (i ? n + Math.hypot(p[0] - w[i - 1][0], p[1] - w[i - 1][1]) : 0), 0))]))), Math.round(performance.now()));
 window.__guide = guide;
+window.__room = (key) => go(key ? 'inside' : 'outside', key || null);      // for testing: into a room (rooms.js), or with nothing back outside
 window.__show = (id, card = true, z = 1.8) => { const site = [...town.sites, ...folk, ...dealers].find((q) => q.id === id); if (site) { showSite(site, card); zoomTo = z; } return !!site; }; window.__herd = herd; window.__town = town; window.__hud = hud; window.__actors = actors; window.__project = project; window.__showAll = (mode) => { for (const r of state.runs) openFrame(r.id, mode); };       // testing aids
 
 let last = performance.now(), t = 0, smoke = 0;
@@ -1615,7 +1625,7 @@ function frame(now) {
   if (smoke <= 0) { smoke = 0.22; sparks.burst(town.chimney.x, town.chimney.y, town.chimney.z, [0.42, 0.4, 0.5], { count: 1, speed: 0.25, up: 1.0, gravity: -0.35, life: 3.2, spread: 0.2, size: 3 }); }
   sparks.update(dt);
   placeCamera(t);
-  town.update(t, dt, renderer.domElement.height, FOV); inside.update(t, dt);
+  town.update(t, dt, renderer.domElement.height, FOV); inside.update(t, dt); if (roomKey) roomOf(roomKey).update(t, dt);
   fade = Math.max(0, fade - dt * 2.5);
   lens.render(scene, camera, (place === 'inside' ? 0.5 : 0.52) - (upright() ? LOWER : 0), place === 'inside' ? 0.24 : 0.15 + Math.max(0, 1 - zoom) * 0.75);
   town.setGold(state.gold); if ((window.__frames || 0) % 600 === 0) { town.setSettled(quiet()); mindGuards(); }      // monsters creep back in over time

@@ -393,7 +393,15 @@ export class Hud {
       if (!this.report) place('look', 'Light');
       if (view.speed) place('speed', `▸ ${view.speed}x`);
       if (!this.report) place('nudges', view.nudges ? 'Nudges on' : 'Nudges off');
+      if (view.centre && !this.report) place('centre', 'Centre');
       if (view.nudges && !this.report) place('retreat', 'Call back', this.warnT > 0 && Math.floor(this.time * 3) % 2 ? { fill: 'rgba(150,40,50,0.95)', edge: '#ffb0a8', color: '#ffffff' } : undefined);
+      if (view.away && !this.report) {      // the adventurer is off the screen: an arrow at the edge points to them
+        const a = view.away, ax = a.x / z, ay = a.y / z, pulse = 0.75 + 0.25 * Math.sin(this.time * 6);
+        c.save(); c.translate(Math.round(ax), Math.round(ay)); c.rotate(a.a); c.globalAlpha = pulse;
+        c.fillStyle = 'rgba(14,9,28,0.8)'; c.beginPath(); c.moveTo(10, 0); c.lineTo(-7, -8); c.lineTo(-3, 0); c.lineTo(-7, 8); c.closePath(); c.fill();
+        c.fillStyle = '#ffe36a'; c.beginPath(); c.moveTo(8, 0); c.lineTo(-5, -6); c.lineTo(-2, 0); c.lineTo(-5, 6); c.closePath(); c.fill();
+        c.restore(); c.globalAlpha = 1;
+      }
       // where and when, shortened if the window is too narrow to fit it beside the buttons
       const long = `Level ${L.level}  ${L.name}  ${view.floors > 1 ? `Floor ${view.floor}/${view.floors}  ` : ''}${mm}:${ss}`, fits = textWidth(long) < bx - 12, topY = fits || bx > 40 ? 8 : 22;
       const clock = `${mm}:${ss}`, brief = view.floors > 1 ? `Floor ${view.floor}/${view.floors}  ${clock}` : clock, room = topY === 8 ? bx - 12 : W - 16, where = `Level ${L.level}  ${L.name}`, more = fits ? 0 : 12;

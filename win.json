@@ -1,5 +1,5 @@
 {
- "version": "0.0.41",
+ "version": "0.0.42",
  "shell": 1,
  "files": {
   "boot.js": [
@@ -179,8 +179,8 @@
    1220
   ],
   "src/dungeon.js": [
-   "962a29c85bd5c6470e6a52184dc3ae45ee45fc249afa2bd689d500c3384cae84",
-   45001
+   "53d0ba1ababae1cae7d66fe3c42ab78d94886c90b9202ea9844de464e14ab52d",
+   52651
   ],
   "src/folkart.js": [
    "cbc67ac505214e0649eadea74695deff9cd0257e14507a43b36c27988253e688",
@@ -291,8 +291,8 @@
    22716
   ],
   "src/hud.js": [
-   "2df4afc32aa57f6beb11a2104fea9a70df5f02d1cbb1546f7490f4410afd4cc3",
-   50545
+   "1632b1b1bc9ec37cd6cbc1ae6d070650364564b0e1893240afb38faa5549bafe",
+   51274
   ],
   "src/index.html": [
    "3ac94be2a4c1ef77e74b776d571581a648c27c5ddc718615ff98eb4377994d6f",
@@ -323,8 +323,8 @@
    3044
   ],
   "src/news.js": [
-   "6259081a9263802e7c1f10f9d2229385894264511bd6814ce62cd5913e1904c4",
-   17883
+   "eedb8210e39359b69617f6be0c2e558fa4453ca7c9553c74b0dfdf93ed1e944a",
+   18621
   ],
   "src/pace.js": [
    "2e4309a8722cb878c8eb5332c2485377be660851686e4d7fd164f66e7f9b8d88",
@@ -345,6 +345,10 @@
   "src/post.js": [
    "d8ce9df017cd259d36060da97da0b8859658d7a7a8b5534297a2020318728816",
    7623
+  ],
+  "src/rooms.js": [
+   "2a53ca4f484c6de9c3f14587c6f3fed78625a493b8017e39de5d0faa9bf89e10",
+   18554
   ],
   "src/sim/barks.js": [
    "7959b17fdecb0509a6e129cae512090168691090b79e4f5a4bad38cc8b8a48d6",
@@ -419,8 +423,8 @@
    9850
   ],
   "src/townwin.js": [
-   "70db1817b3d7656505453cb329459f59e0f69543b882bed9277317163f992fe6",
-   192284
+   "ce050f6eaf87c1a8b3e50011c46fc3e10f68193b45a209157c50cb504665cd4d",
+   193998
   ],
   "src/trapview.js": [
    "13faf86548eb9638b4de45cdd22a8ea1febb773ac040633bb565447a105d192b",
@@ -3611,7 +3615,7 @@
    39153
   ],
   "package.json": [
-   "64e5925995ed715a07389d128b427932431b7624e1ed98da65bb26080cb23222",
+   "7752c582847a2592825e51a0949284f0ef6758b773a66b9dc49e1026383a1018",
    190
   ]
  }
