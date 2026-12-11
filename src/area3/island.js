@@ -37,6 +37,9 @@ export function buildCrags({ Bricks, through, fromWay, group, halo, flies }) {
     const own = [...through([hub, ...(f.dungeon > 12 ? [[MID + Math.sign(f.x - MID) * 6, Z0 + 24]] : []), mouth(f)[0]], 620 + f.dungeon * 13, 1.5), mouth(f)[1]];
     trails.push(own); ways[f.dungeon] = [...fromWay, ...bridge, ...spine.slice(0), ...own.slice(1)];
   }
+  // on to the Far Wilds (area4/island.js): out past the front of the Glass Cathedral to a bridge at the north end
+  const north = through([mouth(slots.find((f) => f.dungeon === 12))[0], [MID, Z0 + D - 0.6]], 640, 1.0); trails.push(north);
+  const northWay = [...ways[12].slice(0, -1), ...north.slice(1)];
   const pathCells = new Set();
   for (const pts of trails) for (let i = 0; i + 1 < pts.length; i++) {
     const [x0, z0] = pts[i], [x1, z1] = pts[i + 1], n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) * 3); let ox = Math.floor(x0), oz = Math.floor(z0);
@@ -166,10 +169,11 @@ export function buildCrags({ Bricks, through, fromWay, group, halo, flies }) {
 
   const first = slots.find((f) => f.built) || slots[0];
   return {
-    ways, lightAt: (...a) => B.lightAt(...a), secrets: [], folk: {}, centre: new THREE.Vector3(X0 + W / 2 + 1.5, 0, Z0 + D / 2 + 2), edge: 124, far: Z0 + D, chimney: new THREE.Vector3(first.x + 2.4, 6, first.z),
+    ways, northWay, lightAt: (...a) => B.lightAt(...a), secrets: [], folk: {}, centre: new THREE.Vector3(X0 + W / 2 + 1.5, 0, Z0 + D / 2 + 2), edge: 124, far: Z0 + D, chimney: new THREE.Vector3(first.x + 2.4, 6, first.z),
     stroll: [],
     sites: [
       { id: 'roadback3', name: 'The bridge to the hills', area: 3, at: new THREE.Vector3(MID, 0.6, Z0 + 1.6), reach: 1.7 },
+      { id: 'roadnorth4', name: 'The bridge to the Far Wilds', area: 3, at: new THREE.Vector3(MID, 0.6, Z0 + D - 2), reach: 1.7 },
       ...slots.filter((f) => f.built).map((f) => ({ id: 'cave' + f.dungeon, name: f.name, area: 3, at: new THREE.Vector3(f.x + 0.5, 1.6, f.z + 2.2), reach: 2.4, level: DUNGEONS3[f.dungeon].level, dungeon: f.dungeon })),
     ],
   };

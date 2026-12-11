@@ -45,13 +45,13 @@ export function buildTavernInside(ox = 200, oz = 200) {
     for (const [sx, sz] of [[-0.95, 0], [0.95, 0.1], [0, 0.95]]) B.add(wood2, X(tx + sx), 0.2, Z(tz + sz), 0.38, 0.4, 0.38, { gap: 0, bevel: 0.05 });
     B.add('#e9c56c', X(tx + 0.25), 0.84, Z(tz - 0.2), px(2.5), px(3), px(2.5), { gap: 0, bevel: 0.01 }); B.add('#ffd27a', X(tx - 0.2), 0.86, Z(tz + 0.2), px(2), px(4), px(2), { gap: 0, bevel: 0.01 });
   }
-  // two beds in the far corner. With an upstairs they go up there, and a staircase stands in their place.
+  // three beds along the west wall, one for each of the tavern's beds. With an upstairs they go up there, and a staircase stands in their place.
   const bedsHere = new THREE.Group(), stairs = new THREE.Group(), B0 = B, Bb = new Bricks(rand), Bs = new Bricks(rand);
   B = Bb;
-  for (const [bz, blanket] of [[0.9, '#3f6fb0'], [2.3, '#b0453f']]) {
-    B.add(wood2, X(1.25), 0.22, Z(bz), 2.2, 0.3, 1.0, { gap: 0, bevel: 0.04 }); B.add('#efe6d0', X(1.25), 0.44, Z(bz), 2.1, 0.16, 0.9, { gap: 0, bevel: 0.05 });
-    B.add(blanket, X(1.6), 0.5, Z(bz), 1.4, 0.14, 0.94, { gap: 0, bevel: 0.05 }); B.add('#ffffff', X(0.5), 0.56, Z(bz), 0.5, 0.14, 0.6, { gap: 0, bevel: 0.06 });
-    B.add(wood2, X(0.18), 0.5, Z(bz), 0.12, 0.9, 1.0, o);
+  for (const [bz, blanket] of [[0.6, '#3f6fb0'], [1.6, '#b0453f'], [2.6, '#4f8a3f']]) {
+    B.add(wood2, X(1.25), 0.22, Z(bz), 2.2, 0.3, 0.9, { gap: 0, bevel: 0.04 }); B.add('#efe6d0', X(1.25), 0.44, Z(bz), 2.1, 0.16, 0.8, { gap: 0, bevel: 0.05 });
+    B.add(blanket, X(1.6), 0.5, Z(bz), 1.4, 0.14, 0.84, { gap: 0, bevel: 0.05 }); B.add('#ffffff', X(0.5), 0.56, Z(bz), 0.5, 0.14, 0.55, { gap: 0, bevel: 0.06 });
+    B.add(wood2, X(0.18), 0.5, Z(bz), 0.12, 0.9, 0.9, o);
   }
   B = Bs;                                                  // the staircase: up along the north wall to a landing in the corner, with a rail
   for (let i = 0; i < 8; i++) { const sx = 3.0 - i * 0.34, sy = 0.2 + i * 0.38; B.add('planks', X(sx), sy / 2, Z(0.62), 0.36, sy, 1.1, { bevel: 0.03, tint: shade(0.9) }); B.add(wood2, X(sx), sy + 0.03, Z(0.62), 0.4, 0.07, 1.16, o); }
@@ -89,7 +89,7 @@ export function buildTavernInside(ox = 200, oz = 200) {
   return {
     group, centre: new THREE.Vector3(X(W / 2 - 0.3), 0, Z(D / 2 - 0.2)),
     spots: [[2.2, 3.6], [3.4, 5.2], [4.5, 2.6], [5.0, 5.9], [2.6, 1.6]].map(([x, z]) => [X(x), Z(z)]),
-    beds: [[2.2, 0.9], [2.2, 2.3]].map(([x, z]) => [X(x), Z(z)]),          // where the feet go; the pillow is towards the wall
+    beds: [[2.2, 0.6], [2.2, 1.6], [2.2, 2.6]].map(([x, z]) => [X(x), Z(z)]),          // where the feet go; the pillow is towards the wall
     bar: [[5.3, 2.35], [7.0, 2.35]].map(([x, z]) => [X(x), Z(z)]),          // standing at the bar
     upstairs(on) { stairs.visible = !!on; bedsHere.visible = !on; },      // whether there is an upstairs: the staircase stands where the beds were
     stairsSite: { id: 'stairs', name: 'Upstairs', at: new THREE.Vector3(X(1.6), 1.2, Z(0.9)), reach: 1.5 },

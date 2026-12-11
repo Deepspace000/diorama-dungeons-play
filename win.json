@@ -1,5 +1,5 @@
 {
- "version": "0.0.40",
+ "version": "0.0.41",
  "shell": 1,
  "files": {
   "boot.js": [
@@ -75,8 +75,8 @@
    1430
   ],
   "src/area3/island.js": [
-   "5f19f6c137154e758662f3b572c0b9c8c33b5fadd2538f6699b48bf1ee322e33",
-   18312
+   "a7f22825833725826aa1f9b1e4c2e89ba3be7f43409a8367a9810585f24bbd68",
+   18759
   ],
   "src/area3/paint3.js": [
    "540518dbc66034b684a715ce45d32a20098880c21eaac31bd2fa0aaa4c93bf0b",
@@ -125,6 +125,10 @@
   "src/area4/index.js": [
    "012191c52bfd23a98e1db5d439cfabff18151b3e7c60dcdf2af00e58160bf6ce",
    1367
+  ],
+  "src/area4/island.js": [
+   "5e806977dbc154a196e370e06c70eeb68729183c6aee009a3fdd9d8f002b8f17",
+   19750
   ],
   "src/area4/pieces4.js": [
    "de8e9e6559d78ee2d0760993f41ac6642a5ef4fbca0c6adef29ee6b64426812f",
@@ -190,6 +194,10 @@
    "84dface6006db8d065d83f2e43bd869395bbff0eda86e3be371c42c70a495e30",
    3644
   ],
+  "src/game/antics.js": [
+   "94084b5274d76bf3c52d97f83a336d185cfb130c310892305c5e9925a314bc87",
+   11614
+  ],
   "src/game/artefacts.js": [
    "b92ce6efcd5447a7634d40dbbabce2e801dde0217fcc92d7b907068d72e7d8cf",
    5554
@@ -243,12 +251,16 @@
    5698
   ],
   "src/game/state.js": [
-   "b6cddca0d784c5685ed73585021ba5a7c7da182b065d74ce70dc7db7bf627025",
-   77910
+   "095a6493c210a33e0db1753d9008adc569dbe8eef22cc92af07396b29fea43ea",
+   80819
   ],
   "src/game/talk.js": [
    "99fb2e1049aea3f53487a561a02f1491abefcc29ed466c486de663113b7f58f4",
    4634
+  ],
+  "src/game/value.js": [
+   "7a38b73fbc7d83162a6c337267d11c072deed419328807c95e7d6a8da2a1bba6",
+   2265
   ],
   "src/game/villagers.js": [
    "1c933f58caf8bc55adcf800f0ec4155520f5e37c66f3347e81dd895c00a40b51",
@@ -259,16 +271,16 @@
    9416
   ],
   "src/guide-data.js": [
-   "17708ebb0464cc6693d8fbe29e6b0bb7313f51bbbcc9c8c473357e1b8faa1706",
-   2123
+   "f986de6182aceb7b26eeb09ce5d3eb1de54a304f4060cc46d31d5d01ccc8127c",
+   2164
   ],
   "src/guide.js": [
-   "e28b053bea78075d9ea85440169a6ffc0abfae1720914607183567defb14feb0",
-   27454
+   "9465a80d5478095351d3b5ed346a771aa54d9b6c7493adf4d0ea0d1f80c00f01",
+   28974
   ],
   "src/guidewin.js": [
-   "31d086fd8f31944d2010c59b7f13ddd7087728c654a7e90dd6eb97e9ecb96fba",
-   17628
+   "e40b0965ce5190c1fc19477ab13c692440207dbefa2bef980c7f39f8d52b04b9",
+   17627
   ],
   "src/hillprops.js": [
    "a4546b358fad9d5c01c8f7f498d5f8aa3098bfd9756571fea0208e543618023b",
@@ -311,8 +323,8 @@
    3044
   ],
   "src/news.js": [
-   "b0c1cd815c92d5561efb625437bc051b65048a456f67609bcdc56586a8132a1b",
-   16671
+   "6259081a9263802e7c1f10f9d2229385894264511bd6814ce62cd5913e1904c4",
+   17883
   ],
   "src/pace.js": [
    "2e4309a8722cb878c8eb5332c2485377be660851686e4d7fd164f66e7f9b8d88",
@@ -375,8 +387,8 @@
    6543
   ],
   "src/tavern.js": [
-   "c6a71a274493a8503ad6110ec3d97af6e20d8bbd6f06e600febbb1a9ad0e61fd",
-   13622
+   "cf7a1415280393659c2934cafea26c4ba5e080104aac0b8327da6909fef51e60",
+   13692
   ],
   "src/themes.js": [
    "508e818afc706df1a601f7828dba158145fa4a22d2f291f8cb786eb43a63a21d",
@@ -399,16 +411,16 @@
    5361
   ],
   "src/town.js": [
-   "85775c27fa77c2a1d307354db26dfac52b4962d393658451a494cca69ee75ee4",
-   95691
+   "e243d1f6c5dfa80e4af078071fb1eca8209f3914ae2b7c5edfbe6c7e462e59c2",
+   96119
   ],
   "src/townhouses.js": [
    "805277a9bfe43dc9b1cc689f6e7767fffece49cde100944acf369dda7de0919c",
    9850
   ],
   "src/townwin.js": [
-   "c16d909da1423be0c65dde537f0102ee349573e32201cb44501a15937dc6468e",
-   183891
+   "70db1817b3d7656505453cb329459f59e0f69543b882bed9277317163f992fe6",
+   192284
   ],
   "src/trapview.js": [
    "13faf86548eb9638b4de45cdd22a8ea1febb773ac040633bb565447a105d192b",
@@ -3550,117 +3562,29 @@
    "613e370f76638fdef83926642bf256dc9615684922de1ce1f63a8583e5d78578",
    1474799
   ],
-  "node_modules/three/examples/jsm/postprocessing/AfterimagePass.js": [
-   "8cc0c8724a674a649d438c932e0b5f287e7d02f9fc35f627b669180bf4d2cc01",
-   4388
-  ],
-  "node_modules/three/examples/jsm/postprocessing/BloomPass.js": [
-   "5dcc005e8782003124a3e1406bbc37ce9b014791e263692fb098a81fc9c45e2a",
-   6445
-  ],
-  "node_modules/three/examples/jsm/postprocessing/BokehPass.js": [
-   "3e1b0b0077a190fcea7f728c3929d1b33fb182bbac15549635e113193d868f45",
-   5532
-  ],
-  "node_modules/three/examples/jsm/postprocessing/ClearPass.js": [
-   "69c525e8e3be28999453177a9d0bd1771d27a4d04378307242802fec84301bcb",
-   2167
-  ],
-  "node_modules/three/examples/jsm/postprocessing/CubeTexturePass.js": [
-   "3cc339151ad8deb69cbe7fab5c9d70d3190afc1446554256f4149791f7ff438f",
-   3519
-  ],
-  "node_modules/three/examples/jsm/postprocessing/DotScreenPass.js": [
-   "ef8fc81f6697a76abf42fe8a5e16343c7254b8ece68f2f2eb7a20190c86e3fe1",
-   2941
+  "node_modules/three/LICENSE": [
+   "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc",
+   1081
   ],
   "node_modules/three/examples/jsm/postprocessing/EffectComposer.js": [
    "4e079a5886152d7e529a59aef644e968ab4d32c6a33ce016b36bf29b2eac26f7",
    8501
   ],
-  "node_modules/three/examples/jsm/postprocessing/FXAAPass.js": [
-   "aa4e87a28f57e5508405730ee6bc09775b33acd3e87b3b24ef0d722b71e9d33a",
-   738
-  ],
-  "node_modules/three/examples/jsm/postprocessing/FilmPass.js": [
-   "709a6e640b5ced2449e458d57656173208e81af064e414b9c6f775cbf1287ed2",
-   2684
-  ],
-  "node_modules/three/examples/jsm/postprocessing/GTAOPass.js": [
-   "78f278563029f53a97c662bf9bcc5bf89b12b3e9ab2b80270dbb53c2d0a81162",
-   20157
-  ],
-  "node_modules/three/examples/jsm/postprocessing/GlitchPass.js": [
-   "8329d0656ce595dc70cf5d7c80c4ab0b7021bf906cea714f4aace77d56e67731",
-   4305
-  ],
-  "node_modules/three/examples/jsm/postprocessing/HalftonePass.js": [
-   "af7b1a9b82992c194d3a59ba15d74b4146231f7fbdc37345d4191ec974726aa9",
-   2882
-  ],
-  "node_modules/three/examples/jsm/postprocessing/LUTPass.js": [
-   "aef64d31e2528d25bccc00dd0c2d5aaf0a1d10f8ff9c7b66cfb48aeaba54987f",
-   2230
+  "node_modules/three/examples/jsm/postprocessing/Pass.js": [
+   "444b409c235ead986893c472e720da1b779a56985c7d10b279c7944b52bd61c5",
+   4218
   ],
   "node_modules/three/examples/jsm/postprocessing/MaskPass.js": [
    "7cd08eee9d5d6f5578beaddbdcbe9c384f6873810af27f22ab7db3ceeb127aa3",
    4694
   ],
-  "node_modules/three/examples/jsm/postprocessing/OutlinePass.js": [
-   "8eb486b1436432cf6f080c4a55b027f6d56b3ea66a9735c140a8be986107667b",
-   23272
-  ],
-  "node_modules/three/examples/jsm/postprocessing/OutputPass.js": [
-   "02e4a261af34de71338185e9e87f0cbe5cba9115608d984363e1269dec1d2272",
-   4184
-  ],
-  "node_modules/three/examples/jsm/postprocessing/Pass.js": [
-   "444b409c235ead986893c472e720da1b779a56985c7d10b279c7944b52bd61c5",
-   4218
-  ],
-  "node_modules/three/examples/jsm/postprocessing/RenderPass.js": [
-   "817f6c3cdcd0fd41515d112359ea0532568eefb5aabd3b33903957ebca1b8a6a",
-   4280
-  ],
-  "node_modules/three/examples/jsm/postprocessing/RenderPixelatedPass.js": [
-   "7da0c022251a23fecc717d9b9ae438ba53c31b2e579facae559e6f50ac979444",
-   8151
-  ],
-  "node_modules/three/examples/jsm/postprocessing/RenderTransitionPass.js": [
-   "215c71157f95965a82bfb4d8c70fb023e2b3102ab83e5c26bc1d3dd30bd26d4a",
-   5847
-  ],
-  "node_modules/three/examples/jsm/postprocessing/SAOPass.js": [
-   "fc66f83abeb26d6b6cf82680d9fe2e49158f7ed0bdf26ab2449267ccc1edfa79",
-   13105
-  ],
-  "node_modules/three/examples/jsm/postprocessing/SMAAPass.js": [
-   "1a96804b8cb33ba76a67f9a8e77f2d5e2bf47b1a5c9a8476901aa75e24acb85c",
-   50379
-  ],
-  "node_modules/three/examples/jsm/postprocessing/SSAARenderPass.js": [
-   "cd2b8e83b32e806091117dfbeff1f8f4e78df0175a4a3acd865b9989df1c420b",
-   8150
-  ],
-  "node_modules/three/examples/jsm/postprocessing/SSAOPass.js": [
-   "2f9c02a53e09917d039c07c5bd7a110f1ce39bc5ab2affa316ea94f5198ec586",
-   13463
-  ],
-  "node_modules/three/examples/jsm/postprocessing/SSRPass.js": [
-   "7d02386b7e54fd245ebb1f4329918e65cfe8c292a74e33edeb506b8a0935ee1f",
-   23300
-  ],
-  "node_modules/three/examples/jsm/postprocessing/SavePass.js": [
-   "408f2375ce09797499edcc73be2d57b68db4080937775e333497db1489138781",
-   2998
-  ],
   "node_modules/three/examples/jsm/postprocessing/ShaderPass.js": [
    "e2500a5913b26bbf5148ceaae644c6edcff06a18b01494ee37bf856353d2ab9d",
    3228
   ],
-  "node_modules/three/examples/jsm/postprocessing/TAARenderPass.js": [
-   "463dbda5d1f0f401b3575f60eddd2a84234ff5be44d29a3dc41129c34aba0f47",
-   6487
+  "node_modules/three/examples/jsm/postprocessing/OutputPass.js": [
+   "02e4a261af34de71338185e9e87f0cbe5cba9115608d984363e1269dec1d2272",
+   4184
   ],
   "node_modules/three/examples/jsm/postprocessing/TexturePass.js": [
    "402cfcdda8e69db5f0faa778c51b97fc2ec740846a088d169f555fc3403b7d7d",
@@ -3670,296 +3594,24 @@
    "ba8f2fcadfa6588384c9473498f974d81d120f02f0e63a0e59c265202a006b5a",
    15397
   ],
-  "node_modules/three/examples/jsm/shaders/ACESFilmicToneMappingShader.js": [
-   "47b2114c8b76e7e1b077ba1fbff949a092461072a07600cfea27c7c6b486f71e",
-   2141
-  ],
-  "node_modules/three/examples/jsm/shaders/AfterimageShader.js": [
-   "fb842ae657379a6ee3b431bd864b4e4956d36df14daf502bf6ffecdbf14de8bb",
-   1048
-  ],
-  "node_modules/three/examples/jsm/shaders/BasicShader.js": [
-   "df365e491471e506d3665b58efbaf1e07618f18ade42cfae68843438ec72cc07",
-   523
-  ],
-  "node_modules/three/examples/jsm/shaders/BleachBypassShader.js": [
-   "09309e11465b488fede34a85e1ee5e1610e3e9e5ec09cb7f91cdd0ee353c5a8c",
-   1356
-  ],
-  "node_modules/three/examples/jsm/shaders/BlendShader.js": [
-   "6a437abf3ac314fef109209fc7c8809864d1ee18e52d2864a3f2309ec1b5d394",
-   920
-  ],
-  "node_modules/three/examples/jsm/shaders/BokehShader.js": [
-   "bd8525158e3574a803f2e2ce5d5e263349a80ee41bf789e71446b9caa256aa9a",
-   5934
-  ],
-  "node_modules/three/examples/jsm/shaders/BokehShader2.js": [
-   "2aa29eebe47bff7fb5fe059df1be3e94430e3498ae14da947166979452145b65",
-   9865
-  ],
-  "node_modules/three/examples/jsm/shaders/BrightnessContrastShader.js": [
-   "9c72d86e39c9436d291b92210003073e6c1d8a791f05c723221d799eb4867ac0",
-   1275
-  ],
-  "node_modules/three/examples/jsm/shaders/ColorCorrectionShader.js": [
-   "f40ee720d3cbfd8526d1f85ce8c4a2832f926e36a34926c6b2fb04d96322c430",
-   1024
-  ],
-  "node_modules/three/examples/jsm/shaders/ColorifyShader.js": [
-   "73993a34f2b5036c618d9bb0c7413cb7a15c3fc9bf2ca5f649a17e4cae4ed45b",
-   834
-  ],
-  "node_modules/three/examples/jsm/shaders/ConvolutionShader.js": [
-   "bad71ed02351acb701e62e21a9d11f044c2c689d924d714061edb756fbea8ace",
-   1281
-  ],
   "node_modules/three/examples/jsm/shaders/CopyShader.js": [
    "a33057d5ac91c43304c186ac0e8816e62bb2ed471d3a00ff3018dfd5c0389718",
    729
-  ],
-  "node_modules/three/examples/jsm/shaders/DOFMipMapShader.js": [
-   "835cae7d3c44ac9b32143d5e213df29a12571d96406d114ba1bc957e82f36856",
-   1092
-  ],
-  "node_modules/three/examples/jsm/shaders/DepthLimitedBlurShader.js": [
-   "c1594724212f6842fb4ccbbf72d686e2770a6213fe5ff4dbb13335897f6c7ade",
-   4187
-  ],
-  "node_modules/three/examples/jsm/shaders/DigitalGlitch.js": [
-   "873b9b39114ff174ca533be1e998a8c2db925e2fb9808e953c60167813432c63",
-   2525
-  ],
-  "node_modules/three/examples/jsm/shaders/DotScreenShader.js": [
-   "959a2e0ea3d4a89d67754e417c56bd67abd632427d51fab19361003cd0ca7cef",
-   1378
-  ],
-  "node_modules/three/examples/jsm/shaders/ExposureShader.js": [
-   "82a611e3b59922f75db1e0aaa86a7113f92915e5e896315b47d6c59288510928",
-   791
-  ],
-  "node_modules/three/examples/jsm/shaders/FXAAShader.js": [
-   "b8303d179f9d5d40a052483e8cfb49c29afb6e60396080e472a6950b51700dac",
-   6815
-  ],
-  "node_modules/three/examples/jsm/shaders/FilmShader.js": [
-   "744c619c70f949af5d3f0f9edb27573743ab9ad12869e7c306ffb3d0caff7bb5",
-   1227
-  ],
-  "node_modules/three/examples/jsm/shaders/FocusShader.js": [
-   "2171570ccc0ecf3977028bba803bd9eef0ea9a2715cbd610ed6dd0535a550bc9",
-   2467
-  ],
-  "node_modules/three/examples/jsm/shaders/FreiChenShader.js": [
-   "5b17d604dc9861f8a424ea07a89c225989e0c922bf2f7a083065fa19b3a8f355",
-   3153
-  ],
-  "node_modules/three/examples/jsm/shaders/GTAOShader.js": [
-   "f7663d7726e884cee748d9b86ddc7416a99f81a181342cfbaa0845d993ea09cc",
-   12206
-  ],
-  "node_modules/three/examples/jsm/shaders/GammaCorrectionShader.js": [
-   "e73c9ab25b0262c97838355701154c272c792b71f03756a1f7d504c4fca3ab25",
-   818
-  ],
-  "node_modules/three/examples/jsm/shaders/HalftoneShader.js": [
-   "c3c75173fb0b539c7dfaf296770da520816b8bcf6263e185da0fb1fb35a11032",
-   9187
-  ],
-  "node_modules/three/examples/jsm/shaders/HorizontalBlurShader.js": [
-   "a155715ca3bfe4fd1f9efc51f189fecd5c53160df47dd571a7d5936dc436ab0c",
-   1667
-  ],
-  "node_modules/three/examples/jsm/shaders/HorizontalTiltShiftShader.js": [
-   "772f0865e95c4ecd7e6b016191b5d544d23ea4f048ff0efdc33898ee52fb3fa2",
-   1792
-  ],
-  "node_modules/three/examples/jsm/shaders/HueSaturationShader.js": [
-   "5b2f1ee9cdb847c6f8b3196cf9912f12eb1361706e312aa54d0c61578c9886df",
-   1678
-  ],
-  "node_modules/three/examples/jsm/shaders/KaleidoShader.js": [
-   "dfc1431e2e6b328c724c614a997e3496e9db027c0685f8a228f5b9003e65a81a",
-   1194
-  ],
-  "node_modules/three/examples/jsm/shaders/LuminosityHighPassShader.js": [
-   "5044f780b6e6cf863947f64c36fe1587132f7fbe395ada863cd1e5f0388dcf1e",
-   1291
-  ],
-  "node_modules/three/examples/jsm/shaders/LuminosityShader.js": [
-   "32f164b72b1590a9be95be1ecc768fc496de4337370401267d104b12934d9a84",
-   768
-  ],
-  "node_modules/three/examples/jsm/shaders/MirrorShader.js": [
-   "4d8002c804b34d135a54e773bf1808d813b67fc8b1eb688d87907293b1e1404a",
-   1066
-  ],
-  "node_modules/three/examples/jsm/shaders/NormalMapShader.js": [
-   "66273de182be159471d74beefdc303494c3e3b1d247af390f0882214d4bb8f9a",
-   1165
   ],
   "node_modules/three/examples/jsm/shaders/OutputShader.js": [
    "353479f77a8d7e2629d49ccac9fc2f5dbfdda5442e0adf867b00377a2fcb0cb2",
    1876
   ],
-  "node_modules/three/examples/jsm/shaders/PoissonDenoiseShader.js": [
-   "b07ccfcdcd74f83cffd6d48834b18873545806421204a4d75143bd09756bc92d",
-   6868
-  ],
-  "node_modules/three/examples/jsm/shaders/RGBShiftShader.js": [
-   "69e7872f4719533013da7ca2a0bbbf9f369bc85a6efb6db76361a75fd4816b8b",
-   1288
-  ],
-  "node_modules/three/examples/jsm/shaders/SAOShader.js": [
-   "ca43e4a87db2d856ff6ad0f5466e3c92b132b520fe50133c9b708911ae473a5f",
-   5313
-  ],
-  "node_modules/three/examples/jsm/shaders/SMAAShader.js": [
-   "48ce320a6bf5c33806c4fa13ade7e3ab199f7856838d36b05ae82204db8a1c15",
-   15002
-  ],
-  "node_modules/three/examples/jsm/shaders/SSAOShader.js": [
-   "034dad98927ed8f2677a19ce56d4da1212ce5070ed2666157106025dc260bb55",
-   6968
-  ],
-  "node_modules/three/examples/jsm/shaders/SSRShader.js": [
-   "59dcf87b90af519cdeb66088957b72c6b79c7b95ef574b4cdeda788bf3f80822",
-   9891
-  ],
-  "node_modules/three/examples/jsm/shaders/SepiaShader.js": [
-   "b7994fb98e6f37bf163ae3454b61a837170449f9ebc2fee515c7b39481bcd16e",
-   1098
-  ],
-  "node_modules/three/examples/jsm/shaders/SobelOperatorShader.js": [
-   "553abd07b89b64eeacd67d99be66bd873d63b0dcedd4d5db76dfa8e66b697af9",
-   2546
-  ],
-  "node_modules/three/examples/jsm/shaders/SubsurfaceScatteringShader.js": [
-   "60d14b64cb46dfd51c0818949bd44f7d2c48e3fc12e3b5c6a769f1816a4cd9cd",
-   3264
-  ],
-  "node_modules/three/examples/jsm/shaders/TechnicolorShader.js": [
-   "76069639082a38869d7eff6d7f86ac31304ace10e44161085ec8f4563c73b617",
-   1043
-  ],
-  "node_modules/three/examples/jsm/shaders/ToonShader.js": [
-   "650cf00e7309e8721218e1cb92c1f1a5870a6161151e1cb54865dfaaa5de5014",
-   7147
-  ],
-  "node_modules/three/examples/jsm/shaders/TriangleBlurShader.js": [
-   "c0ce699bf1d5a10a5ad7cea1439a6f8f491a4ad274d9578caf247f5eb2fb0726",
-   1461
-  ],
-  "node_modules/three/examples/jsm/shaders/UnpackDepthRGBAShader.js": [
-   "9307301a3d5e8c4b3ae2653b07b0b332567f5fee45774c4723160fd0ea132837",
-   972
-  ],
-  "node_modules/three/examples/jsm/shaders/VelocityShader.js": [
-   "9511c43bd858727f82e1316e5c6861427e6279c764b053ac3a1033dc075fbf92",
-   3173
-  ],
-  "node_modules/three/examples/jsm/shaders/VerticalBlurShader.js": [
-   "67792abdf08ba2305fc2a2f45ca151f55b66a82f5aebbe45230246cdb72181d7",
-   1639
-  ],
-  "node_modules/three/examples/jsm/shaders/VerticalTiltShiftShader.js": [
-   "96bed3fafdea8370d1330dc9854f9d604a6def8554db554368c917ee66403742",
-   1779
-  ],
-  "node_modules/three/examples/jsm/shaders/VignetteShader.js": [
-   "5b122990efab55aa39ac5c72a09bc840e572773f5037b9127acfc8e31ee08b83",
-   1049
-  ],
-  "node_modules/three/examples/jsm/shaders/VolumeShader.js": [
-   "b1bd15947ccf8b5c5f38e599779775a32213d77354d4377154ff74a5dccf0082",
-   9284
-  ],
-  "node_modules/three/examples/jsm/shaders/WaterRefractionShader.js": [
-   "cad67ed479d112d787281b1ab37561659a50d5fad6ad951a2d9f89a45f229cf5",
-   2046
+  "node_modules/three/examples/jsm/shaders/LuminosityHighPassShader.js": [
+   "5044f780b6e6cf863947f64c36fe1587132f7fbe395ada863cd1e5f0388dcf1e",
+   1291
   ],
   "node_modules/three/examples/jsm/utils/BufferGeometryUtils.js": [
    "7bda2a8ba836b2bcf67cb938d4b9e1bb5d1b1bc616817103ed858c0b58296ce7",
    39153
   ],
-  "node_modules/three/examples/jsm/utils/CameraUtils.js": [
-   "9d3fd8e3dbc94f50a45acf41b18a8f1d14254af403e90a19573036d127567def",
-   3204
-  ],
-  "node_modules/three/examples/jsm/utils/ColorUtils.js": [
-   "016c9556fb486cb8dd0e7a3d7ccdc074f7ac3ce09624db75c2463ec82739a19a",
-   1652
-  ],
-  "node_modules/three/examples/jsm/utils/GaussianSplatUtils.js": [
-   "4b9b010149b3e1a7673de37638365e937e005a03ba706e4cd81301b717d30f54",
-   5586
-  ],
-  "node_modules/three/examples/jsm/utils/GeometryCompressionUtils.js": [
-   "0bb16305a0ed75a582e41361a17601fe460efa514af0fd470385f965cce10be6",
-   13014
-  ],
-  "node_modules/three/examples/jsm/utils/GeometryUtils.js": [
-   "649f315d948f16bf32f43b86b3d96f05c9ffe36304ca6c94cf45ea35084d9864",
-   5593
-  ],
-  "node_modules/three/examples/jsm/utils/LDrawUtils.js": [
-   "aaf8a11994c2e3a2e435d5e95842a5bb5501747ee4bcb59aa62fe4d2cea55dde",
-   6055
-  ],
-  "node_modules/three/examples/jsm/utils/MeshletGeometryUtils.js": [
-   "91ed221ce39adfe9a7a29a3fda78050aa2da161f1829f9abe9957ada278aff73",
-   15221
-  ],
-  "node_modules/three/examples/jsm/utils/SceneOptimizer.js": [
-   "eea31a14b3d02b53a1952945ef9d85aaecc13585ac9fc5cbc8c56286d507598d",
-   10311
-  ],
-  "node_modules/three/examples/jsm/utils/SceneUtils.js": [
-   "c617a3486d3f8d82f30bbed66aa8b0be6997e343f5531e20084ed432969fb21d",
-   8656
-  ],
-  "node_modules/three/examples/jsm/utils/ShadowMapViewer.js": [
-   "d80ad3d17ecdc7dd2ec4a9aed66cc4ca5765af049012e0ca2d628a5d91f512cd",
-   6249
-  ],
-  "node_modules/three/examples/jsm/utils/ShadowMapViewerGPU.js": [
-   "8cc8b462c005e9539e8c977d4f1b96582061578adab7dd9697654fe27cc225bf",
-   5981
-  ],
-  "node_modules/three/examples/jsm/utils/SkeletonUtils.js": [
-   "b1632a703206c3d830de9fcbe515696770d04b71a15ee6b50afa6d2c3298c86f",
-   11535
-  ],
-  "node_modules/three/examples/jsm/utils/SortUtils.js": [
-   "a69012ad02b7dbdfca8d5384453a3a17c4c8e7c3fbedfa3b1f948c1ef121bf99",
-   3354
-  ],
-  "node_modules/three/examples/jsm/utils/UVsDebug.js": [
-   "67869b5c32f8fc4729b5a2a56d00c5a5db60c1d10f8a169c9cba8e84c1865e92",
-   3427
-  ],
-  "node_modules/three/examples/jsm/utils/WebGLTextureUtils.js": [
-   "8434508ea5496e4958405d794241d371ef518ceb62b4f8a6a8a812878d82a1b1",
-   3075
-  ],
-  "node_modules/three/examples/jsm/utils/WebGPUTextureUtils.js": [
-   "ddcb8051dc946e53163094c8f68304f549540f498aee35e7f2bfc784ce8ab47b",
-   2280
-  ],
-  "node_modules/three/examples/jsm/utils/WorkerPool.js": [
-   "5ac7095fd566bc9ae48376055fd66edf27cb9ebbf9e1269dc206bfd4933ae9eb",
-   3110
-  ],
-  "node_modules/three/examples/jsm/utils/unwrapUVs.js": [
-   "af31b76b576e1ac99160625de7ff13f61130ae55c55df391e83e4a56df05576a",
-   27770
-  ],
-  "node_modules/three/LICENSE": [
-   "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc",
-   1081
-  ],
   "package.json": [
-   "ed9489ba0d088297d6c4071a4ace189139b5aedaf8be89534c3b5ca43ee4a6bd",
+   "64e5925995ed715a07389d128b427932431b7624e1ed98da65bb26080cb23222",
    190
   ]
  }

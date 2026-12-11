@@ -11,6 +11,7 @@ import { PixelSprite } from './sprite.js';
 import { BUILDINGS, PLOTS } from './game/buildings.js';
 import { buildHills, FIELD } from './hills.js';
 import { buildCrags, SPOTS } from './area3/island.js';
+import { buildWilds, SPOTS4 } from './area4/island.js';
 import { defenceMark } from './defmark.js';
 import { settledMark, markKind, dropMark } from './dressing.js';
 import { CROPS, SOIL, plant, scarecrow, cottage, garden, tools, well, windmill, sails, SAILS, barn, hives, HIDDEN, residence } from './country.js';
@@ -764,9 +765,9 @@ export function buildTown(opts = {}) {
     if (s.id === 'circle') [1, 4, 7].forEach((i, n) => { const g = new THREE.Group(), P = new Bricks(rand); P.glows = B.glows; P.near = B.near; P.far = B.far; HIDDEN.stone(P, rand, s.x, s.z, i, '#7ce8ff'); P.build(g, glow); g.visible = false; open.add(g); parts['stone' + (n + 1)] = g; });
     return { id: s.id, cover, open, parts };
   });
-  let hillLand = null, cragLand = null; const lightHere = (...a) => B.lightAt(...a);
+  let hillLand = null, cragLand = null, wildLand = null; const lightHere = (...a) => B.lightAt(...a);
   // sprites take the same stored light, softened as the lantern's is in the dungeons
-  const spriteLight = (x, y, z, out) => { (cragLand && z > cragLand.edge ? cragLand.lightAt : hillLand && z > hillLand.edge ? hillLand.lightAt : lightHere)(x, y, z, 0, 0, 1, out, true); const k = 0.7 / (1 + 0.3 * Math.max(out[0], out[1], out[2])); out[0] *= k; out[1] *= k; out[2] *= k; return out; };
+  const spriteLight = (x, y, z, out) => { (wildLand && z > wildLand.edge ? wildLand.lightAt : cragLand && z > cragLand.edge ? cragLand.lightAt : hillLand && z > hillLand.edge ? hillLand.lightAt : lightHere)(x, y, z, 0, 0, 1, out, true); const k = 0.7 / (1 + 0.3 * Math.max(out[0], out[1], out[2])); out[0] *= k; out[1] *= k; out[2] *= k; return out; };
   for (const s of fittings) s.setLight(spriteLight(s.group.position.x, s.group.position.y + 0.6, s.group.position.z, [0, 0, 0]));
 
   // the heap of gold in the pot: it grows with what is in it
@@ -797,10 +798,11 @@ export function buildTown(opts = {}) {
   // ── area two, over the bridge at the end of the road ──
   hillLand = buildHills({ Bricks, through, road: roadOut, group, halo, flies, sheetOfWater }); strolls.bridge = hillLand.stroll; for (const s of hillLand.secrets) strolls[s.id] = s.way;
   cragLand = buildCrags({ Bricks, through, fromWay: hillLand.northWay, group, halo, flies });       // area three, over the bridge at the north end of the hills
+  wildLand = buildWilds({ Bricks, through, fromWay: cragLand.northWay, group, halo, flies });       // area four, over the bridge at the north end of the crags
   group.add(manyHalos(halos, haloTex));
   // The sun's shadows reach over one island at a time: whichever is being looked at.
   let shadowed = 1; const sunAt = sun.position.clone(), aimAt = sun.target.position.clone();
-  const lookAt = (z) => { const area = z > cragLand.edge ? 3 : z > hillLand.edge ? 2 : 1; if (area !== shadowed) { shadowed = area; const off = area === 3 ? cragLand.centre.z - 2 - MZ : area === 2 ? hillLand.centre.z - 2 - MZ : 0; sun.position.set(sunAt.x, sunAt.y, sunAt.z + off); sun.target.position.set(aimAt.x, 0, aimAt.z + off); sun.shadow.needsUpdate = true; } return area; };
+  const lookAt = (z) => { const area = z > wildLand.edge ? 4 : z > cragLand.edge ? 3 : z > hillLand.edge ? 2 : 1; if (area !== shadowed) { shadowed = area; const off = area === 4 ? wildLand.centre.z - 2 - MZ : area === 3 ? cragLand.centre.z - 2 - MZ : area === 2 ? hillLand.centre.z - 2 - MZ : 0; sun.position.set(sunAt.x, sunAt.y, sunAt.z + off); sun.target.position.set(aimAt.x, 0, aimAt.z + off); sun.shadow.needsUpdate = true; } return area; };
 
   return {
     group, size: { w: W, d: D }, bounds: { x0: X0, x1: X1, z0: Z0 }, view: 56, centre: new THREE.Vector3(hub[0] + 1, 0, hub[1] + 1.5), home: new THREE.Vector3(hub[0], 0, hub[1] - 1), chimney: new THREE.Vector3(tx + 4.6, 5.7, tz + 1.5),
@@ -814,11 +816,11 @@ export function buildTown(opts = {}) {
       ...field.map((f) => ({ id: 'cave' + f.dungeon, name: f.name, at: new THREE.Vector3(f.x + 0.5, 1.4, f.z + 2.2), reach: 2.0, level: 1, dungeon: f.dungeon })),
       ...plots.map((p) => ({ id: p.id, name: p.name, at: new THREE.Vector3(p.x + 1.5, 0.5, p.z + 1.5), reach: 1.9, plot: true, building: p.building })),
       ...secrets.map((s) => ({ id: 'secret:' + s.id, secret: s.id, area: 1, at: new THREE.Vector3(s.x, 1.2, s.z), reach: 4.2 })),
-      ...houseSites, ...hillLand.sites, ...cragLand.sites,
+      ...houseSites, ...hillLand.sites, ...cragLand.sites, ...wildLand.sites,
     ],
     // where adventurers stand about, the way to each dungeon's mouth by dungeon number, and the way in from the road
     spots: [[fire.x - 1.1, fire.z - 0.9], [fire.x + 1.2, fire.z - 1.0], [fire.x - 0.9, fire.z + 1.2], [fire.x + 1.4, fire.z + 0.8], [hub[0] + 0.3, hub[1] - 1.2]],
-    hills: hillLand, crags: cragLand, lookAt, openTo, turn(yaw) { flame.group.rotation.y = yaw; },
+    hills: hillLand, crags: cragLand, wilds: wildLand, lookAt, openTo, turn(yaw) { flame.group.rotation.y = yaw; },
     // where the people with something to ask stand
     // where the collectors of artefacts stand (src/game/artefacts.js): about the front of the tavern
     collectors: { wynn: [tx - 1.4, tz + T.d + 1.6], rosa: [tx + T.w * 0.35, tz + T.d + 3.0], quill: [tx + T.w * 0.75, tz + T.d + 3.2], nova: [tx - 1.8, tz + T.d + 3.4] },
@@ -832,7 +834,7 @@ export function buildTown(opts = {}) {
       fadeGroups.forEach((g, i) => { if (g && g.visible !== n < i) { g.visible = n < i; changed = true; } });
       if (changed) sun.shadow.needsUpdate = true;
     },
-    wayToCave: ways[1], ways: { ...ways, ...hillLand.ways, ...cragLand.ways }, roadIn: roadOut.slice().reverse(), spriteLight, strolls, hub, door: [tx + 2.5, tz + T.d + 0.6],
+    wayToCave: ways[1], ways: { ...ways, ...hillLand.ways, ...cragLand.ways, ...wildLand.ways }, roadIn: roadOut.slice().reverse(), spriteLight, strolls, hub, door: [tx + 2.5, tz + T.d + 0.6],
     pot: new THREE.Vector3(pot.x, 1.0, pot.z), setGold(n) { const high = 0.04 + 0.5 * Math.min(1, n / 800); heap.scale.y = high; heap.position.y = 0.8 + high / 2; },
     // where someone stands when they are at a building, and which buildings are standing
     places: Object.fromEntries(plots.map((p) => [p.building, [p.x + 1.5, p.building === 'park' || p.building === 'green' ? p.z + 1.9 : p.z + 3.5 + (p.building === 'hunter' ? 1 : 0)]])),
@@ -861,7 +863,7 @@ export function buildTown(opts = {}) {
         if (site.defKey !== key) {
           if (site.def) { group.remove(site.def); site.def.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); site.def = null; }
           site.defKey = key; changed = true;
-          if (any) { const f = field.find((q) => q.dungeon === site.dungeon) || FIELD.find((q) => q.dungeon === site.dungeon) || SPOTS[site.dungeon] || {}; site.def = defenceMark(group, site, site.id === 'cave' ? 'hollow' : site.area >= 2 ? 'hills' : 'town', h, site.id === 'cave' ? '#2dffc8' : f.glow, site.area >= 2 ? f.ground : null); }
+          if (any) { const f = field.find((q) => q.dungeon === site.dungeon) || FIELD.find((q) => q.dungeon === site.dungeon) || SPOTS[site.dungeon] || SPOTS4[site.dungeon] || {}; site.def = defenceMark(group, site, site.id === 'cave' ? 'hollow' : site.area >= 2 ? 'hills' : 'town', h, site.id === 'cave' ? '#2dffc8' : f.glow, site.area >= 2 ? f.ground : null); }
         }
         site.guardSpots = site.def && h.guards ? site.def.userData.spots : null;
         if (site.def && site.def.userData.beacon.visible !== !!h.warn) { site.def.userData.beacon.visible = !!h.warn; changed = true; }

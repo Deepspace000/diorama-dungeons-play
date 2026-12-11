@@ -178,7 +178,7 @@ export function drawGuide(hud, g, W, H) {
   hud.panel(x, y, w, h); hud.dialog = box; hud.cross('guide:shut', x + w, y);
   const topic = g.topic ? topicOf(g.topic) : null, left = x + 12, width = w - 24, foot = y + h - 20;
   if (!topic) {
-    header(c, x, y, w, '#3d2c22', 'Guide', null);
+    header(c, x, y, w, '#3d2c22', 'Wiki', null);
     const ask = 'What do you want to read about?'; drawText(c, ask, x + w - 14 - textWidth(ask), y + 12, '#e8d8b0', 1, false);
     const half = Math.ceil(TOPICS.length / 2), cw = Math.floor(width * 0.53), pitch = Math.min(22, Math.floor((h - HEAD - 6 - 30) / half));
     TOPICS.forEach((T, i) => {

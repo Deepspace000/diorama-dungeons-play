@@ -11,7 +11,7 @@ export const DUNGEON_FACTS = {
   9: {"floors":6,"kinds":["spider","beetle","wasp","crab","mimic","salamander"],"bosses":["bossSalamander"]},
   10: {"floors":7,"kinds":["bat","spider","sporeling","mimic","salamander","wisp"],"bosses":["bossWisp"]},
   11: {"floors":9,"kinds":["wasp","frog","crab","mimic","salamander","wisp","golem"],"bosses":["bossGolem"]},
-  12: {"floors":5,"kinds":["bat","spider","wasp","frog","mimic","wisp","golem"],"bosses":["bossGolem"]},
+  12: {"floors":5,"kinds":["bat","spider","wasp","frog","mimic","wisp","golem"],"bosses":["bossGolem"],"names":{"bossGolem":"The Glass Bishop"}},
   13: {"floors":6,"kinds":["bat","spider","wasp","frog","crab","mimic","salamander","golem"],"bosses":["bossTile"]},
   14: {"floors":6,"kinds":["bat","spider","wasp","mimic","salamander","wisp","golem"],"bosses":["bossGargoyle"]},
   15: {"floors":7,"kinds":["wasp","frog","crab","mimic","salamander","wisp","golem"],"bosses":["bossMinotaur"]},
