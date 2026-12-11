@@ -101,7 +101,13 @@ export class RunView {
     playMusic('cave');
   }
   // ── a new floor: its scenery, the things on it, and whatever is living there now ──
+  // Joined floors: the adventurer (and the party) come down the rope from the way out of the floor above, rather than
+  // appearing at the top of the new one. dx, dy: from where they will stand to the foot of the rope's top, in this floor's terms.
+  slideFrom(dx, dy) { this.slide = { dx, dy, t: 0, T: Math.min(1.6, 0.35 + Math.hypot(dx, dy) * 0.08) }; }
+  slideOffset() { const s = this.slide; if (!s) return [0, 0]; const k = Math.min(1, s.t / s.T), left = 1 - k * k * (3 - 2 * k); return [s.dx * left, s.dy * left]; }
+  slideStep(dt) { const s = this.slide; if (!s) return [0, 0]; const o = this.slideOffset(); s.t += dt; if (s.t >= s.T) this.slide = null; return o; }
   setFloor(world, run) {
+    this.slide = null;
     const f = run.floor;
     this.world = world; this.floor = f;
     for (const v of this.mobs.values()) this.dropMob(v);
@@ -172,7 +178,8 @@ export class RunView {
   frame(run, alpha, dt, t) {
     if (!this.world) return;
     const h = run.hero, mix = (a, b) => a + (b - a) * alpha, hero = this.hero;
-    const hx = mix(h.px, h.x), hy = mix(h.py, h.y);
+    const [sox, soy] = this.slideStep(dt);                  // joined floors: still sliding down the rope from the floor above
+    const hx = mix(h.px, h.x) + sox, hy = mix(h.py, h.y) + soy;
     this.heroBob = (this.heroBob || 0) + (this.world.bobAt(hx, hy) - (this.heroBob || 0)) * Math.min(1, dt * 12);      // standing on a rock that bobs
     hero.group.position.set(hx, hy + this.heroBob, 0); this.world.hero.x = hx; this.world.hero.y = hy;
     this.attackT = Math.max(0, this.attackT - dt);
@@ -189,8 +196,9 @@ export class RunView {
     const whirled = !!lift && !lift.ride, riding = !!lift && !!lift.ride;       // carried by a whirlwind, or standing on a rock that rises and sinks: not climbing
     if (whirled || (lift && lift.bounce)) anim = 'fall'; else if (riding) anim = 'idle';
     if (lift && lift.bounce) { const k = (hy - lift.y) / (lift.top - lift.y); hero.group.position.y = lift.y + (lift.top - lift.y) * (1 - (1 - k) * (1 - k)); }      // fast off the cloud, slowing to the top
+    if (this.slide && h.state !== 'lifted') anim = 'climb';
     if (anim !== 'attack' || hero.anim !== 'attack') hero.play(anim);
-    const ladder = h.state === 'climb' || h.state === 'descend';
+    const ladder = h.state === 'climb' || h.state === 'descend' || !!this.slide;
     hero.face(whirled ? (Math.sin(t * 14) > 0 ? 1 : -1) : riding ? h.face : ladder ? 1 : h.state === 'retreat' ? -h.face : h.face, ladder && !riding);
     if (whirled) hero.mesh.rotation.z = Math.sin(t * 9) * 0.5;
     else if (h.state === 'lifted') hero.mesh.rotation.z = Math.sin(t * 19) * 0.32;      // wriggling
@@ -227,7 +235,7 @@ export class RunView {
     // companions: in the leader's steps, or off fighting something of their own
     (run.mates || []).forEach((c, i) => {
       const v = this.mates[i]; if (!v) return;
-      const s = v.sprite, x = mix(c.px, c.x), y = mix(c.py, c.y), ladder = c.state === 'climb';
+      const s = v.sprite, x = mix(c.px, c.x) + sox, y = mix(c.py, c.y) + soy, ladder = c.state === 'climb' || !!this.slide;
       v.attackT = Math.max(0, v.attackT - dt); if (c.out) v.gone += dt;
       if (v.slash.group.visible) { v.slash.update(dt); if (v.slash.ended) v.slash.group.visible = false; }
       const show = !c.out || v.gone < 2.4;                   // someone out of it sits down, then makes their way back up

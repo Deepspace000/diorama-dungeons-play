@@ -95,7 +95,7 @@ function cobwebTex() {
 
 // floor: one floor of a dungeon (src/sim/gen.js or src/level1.js). daylight: the top floor has the sky above its ladder.
 // theme: which kind of dungeon this is (src/themes.js).
-export function buildWorld(floor, { seed: floorSeed = 1, daylight = true, theme = 'glowcap', village = null, paint = null } = {}) {
+export function buildWorld(floor, { seed: floorSeed = 1, daylight = true, theme = 'glowcap', village = null, paint = null, joined = false } = {}) {      // joined: the floors hang together as one dungeon (Windows app), so no hole to the next floor is drawn
   const level = floor, G = level.grid, W = G.w, H = G.h, group = new THREE.Group(), rand = rng(floorSeed * 1000 + 7);
   const T = THEMES[level.theme || theme] || THEMES.glowcap, trand = rng(floorSeed * 77 + 5);       // the theme has dice of its own, so adding to it never disturbs the rest
   const space = (x, y) => x >= 0 && x < W && y >= 0 && y < H && G.get(x, y) !== '#';     // a room, a step, a ladder, the secret wall
@@ -170,7 +170,7 @@ export function buildWorld(floor, { seed: floorSeed = 1, daylight = true, theme 
   // the things an adventurer stops at give off light too
   for (const s of level.stops) {
     if (s.type === 'fountain') { addLight('cyan', s.x, s.y + 0.8, 0.5, 5, 7); halos.push({ color: 'cyan', x: s.x, y: s.y + 0.7, z: 0.2, size: 2.2 }); }
-    else if (s.type === 'exit') addLight('violet', s.x, (s.standAt ? s.standAt[1] : s.y) + 1, 0.8, 4, 6);
+    else if (s.type === 'exit' && !joined) addLight('violet', s.x, (s.standAt ? s.standAt[1] : s.y) + 1, 0.8, 4, 6);
     else if (s.type === 'treasure') addLight('gold', s.x, s.y + 0.6, 0.6, 3.2, 5);
     else if (s.type === 'chest') addLight('gold', s.x, s.y + 0.6, 0.6, 1.8, 4);
     else if (s.type === 'gather') addLight(s.item === 'glowcap' ? 'teal' : 'cyan', s.x, s.y + 0.5, 0.3, 2.4, 4.5);
@@ -451,7 +451,7 @@ export function buildWorld(floor, { seed: floorSeed = 1, daylight = true, theme 
   const frames = [];                                         // what the scenery wants done every frame (lightning, whirlwinds): functions of the time
   // The way down to the next floor: a black hole at the foot of its ladder, in every dungeon. It stands in front of the
   // rock, so whoever climbs down goes into it and is gone.
-  for (const s of level.stops) if (s.type === 'exit') {
+  for (const s of level.stops) if (s.type === 'exit' && !joined) {
     const g2 = new THREE.Group(), basic = (c, o = {}) => new THREE.MeshBasicMaterial({ color: c, fog: false, ...o }), fireM = basic(0xffb050);
     const ball = new THREE.Mesh(new THREE.SphereGeometry(0.72, 18, 12).scale(1, 1, 0.3), basic(0x000000));
     const fire = new THREE.Mesh(new THREE.TorusGeometry(0.92, 0.06, 6, 32), fireM), glow = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.08, 6, 32), basic(0x9a50ff, { transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }));

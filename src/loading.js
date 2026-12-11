@@ -21,6 +21,21 @@ fillEl.style.cssText = 'position: fixed; z-index: 11; pointer-events: none; tran
 document.body.append(fillEl);
 const STEPS = 24, run = fillEl.animate(Array.from({ length: STEPS + 1 }, (_, i) => ({ offset: i / STEPS, transform: `scaleX(${along(i / STEPS * EST * 3) / 100})` })),
   { duration: EST * 3, delay: -performance.now(), fill: 'forwards' });       // from when the page began to load, not from when this script ran
+// The number turns with the bar, the same way: each figure is a strip of 0 to 9 that the browser rolls, so it keeps counting while the page is busy.
+const DW = Math.max(...'0123456789'.split('').map((d) => textWidth(d))) + 2, strip = document.createElement('canvas');
+strip.width = DW; strip.height = 100;
+for (let d = 0; d < 10; d++) drawText(strip.getContext('2d'), String(d), DW - 2 - textWidth(String(d)), d * 10, '#ffcb52');
+const atPct = (p) => -EST / 3 * Math.log(1 - p / 99);            // when the curve reaches p percent
+const digits = [10, 1].map((unit) => {
+  const box = document.createElement('div'), img = new Image(); img.src = strip.toDataURL();
+  box.style.cssText = 'position: fixed; z-index: 11; pointer-events: none; overflow: hidden; transition: opacity 0.35s;';
+  img.style.cssText = 'display: block; width: 100%; image-rendering: pixelated; transform-origin: 0 0;';
+  box.append(img); document.body.append(box);
+  const frames = [];
+  for (let p = 0; p <= 98; p++) { const d = Math.floor(p / unit) % 10; frames.push({ offset: Math.min(1, atPct(p) / (EST * 3)), transform: `translateY(${-d * 10}%)`, opacity: unit === 10 && p < 10 ? 0 : 1, easing: 'step-end' }); }
+  frames.push({ offset: 1, transform: frames[frames.length - 1].transform, opacity: 1 });
+  return { box, roll: img.animate(frames, { duration: EST * 3, delay: -performance.now(), fill: 'forwards' }) };
+});
 
 let shown = 0, done = false, doneAt = 0, over = false, failed = '', last = performance.now();
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -29,6 +44,7 @@ export function ready() {
   if (done) return; done = true; doneAt = performance.now();
   try { localStorage.setItem(KEY, String(Math.round(Number(localStorage.getItem(KEY)) > 500 ? 0.5 * Number(localStorage.getItem(KEY)) + 0.5 * doneAt : doneAt))); } catch { /* no storage: the guess is used again */ }
   const now = getComputedStyle(fillEl).transform; run.cancel();
+  for (const g of digits) { g.roll.cancel(); g.box.style.display = 'none'; }      // the last moment to 100 is drawn by the page again
   fillEl.animate([{ transform: now }, { transform: 'scaleX(1)' }], { duration: 220, fill: 'forwards' });
 }
 // Let the bar be drawn before a long piece of work holds the page up. A hidden page draws nothing, so do not wait for ever.
@@ -56,10 +72,16 @@ function draw(now) {
   const w = Math.min(framed ? 150 : 220, W - 24), x = Math.round((W - w) / 2), n = `${Math.floor(shown + 0.001)}%`;
   if (failed) {
     const again = 'Check your connection, then open it again.';
-    fillEl.style.display = 'none'; run.cancel();
+    fillEl.style.display = 'none'; run.cancel(); for (const g of digits) g.box.style.display = 'none';
     drawText(c, failed, Math.round((W - textWidth(failed)) / 2), y, '#ff9a8a'); drawText(c, again, Math.round((W - textWidth(again)) / 2), y + 12, '#d6ccf2');
   } else {
-    drawText(c, 'Loading', x, y, '#d6ccf2'); drawText(c, n, x + w - textWidth(n), y, '#ffcb52');
+    drawText(c, 'Loading', x, y, '#d6ccf2');
+    if (done) drawText(c, n, x + w - textWidth(n), y, '#ffcb52');
+    else {      // the figures are the rolling strips; the page draws only the % sign after them
+      drawText(c, '%', x + w - textWidth('%'), y, '#ffcb52');
+      const z = cssW / W, right = x + w - textWidth('%') - 1;
+      digits.forEach((g, i) => Object.assign(g.box.style, { left: `${(right - DW * (2 - i)) * z}px`, top: `${y * z}px`, width: `${DW * z}px`, height: `${10 * z}px` }));
+    }
     const full = w - 2, fill = Math.round(full * shown / 100);
     c.fillStyle = '#5e5878'; c.fillRect(x, y + 12, w, 10); c.fillStyle = '#1a0f2e'; c.fillRect(x + 1, y + 13, full, 8);
     const z = cssW / W;      // the fill is the animated block over the bar, placed in the page's own pixels
@@ -67,7 +89,7 @@ function draw(now) {
     if (!framed) { const note = 'Can take a while after updates.'; drawText(c, note, Math.round((W - textWidth(note)) / 2), y + 28, '#8a84a6'); }      // the first start of a new version is the slow one
   }
   if (done && shown >= 100) {
-    setTimeout(() => { over = true; canvas.style.opacity = 0; fillEl.style.opacity = 0; setTimeout(() => fillEl.remove(), 400); canvas.style.pointerEvents = 'none'; setTimeout(() => canvas.remove(), 400); }, 200);      // long enough to see it reach 100
+    setTimeout(() => { over = true; canvas.style.opacity = 0; fillEl.style.opacity = 0; setTimeout(() => { fillEl.remove(); for (const g of digits) g.box.remove(); }, 400); canvas.style.pointerEvents = 'none'; setTimeout(() => canvas.remove(), 400); }, 200);      // long enough to see it reach 100
     return;
   }
   requestAnimationFrame(draw);

@@ -1,5 +1,5 @@
 {
- "version": "0.0.43",
+ "version": "0.0.44",
  "shell": 1,
  "files": {
   "boot.js": [
@@ -7,8 +7,8 @@
    2511
   ],
   "main.js": [
-   "5201963e7f591048eb088e2d2a26637147725e7c6be8c537c5232ec3c84e29ae",
-   22944
+   "3acd99b98687c11ea4e30cebadba8827058d9ee7ed86f14e7a08c16c310044c5",
+   24614
   ],
   "preload.js": [
    "7660df2b68770a92f76e61dd0f707a032d67176fcf2515507a782201e0dcb3cf",
@@ -179,8 +179,8 @@
    1220
   ],
   "src/dungeon.js": [
-   "659b8ccf233cbbd6c62e640411ba76f20cef38189169a55f4eaad9555299fe00",
-   52741
+   "2807d72a6be6e095a2d089948a9349b376842cefbf2dfca59086d18bbf9dca3f",
+   54191
   ],
   "src/folkart.js": [
    "cbc67ac505214e0649eadea74695deff9cd0257e14507a43b36c27988253e688",
@@ -311,8 +311,8 @@
    15018
   ],
   "src/loading.js": [
-   "01c19be052da9fc8eca2a552f71a355f22f2c8698abbec1db4229492251adee8",
-   6617
+   "c0211ac9213afab189a0e5fddcb543fe23ce1d08248add50ee178ee1969b6e96",
+   8657
   ],
   "src/look.js": [
    "8068d3791e88a556f80dea5d413b79782714d01d979c67b0c2489a34fe522877",
@@ -323,8 +323,8 @@
    3044
   ],
   "src/news.js": [
-   "e2dbfdd431067b1215d850d1c4b55021b3076736e4637c78ce8cd79978dde121",
-   18926
+   "6caaf99b9fcc0aceff5204dd82a46663447c604416cb99a7e3545f1ba4ad664a",
+   19306
   ],
   "src/pace.js": [
    "2e4309a8722cb878c8eb5332c2485377be660851686e4d7fd164f66e7f9b8d88",
@@ -423,16 +423,16 @@
    9850
   ],
   "src/townwin.js": [
-   "ce050f6eaf87c1a8b3e50011c46fc3e10f68193b45a209157c50cb504665cd4d",
-   193998
+   "508d6eafafdb1da88521eb7a7f12c7cf86b4d579a35ae36f9bd65e166d649b1b",
+   194399
   ],
   "src/trapview.js": [
    "13faf86548eb9638b4de45cdd22a8ea1febb773ac040633bb565447a105d192b",
    7718
   ],
   "src/view.js": [
-   "023beb4c67e758c66350ab0ba3f18d501e95166585d662777bc883a76ddc1b59",
-   37318
+   "ec85ea02b18a5d2d7daca63f2d63c7144fe7a9efa1691cf30e0183e53a72886f",
+   38258
   ],
   "src/village.js": [
    "ec750894bc4b5091a165f5b76d5d5364e10930503169b27c7a2efba99d0b8a4a",
@@ -451,8 +451,8 @@
    6371
   ],
   "src/world.js": [
-   "33ca8db8b2801a7b687da4526d95589a77967a139d1ec750d74094833d2d6b38",
-   51037
+   "da2e2351b1e3f11fb69d44d6fa89b41f7c124f2fe2bd8eda44d6d2a33125e8a2",
+   51184
   ],
   "assets/blocks/bark.png": [
    "bcf6c4d5c6144ad92c7f04ffc3a08067e36b8bfcefb5e72c8ed62533363a3587",
@@ -3615,7 +3615,7 @@
    39153
   ],
   "package.json": [
-   "948b0b0c2b430531d45031fd7fe7bb723b8333704e430132445e653761e46c5e",
+   "0108424af0b82f72e902d48c238def156d445b41b8095e5b3aa056c05b0aec3c",
    190
   ]
  }

@@ -28,6 +28,9 @@ const flag = (name) => process.argv.includes(`--${name}`);
 //   --title   with --shots: open on the title page, as the game itself does
 //   --fps   print how many frames a second each window manages
 //   --shot-delay=<ms>   how long to wait before the pictures
+//   --record=<dir> --record-secs=<s> [--record-win=town|run|title]   film a window: every frame it draws, as numbered JPEGs
+//       with frames.txt (each frame's time in ms), for the videos; the --js scripts can set timers that act during the filming
+//   --width=<px> --height=<px>   the size of the town window (and of a run window, with --run-size)
 const shotPath = arg('shot'), shotsPrefix = arg('shots'), testing = !!(shotPath || shotsPrefix);
 const shotDelay = Number(arg('shot-delay') || 1500);
 const query = arg('query');
@@ -141,7 +144,7 @@ function openRun(id) {
   if (had && !had.isDestroyed()) { had.focus(); return had; }
   const n = runWins.size, rec = game && game.run(id);
   const win = openWindow(`src/dungeon.html?${id === 'intro' ? 'intro=1' : 'run=' + id}${query ? '&' + query : ''}`, {
-    width: 1100, height: 620, x: 80 + n * 48, y: 60 + n * 44, tag: 'run' + id, main: id === 'intro',
+    width: (testing && flag('run-size') && Number(arg('width'))) || 1100, height: (testing && flag('run-size') && Number(arg('height'))) || 620, x: 80 + n * 48, y: 60 + n * 44, tag: 'run' + id, main: id === 'intro',
     title: rec ? `${rec.hero.name} in ${stateModule.levelName(rec.levelId)}` : 'Diorama Dungeons',
   });
   runWins.set(id, win);
@@ -272,12 +275,13 @@ async function test() {
     }
     if (what === 'hire') game.hire(Date.now());
     if (what === 'send') { const rec = game.send(Number(a), Number(b || 1), Date.now()); if (rec) openRun(rec.id); }
+    if (what === 'sendw') { const rec = game.send(Number(a), Number(b || 1), Date.now(), false, (c || '').split(',').filter(Boolean).map(Number)); if (rec) openRun(rec.id); }      // sendw:<leader>:<level>:<companions>, in a window of its own
     if (what === 'go') game.send(Number(a), Number(b || 1), Date.now(), false, (c || '').split(',').filter(Boolean).map(Number));       // go:<leader>:<level>:<companions> sends without opening a window
     if (what === 'wait') await sleep(Number(a));
     changed(); await sleep(400); await settle();
   }
   // --js=a.js,b.js: run each file's script in the first window, waiting for the page to settle after each
-  for (const f of (arg('js') || '').split(',').filter(Boolean)) { await allWindows()[0].webContents.executeJavaScript(fs.readFileSync(path.resolve(f), 'utf8')).catch((e) => console.log('js step failed:', e.message)); await sleep(2500); await settle(); }
+  for (const f of (arg('js') || '').split(',').filter(Boolean)) { await (arg('js-win') === 'run' ? [...runWins.values()].find((w) => w !== runWins.get('title')) : allWindows()[0]).webContents.executeJavaScript(fs.readFileSync(path.resolve(f), 'utf8')).catch((e) => console.log('js step failed:', e.message)); await sleep(2500); await settle(); }
   // --fps: count the frames each window draws over five seconds, and say what its graphics card is
   if (flag('fps')) for (const w of allWindows()) {
     const before = await w.webContents.executeJavaScript('window.__frames || 0'); await sleep(5000);
@@ -301,6 +305,16 @@ async function test() {
     fs.writeFileSync(path.resolve(arg('profile')), out.join('\n') + '\n');
   }
   if (arg('scroll')) for (const w of allWindows()) await w.webContents.executeJavaScript(`window.scrollTo(0, ${Number(arg('scroll'))})`);
+  if (arg('record')) {
+    const dir = path.resolve(arg('record')), which = arg('record-win') || 'town', secs = Number(arg('record-secs') || 10);
+    const w = which === 'town' ? townWin : which === 'title' ? runWins.get('title') : [...runWins.entries()].find(([k]) => k !== 'title')?.[1];
+    fs.mkdirSync(dir, { recursive: true }); for (const f of fs.readdirSync(dir)) fs.unlinkSync(path.join(dir, f));
+    const times = []; let n = 0; const t0 = Date.now();
+    w.webContents.beginFrameSubscription(false, (image) => { n++; times.push(Date.now() - t0); fs.writeFileSync(path.join(dir, `f${String(n).padStart(5, '0')}.jpg`), image.toJPEG(90)); });
+    await sleep(secs * 1000); w.webContents.endFrameSubscription();
+    fs.writeFileSync(path.join(dir, 'frames.txt'), times.join('\n'));
+    console.log(`recorded ${n} frames in ${secs} s`); app.quit(); return;
+  }
   await sleep(shotDelay);
   // --series=<n>: first a run of pictures of the first window, two seconds apart, to choose from
   for (let i = 0; i < Number(arg('series') || 0); i++) { fs.writeFileSync(path.resolve(`${shotsPrefix}-s${i}.png`), (await allWindows()[0].webContents.capturePage()).toPNG()); await sleep(2000); }

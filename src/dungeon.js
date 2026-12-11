@@ -79,13 +79,13 @@ let dayK = 1;                                                 // outdoors (area 
 
 // The scenery is built one floor at a time, and rebuilt when the adventurer goes down a ladder.
 progress(90); await painted();
-let world = buildWorld(showOnly || level.floors[0], { seed: level.id * 100, daylight: true, theme: level.theme }), shownFloor = -1, needFloor = false, veil = 0;
+const JOINED = (!!window.desk || !!parentDesk || params.has('joined'))      // the app's own window, or a dungeon window inside the app's town
+  && !params.has('apart') && level.floors.length > 1, GAP = 0;      // no gap: each floor stands right on the one below
+let world = buildWorld(showOnly || level.floors[0], { seed: level.id * 100, daylight: true, theme: level.theme, joined: JOINED }), shownFloor = -1, needFloor = false, veil = 0;
 scene.add(world.group); backdrop();
 // The Windows app joins the floors: all of them are built and hung one under another, a rope from each way down to the
 // floor below, and the view can zoom out past the floor to the whole dungeon. The floor being played stays where it is
 // (at the origin), so nothing else changes: the others are moved about it. The browser (iPad) keeps one floor at a time.
-const JOINED = (!!window.desk || !!parentDesk || params.has('joined'))      // the app's own window, or a dungeon window inside the app's town
-  && !params.has('apart') && level.floors.length > 1, GAP = 0;      // no gap: each floor stands right on the one below
 const stack = (() => {
   if (!JOINED) return null;
   const at = [{ x: 0, y: 0 }];
@@ -97,6 +97,7 @@ const stack = (() => {
   return { at, box: { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) } };
 })();
 const built = new Map([[0, world]]), links = new THREE.Group(); let current = 0;
+let slid = { x: 0, y: 0 }, shownWas = -1, camFrom = null, lastCam = null, camOff = null;      // joined floors: the move to the floor below, and the view gliding after it
 if (JOINED) {
   scene.add(links);                                        // the ropes between the floors, in the stack's own frame
   const rope = new THREE.MeshStandardMaterial({ color: 0xc8a060, emissive: 0x6a4a20, emissiveIntensity: 0.6, roughness: 0.9 });
@@ -117,23 +118,28 @@ function arrange() {
 function buildRest() {
   if (!JOINED) return;
   const k = level.floors.findIndex((f, i) => !built.has(i)); if (k < 0) return;
-  const w = buildWorld(level.floors[k], { seed: level.id * 100 + k, daylight: k === 0, theme: level.theme }); built.set(k, w); scene.add(w.group); arrange();
+  const w = buildWorld(level.floors[k], { seed: level.id * 100 + k, daylight: k === 0, theme: level.theme, joined: JOINED }); built.set(k, w); scene.add(w.group); arrange();
   setTimeout(buildRest, 60);
 }
 if (JOINED) { arrange(); setTimeout(buildRest, 1500); }
 function showFloor() {
   if (JOINED) {
-    current = run.floorIndex;
-    if (!built.has(current)) { const w = buildWorld(run.floor, { seed: level.id * 100 + current, daylight: current === 0, theme: level.theme }); built.set(current, w); scene.add(w.group); }
+    const was = current; current = run.floorIndex;
+    slid = { x: stack.at[current].x - stack.at[was].x, y: stack.at[current].y - stack.at[was].y }; shownWas = was;      // where the new floor stood, seen from the old one
+    if (!built.has(current)) { const w = buildWorld(run.floor, { seed: level.id * 100 + current, daylight: current === 0, theme: level.theme, joined: JOINED }); built.set(current, w); scene.add(w.group); }
     world = built.get(current); arrange(); backdrop();
   } else {
   world.dispose();
-  world = buildWorld(showOnly || run.floor, { seed: level.id * 100 + run.floorIndex, daylight: run.floorIndex === 0, theme: level.theme }); backdrop();
+  world = buildWorld(showOnly || run.floor, { seed: level.id * 100 + run.floorIndex, daylight: run.floorIndex === 0, theme: level.theme, joined: JOINED }); backdrop();
   scene.add(world.group); }
   lens.warm();
   view.setFloor(world, run);
-  shownFloor = run.floorIndex; needFloor = false; veil = 1;
-  follow.set(run.floor.start.x + 0.5, world.size.h - 2, 0);
+  shownFloor = run.floorIndex; needFloor = false; veil = JOINED ? 0 : 1;      // joined floors: no fade between them, it is all one place
+  if (JOINED && current === shownWas + 1 && stack.at[current].exit) {      // one floor down: slide down the rope, and the view glides after
+    const [ex, ey] = stack.at[current].exit, sx = run.floor.start.x + 0.5, sy = run.floor.start.y;
+    view.slideFrom(ex - stack.at[current].x - sx, ey - stack.at[current].y - sy);
+    follow.x -= slid.x; follow.y -= slid.y; camFrom = lastCam && { x: lastCam.x - slid.x, y: lastCam.y - slid.y };
+  } else follow.set(run.floor.start.x + 0.5, world.size.h - 2, 0);
 }
 // Pass an event from the run on to the picture. A change of floor swaps the scenery first.
 function show(e, quiet) {
@@ -314,7 +320,8 @@ const mouse = { x: 0, y: 0 }, follow = new THREE.Vector3(level.floors[0].start.x
 function placeCamera(t, dt) {
   zoom += (zoomTo - zoom) * Math.min(1, dt * (glide ? 2.2 : 16));
   const h = run ? run.hero : null;
-  if (h) { follow.x += (h.x - follow.x) * Math.min(1, dt * 4); follow.y += (Math.min(h.y, world.size.h + 0.5) - follow.y) * Math.min(1, dt * 4); }
+  const [ox, oy] = view.slideOffset();      // still coming down the rope from the floor above
+  if (h) { follow.x += (h.x + ox - follow.x) * Math.min(1, dt * 4); follow.y += (Math.min(h.y + oy, world.size.h + 0.5) - follow.y) * Math.min(1, dt * 4); }
   if (holdCam) follow.set(holdCam[0], holdCam[1], 0);
   const wideH = Math.max(world.size.h + 3, (world.size.w + 2) / camera.aspect), closeH = 5.2;
   const zin = Math.max(0, zoom), out = JOINED ? Math.max(0, -zoom) : 0;      // out: past the floor to the whole dungeon (joined floors only)
@@ -328,8 +335,11 @@ function placeCamera(t, dt) {
   const tx = pan.x + (out ? lerp(world.centre.x, sx, out) : lerp(world.centre.x, follow.x + (h ? h.face * 0.5 : 0), zin) + aside * zin), ty = pan.y + (out ? lerp(world.centre.y, sy, out) : lerp(world.centre.y, follow.y + 1.2, zin)) - (run && run.mates.length ? viewH * Math.min(0.5, (PARTY_H + 14) * hud.zoom / window.innerHeight) * 0.5 : 0);      // a party's boxes cover the foot of the window: everything is drawn higher, clear of them
   const swayX = Math.sin(t * 0.21) * 0.3 + mouse.x * 0.6 + (Math.random() - 0.5) * view.shake, swayY = Math.sin(t * 0.17 + 1) * 0.14 - mouse.y * 0.35 + (Math.random() - 0.5) * view.shake;
   if (dist * 1.15 + 120 > camera.far) { camera.far = dist * 1.15 + 120; camera.updateProjectionMatrix(); }      // zoomed right out over a very wide floor (area four) the camera stands further off than it could see: the screen went black
-  camera.position.set(tx + swayX, ty + Math.sin(PITCH) * dist + swayY, Math.cos(PITCH) * dist);
-  camera.lookAt(tx, ty, 0);
+  if (camFrom) { camOff = { x: camFrom.x - tx, y: camFrom.y - ty }; camFrom = null; }      // a floor change: start from where the view was, then glide
+  if (camOff) { const k = Math.exp(-dt * 3.2); camOff.x *= k; camOff.y *= k; if (Math.hypot(camOff.x, camOff.y) < 0.01) camOff = null; }
+  const cx = tx + (camOff ? camOff.x : 0), cy = ty + (camOff ? camOff.y : 0); lastCam = { x: cx, y: cy };
+  camera.position.set(cx + swayX, cy + Math.sin(PITCH) * dist + swayY, Math.cos(PITCH) * dist);
+  camera.lookAt(cx, cy, 0);
   camera.updateMatrixWorld();
   focusPoint.set(follow.x, follow.y + 0.8, 0).project(camera);
   return clamp(focusPoint.y * 0.5 + 0.5, 0.2, 0.8);

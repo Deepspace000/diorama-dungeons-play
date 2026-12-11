@@ -1605,6 +1605,8 @@ desk.onChange((s) => {
 settled(); sync(true);
 if (params.has('lengths')) console.log('error lengths ' + JSON.stringify(Object.fromEntries(Object.entries(town.ways).map(([k, w]) => [k, Math.round(w.reduce((n, p, i) => (i ? n + Math.hypot(p[0] - w[i - 1][0], p[1] - w[i - 1][1]) : 0), 0))]))), Math.round(performance.now()));
 window.__guide = guide;
+window.__go = (where, key = null) => go(where, key); window.__desk = desk; window.__runBoxes = frames;      // for the videos: into the tavern or a room, and runs sent and framed from a script
+window.__sendFramed = async (leader, level, mates = [], mode = 'float') => { const out = await desk.send(leader, level, false, mates); if (out) openFrame(out.rec.id, mode); return out ? out.rec.id : null; };
 window.__room = (key) => go(key ? 'inside' : 'outside', key || null);      // for testing: into a room (rooms.js), or with nothing back outside
 window.__show = (id, card = true, z = 1.8) => { const site = [...town.sites, ...folk, ...dealers].find((q) => q.id === id); if (site) { showSite(site, card); zoomTo = z; } return !!site; }; window.__herd = herd; window.__town = town; window.__hud = hud; window.__actors = actors; window.__project = project; window.__showAll = (mode) => { for (const r of state.runs) openFrame(r.id, mode); };       // testing aids
 
