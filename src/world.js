@@ -489,7 +489,7 @@ export function buildWorld(floor, { seed: floorSeed = 1, daylight = true, theme 
   // ───────── soft glows, daylight, drifting motes ─────────
   const haloTex = softTex('fx/halo.png'), haloSprites = [];
   for (const h of halos) {
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, color: GLOW[h.color], blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.09 }));
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, color: h.color?.isColor ? h.color : GLOW[h.color] ?? new THREE.Color(h.color), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.09 }));
     s.position.set(h.x, h.y, h.z); s.scale.setScalar(h.size); group.add(s);
     haloSprites.push({ s, phase: rand() * 6.28, speed: 0.5 + rand() * 0.5 });
   }
@@ -568,7 +568,7 @@ export function buildWorld(floor, { seed: floorSeed = 1, daylight = true, theme 
     group, size: { w: W, h: H }, village: V ? V.info : null, centre: new THREE.Vector3(W / 2, H / 2 + 0.5, 0), secretWalls,
     // light for a flat sprite standing at a point
     // throw the whole floor away when the adventurer goes down to the next
-    dispose() { group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m.dispose()); }); if (group.parent) group.parent.remove(group); },
+    dispose() { group.traverse((o) => { if (o.isLight && o.shadow && o.shadow.map) o.shadow.map.dispose(); if (o.geometry) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m.dispose()); }); if (group.parent) group.parent.remove(group); },
     // outdoors: how much daylight there is where somebody stands (1 under the sky, near 0 deep in a tunnel), and the light of the whole scene set to match
     daylightAt: OUT ? (x, y) => (level.dim ?? 1) * dayAt(Math.floor(x), Math.floor(y)) : null, openSky: OUT && skyFrom.some((v) => v < H), skyTint: OUT ? ((level.storm && T.area4.stormSky) || T.area4.sky || [0, 0x8accf0])[1] : null,
     setDay(k) { if (!OUT) return; ambient.intensity = DAY.ambient[0] + (DAY.ambient[1] - DAY.ambient[0]) * k; fill.intensity = DAY.fill[0] + (DAY.fill[1] - DAY.fill[0]) * k; },

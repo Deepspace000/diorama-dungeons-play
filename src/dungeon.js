@@ -122,7 +122,7 @@ function buildRest() {
   setTimeout(buildRest, 60);
 }
 if (JOINED) { arrange(); setTimeout(buildRest, 1500); }
-function showFloor() {
+function showFloor(slide = false) {      // slide: the run went down a rope just now, in sight (not on reopening a window)
   if (JOINED) {
     const was = current; current = run.floorIndex;
     slid = { x: stack.at[current].x - stack.at[was].x, y: stack.at[current].y - stack.at[was].y }; shownWas = was;      // where the new floor stood, seen from the old one
@@ -135,7 +135,7 @@ function showFloor() {
   lens.warm();
   view.setFloor(world, run);
   shownFloor = run.floorIndex; needFloor = false; veil = JOINED ? 0 : 1;      // joined floors: no fade between them, it is all one place
-  if (JOINED && current === shownWas + 1 && stack.at[current].exit) {      // one floor down: slide down the rope, and the view glides after
+  if (slide && JOINED && current === shownWas + 1 && stack.at[current].exit) {      // one floor down: slide down the rope, and the view glides after
     const [ex, ey] = stack.at[current].exit, sx = run.floor.start.x + 0.5, sy = run.floor.start.y;
     view.slideFrom(ex - stack.at[current].x - sx, ey - stack.at[current].y - sy);
     follow.x -= slid.x; follow.y -= slid.y; camFrom = lastCam && { x: lastCam.x - slid.x, y: lastCam.y - slid.y };
@@ -143,7 +143,7 @@ function showFloor() {
 }
 // Pass an event from the run on to the picture. A change of floor swaps the scenery first.
 function show(e, quiet) {
-  if (e.type === 'floor') { if (e.index !== shownFloor) { if (quiet) needFloor = true; else showFloor(); } return; }
+  if (e.type === 'floor') { if (e.index !== shownFloor) { if (quiet) needFloor = true; else showFloor(true); } return; }
   view.handle(e, run, quiet || needFloor);
   if (e.type === 'done') finishRun(e.result);
 }
@@ -214,7 +214,7 @@ function startSolo() {
   // testing aids for the adventurer: pets=drake,unicorn,spider (battle pets)  kit=2,1,0 (attack, health, defence steps)  weapons=sword,club  potions=1  slots=5  knows=all  style=fussy  byhand  mates=5,7 (looks of companions)  traits=Nimble,Lucky
   const list = (k) => (params.get(k) || '').split(',').filter(Boolean), kit = list('kit').map(Number);
   const hero = { name: save.name, level: save.level, xp: params.has('xp') ? Number(params.get('xp')) : save.xp, voice: params.get('voice'), look: Number(params.get('look') || 1), kin: params.get('kin') || (CAST[Number(params.get('look') || 1)] || {}).kin || null, style: params.get('style') || undefined,
-    kit: { atk: kit[0] || 0, hp: kit[1] || 0, def: kit[2] || 0 }, weapons: list('weapons'), potions: Number(params.get('potions') || 0), slots: Number(params.get('slots') || 0) || undefined,
+    kit: { atk: kit[0] || 0, hp: kit[1] || 0, def: kit[2] || 0 }, weapons: list('weapons'), potions: Number(params.get('potions') || 0), hand: Number(params.get('hand') || 0), slots: Number(params.get('slots') || 0) || undefined,
     knows: params.get('knows') === 'all' ? Object.fromEntries(Object.keys(MOBS).map((k) => [k, 9])) : {}, auto: !params.has('byhand'), ...(params.has('traits') ? { traits: list('traits') } : {}) };
   const mates = list('mates').map((look, i) => ({ name: ['Morg', 'Hester', 'Pim', 'Rook'][i % 4], level: save.level, look: Number(look) || 2, kin: (CAST[Number(look)] || {}).kin || null, weapons: ['sword'], health: params.has('matehurt') ? 0.2 : 1 }));
   const make = () => new DungeonRun(getLevel(levelId), structuredClone(hero), seed, { nudges, repeat: !!save.clears[levelId] || params.has('repeat'), weak: params.has('weak'), mates, goats: [...list('goats').map((g, i) => ({ id: i + 1, name: GOATS[g - 1].name, coat: 'goat' + g })), ...list('pets').map((k, i) => ({ id: 'p' + (i + 1), name: PETS[k].names[i % PETS[k].names.length], kind: k, coat: k === 'goat' ? 'goat' + (1 + i % 6) : 'pet_' + k, health: 1, xp: Number(params.get('petxp') || 0) }))], hard: Number(params.get('hard') || 0), quests: list('quests').map((id) => QUESTS[id]).filter(Boolean) });
@@ -326,7 +326,10 @@ function placeCamera(t, dt) {
   const wideH = Math.max(world.size.h + 3, (world.size.w + 2) / camera.aspect), closeH = 5.2;
   const zin = Math.max(0, zoom), out = JOINED ? Math.max(0, -zoom) : 0;      // out: past the floor to the whole dungeon (joined floors only)
   let sx = world.centre.x, sy = world.centre.y, stackH = wideH;
-  if (JOINED && !world.daylightAt) world.group.traverse((q) => { if (q.isAmbientLight || q.isDirectionalLight) { q.userData.base ??= q.intensity; q.intensity = q.userData.base * (1 + 2.5 * out); } });      // the other floors are lit only by these, which reach everywhere: brighter as the view opens out
+  if (JOINED && !world.daylightAt) {      // found once per floor, then set only when the zoom changes: walking the whole floor every frame cost time
+    if (!world.dims) { world.dims = []; world.group.traverse((q) => { if (q.isAmbientLight || q.isDirectionalLight) { q.userData.base ??= q.intensity; world.dims.push(q); } }); }
+    if (world.dimOut !== out) { world.dimOut = out; for (const q of world.dims) q.intensity = q.userData.base * (1 + 2.5 * out); }
+  }      // the other floors are lit only by these, which reach everywhere: brighter as the view opens out
   if (out) { const o = stack.at[current], b = stack.box; sx = (b.x0 + b.x1) / 2 - o.x; sy = (b.y0 + b.y1) / 2 - o.y; stackH = Math.max(b.y1 - b.y0 + 4, (b.x1 - b.x0 + 4) / camera.aspect); }
   const viewH = out ? lerp(wideH, stackH, out) : lerp(wideH, closeH, zin), dist = viewH / (2 * Math.tan(rad(FOV / 2)));
   aside += ((mode === 'report' ? viewH * camera.aspect * 0.27 : 0) - aside) * Math.min(1, dt * 2);     // step aside so the report card does not cover the adventurer
@@ -336,7 +339,7 @@ function placeCamera(t, dt) {
   const swayX = Math.sin(t * 0.21) * 0.3 + mouse.x * 0.6 + (Math.random() - 0.5) * view.shake, swayY = Math.sin(t * 0.17 + 1) * 0.14 - mouse.y * 0.35 + (Math.random() - 0.5) * view.shake;
   if (dist * 1.15 + 120 > camera.far) { camera.far = dist * 1.15 + 120; camera.updateProjectionMatrix(); }      // zoomed right out over a very wide floor (area four) the camera stands further off than it could see: the screen went black
   if (camFrom) { camOff = { x: camFrom.x - tx, y: camFrom.y - ty }; camFrom = null; }      // a floor change: start from where the view was, then glide
-  if (camOff) { const k = Math.exp(-dt * 3.2); camOff.x *= k; camOff.y *= k; if (Math.hypot(camOff.x, camOff.y) < 0.01) camOff = null; }
+  if (camOff) { const k = Math.exp(-dt * 3.2); camOff.x *= k; camOff.y *= k; if (!(Math.hypot(camOff.x, camOff.y) >= 0.01)) camOff = null; }      // NaN ends the glide too
   const cx = tx + (camOff ? camOff.x : 0), cy = ty + (camOff ? camOff.y : 0); lastCam = { x: cx, y: cy };
   camera.position.set(cx + swayX, cy + Math.sin(PITCH) * dist + swayY, Math.cos(PITCH) * dist);
   camera.lookAt(cx, cy, 0);
@@ -463,6 +466,7 @@ function leave(how) {                                 // done with this run: its
   else if (window.desk) window.close(); else desk.town();
 }
 window.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'mouse' && e.button !== 0) return;      // only the left button: a right-click or wheel-click pointed and spent the god hand
   const finger = e.pointerType === 'touch', before = hud.armed, hit = finger ? hud.tap(e.clientX, e.clientY) : hud.click(e.clientX, e.clientY);
   if (hit) sfx('click');
   if (finger && run && mode === 'run') { const m = hit ? null : mobUnder(e.clientX, e.clientY); tipHold = m ? { id: m.id, until: performance.now() + 3500 } : null; }
@@ -548,7 +552,8 @@ window.__hud = hud;                                         // testing aid
 // ── every frame ──
 let last = performance.now(), t = 0, talked = 0;
 function frame(now) {
-  if (framed && window.frameElement && window.frameElement.parentElement.classList.contains('min')) { last = now; requestAnimationFrame(frame); return; }      // minimised: nothing to draw, and it catches up when it is opened again
+  requestAnimationFrame(frame);      // asked first: one error in a frame no longer stops the picture for good
+  if (framed && window.frameElement && window.frameElement.parentElement.classList.contains('min')) { last = now; return; }      // minimised: nothing to draw, and it catches up when it is opened again
   governor.frame((now - last) / 1000);
   const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;      // never backwards: the first frame after a long load can carry a time from before it
   t += dt;
@@ -590,6 +595,5 @@ function frame(now) {
   placeNameBox();
   if (hud.reportSound) { sfx(hud.reportSound); hud.reportSound = null; }
   window.__frames = (window.__frames || 0) + 1; if (window.__frames === 2) ready();
-  requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

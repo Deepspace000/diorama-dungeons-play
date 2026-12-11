@@ -257,6 +257,7 @@ window.addEventListener('pointermove', (e) => {
 });
 function leave() { if (framed) window.parent.__closeFrame(window.frameElement); else if (window.desk) window.close(); else if (desk) desk.town(); }
 window.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
   const hit = e.pointerType === 'touch' ? hud.tap(e.clientX, e.clientY) : hud.click(e.clientX, e.clientY);
   if (hit) sfx('click');
   if (hit === 'close') leave(); else if (hit && hit.startsWith('floor:')) showFloor(Number(hit.slice(6)));
@@ -312,6 +313,7 @@ function floorLine() { const n = plan[floorNow]; return level.floors.length > 1 
 // ── every frame ──
 let last = performance.now(), t = 0, smoke = 0;
 function frame(now) {
+  requestAnimationFrame(frame);
   governor.frame((now - last) / 1000);
   const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;      // never backwards: the first frame after a long load can carry a time from before it
   t += dt;
@@ -324,7 +326,6 @@ function frame(now) {
   lens.render(scene, camera, focusY, lerp(0.5, 0.4, zoom));
   drawHud(dt);
   window.__frames = (window.__frames || 0) + 1; if (window.__frames === 2) ready();
-  requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 void VILLAGE;

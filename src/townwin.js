@@ -1590,7 +1590,7 @@ function mindGuards() {
   for (const site of town.sites) {
     if (!site.dungeon) continue;
     const have = guardsAt.get(site.dungeon) || [], want = site.guardSpots;
-    if (have.length && (!want || have.spots !== want)) { for (const g of have) { scene.remove(g.sprite.group, g.shadow); guardsAll.splice(guardsAll.indexOf(g), 1); } guardsAt.delete(site.dungeon); have.length = 0; }
+    if (have.length && (!want || have.spots !== want)) { for (const g of have) { scene.remove(g.sprite.group, g.shadow); g.sprite.dispose(); g.shadow.geometry.dispose(); g.shadow.material.dispose(); guardsAll.splice(guardsAll.indexOf(g), 1); } guardsAt.delete(site.dungeon); have.length = 0; }
     if (want && !guardsAt.has(site.dungeon)) {
       const list = want.map(([x, y, z], i) => {
         const sprite = new PixelSprite('folk_captain', { glow: 2.4 }), shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.8), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, opacity: 0.55 }));
@@ -1634,7 +1634,7 @@ function frame(now) {
   town.update(t, dt, renderer.domElement.height, FOV); inside.update(t, dt); if (roomKey) roomOf(roomKey).update(t, dt);
   fade = Math.max(0, fade - dt * 2.5);
   lens.render(scene, camera, (place === 'inside' ? 0.5 : 0.52) - (upright() ? LOWER : 0), place === 'inside' ? 0.24 : 0.15 + Math.max(0, 1 - zoom) * 0.75);
-  town.setGold(state.gold); if ((window.__frames || 0) % 600 === 0) { town.setSettled(quiet()); mindGuards(); }      // monsters creep back in over time
+  town.setGold(state.gold); if ((window.__frames || 0) % 600 === 0) { town.setSettled(quiet(), state.decor); mindGuards(); }      // monsters creep back in over time
   hud.drawTown(dt, { state, now: Date.now(), chosen, hover, muted: isMuted(), pot: state.gold, guide });
   window.__frames = (window.__frames || 0) + 1; if (window.__frames === 2) ready();
 }

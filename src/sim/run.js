@@ -189,6 +189,7 @@ export class DungeonRun {
     this.quests = (opts.quests || []).map((q) => ({ ...q, got: 0, floors: this.spread(q, level) })); this.errands = [];
     if (heroSave.health !== undefined && heroSave.health < 1) this.hero.hp = Math.max(1, Math.round(s.hpMax * heroSave.health));      // they set out as hurt as they were
     this.drunkFor = heroSave.drunk || 0;    // seconds of the run they will still be feeling their last drink
+    this.who = heroSave; this.limber = !!heroSave.limber;
     if (heroSave.limber) { this.hero.atk = Math.round(this.hero.atk * 1.05 * 10) / 10; this.hero.speed *= 1.06; }      // fresh from exercise
     if (opts.weak) { this.hero.hp = this.hero.hpMax = 9; this.hero.atk = 2; }      // testing aid: an underpowered hero
     this.hero.handsMax = GOD_HAND.strikes(heroSave.hand || 0); this.hero.hands = this.hero.handsMax; this.pointedAt = -9; this.goSee = null; this.goVia = null; this.orders = { given: 0, kept: 0 }; this.popLeft = opts.left > 0 ? opts.left : null;      // the player's hand: strikes left, when it last pointed, and what it sent them to look at
@@ -320,7 +321,7 @@ export class DungeonRun {
   // Arrive at the top of a floor: its creatures wake nothing yet, and the way down starts with a ladder.
   enterFloor(index) {
     const h = this.hero, f = this.level.floors[index];
-    this.floorIndex = index; this.floor = f;
+    this.floorIndex = index; this.floor = f; this.dots = [];      // poison stays on the floor left behind: it killed creatures there, and split slimes onto this one
     this.grid = f.grid.clone(); this.nav = new Nav(this.grid);
     this.mobs = []; this.clouds = []; this.bolts = [];
     this.traps = (f.traps || []).map((t, i) => ({ ...t, i, phase: this.rand() * 3, seen: false, rolled: false, spent: false, cool: 0, fall: null, waited: 0 }));
@@ -373,7 +374,7 @@ export class DungeonRun {
         const e = { q, type: q.type, node: n, x: n.x + 0.5, y: n.h, after: seq.slice(0, best.k).filter((s) => s.stop).length, state: 'wanted', since: 0, mob: null, id: out.length };
         if (q.type === 'hunt') {
           const m = this.spawn(q.mob, e.x, e.y + (MOBS[q.mob].flies ? 2 : 0), { name: q.name });
-          m.errand = e; m.big = 1.5; m.r *= 1.3; m.hp = m.hpMax = Math.round(m.hpMax * 3.2); m.atk *= 1.15; e.mob = m;
+          this.stats.goldPossible += this.paid(MOBS[m.kind].gold * 4) - this.paid(MOBS[m.kind].gold) / this.packs; m.errand = e; m.big = 1.5; m.r *= 1.3; m.hp = m.hpMax = Math.round(m.hpMax * 3.2); m.atk *= 1.15; e.mob = m;
         }
         out.push(e); seq.splice(best.k, 0, { node: n, e }); break;
       }
@@ -425,7 +426,7 @@ export class DungeonRun {
       span: span ? [span[0] - 0.5 + d.r * 0.7, span[1] + 0.5 - d.r * 0.7] : null, dropTo: extra.dropTo,
     };
     if (extra.mini) { m.mini = true; m.big = extra.mini; m.r *= 1.3; m.hp = m.hpMax = Math.round(m.hpMax * MINI.hp); m.atk *= MINI.atk; }      // a mini boss: one of the dungeon's own creatures, grown large and named
-    this.mobs.push(m); this.stats.spawned++; this.stats.goldPossible += d.gold * (m.mini ? MINI.gold : 1) * this.many / (d.rank === 'boss' ? 1 : this.packs);
+    this.mobs.push(m); this.stats.spawned++; this.stats.goldPossible += this.paid(d.gold * (m.mini ? MINI.gold : 1)) / (d.rank === 'boss' || m.mini ? 1 : this.packs);      // counted as kill() pays it, harder settings included
     this.emit('spawn', { id: m.id, kind });
     return m;
   }
@@ -442,7 +443,7 @@ export class DungeonRun {
     let m = null, md = Infinity;
     for (const q of this.mobs) { if (q.dead) continue; const d = Math.hypot(q.x - x, (q.span ? q.y + q.r * 0.7 : q.y) - y); if (d < q.r + 0.7 && d < md) { md = d; m = q; } }
     if (m && h.hands > 0 && m.awake && !(m.safe > 0)) {      // the god hand comes down on it
-      const dmg = Math.max(2, Math.round(this.might(h) * GOD_HAND.hit)); h.hands--; m.hp -= dmg; m.flash = 0.2;
+      const dmg = Math.max(2, Math.round(this.might(h) * GOD_HAND.hit * GOD_HAND.power(h.level)));      // stronger with every level the adventurer has gained h.hands--; m.hp -= dmg; m.flash = 0.2;
       this.emit('smite', { id: m.id, kind: m.kind, x: m.x, y: m.span ? m.y + m.r : m.y, dmg, left: h.hands });
       if (m.rank === 'boss' && !this.flags.bossHalf && m.hp > 0 && m.hp <= m.hpMax / 2) { this.flags.bossHalf = true; this.say('bossHalf'); } else this.say('smite');
       if (m.hp <= 0) this.kill(m);
@@ -682,7 +683,7 @@ export class DungeonRun {
     while (h.xp >= h.xpNext) {
       h.level++; this.stats.levels++;
       const s = heroStats(h.level, h.traits, h.kit, h.mood);
-      h.hpMax = s.hpMax; h.hp = s.hpMax; h.atk = s.atk; h.def = s.def; h.power = powerOf(s, h.weapons, h.potions); h.xpNext = s.xpNext; h.xpFrom = s.xpFrom;      // a new level also restores health
+      h.hpMax = s.hpMax; h.hp = s.hpMax; h.atk = this.limber ? Math.round(s.atk * 1.05 * 10) / 10 : s.atk; h.def = s.def; h.power = powerOf(s, h.weapons, h.potions, false, this.who);      // fresh from exercise still counts h.xpNext = s.xpNext; h.xpFrom = s.xpFrom;      // a new level also restores health
       this.emit('levelUp', { level: h.level, x: h.x, y: h.y }); this.say('levelUp');
     }
     for (const c of this.mates) {
@@ -691,7 +692,7 @@ export class DungeonRun {
       while (c.xp >= c.xpNext) {
         c.level++; c.levels++;
         const s = heroStats(c.level, c.traits, c.kit, c.mood);
-        c.hpMax = s.hpMax; c.hp = s.hpMax; c.atk = s.atk; c.def = s.def; c.power = heroPower({ level: c.level, traits: c.traits, kit: c.kit, mood: c.mood, weapons: c.weapons, potions: c.potions }); c.xpNext = s.xpNext; c.xpFrom = s.xpFrom;
+        c.hpMax = s.hpMax; c.hp = s.hpMax; c.atk = c.limber ? Math.round(s.atk * 1.05 * 10) / 10 : s.atk; c.def = s.def; c.power = heroPower({ level: c.level, traits: c.traits, kit: c.kit, mood: c.mood, weapons: c.weapons, potions: c.potions }); c.xpNext = s.xpNext; c.xpFrom = s.xpFrom;
         this.emit('levelUp', { level: c.level, x: c.x, y: c.y, who: c.mate, name: c.name });
       }
     }
@@ -774,7 +775,7 @@ export class DungeonRun {
       knows: { ...(save.knows || {}) }, learned: {}, x: 0, y: 0, px: 0, py: 0, i: 0, face: 1, state: 'climb', still: false, cd: 0.5 + 0.25 * i, hurt: 0, web: 0, dodge: null, falling: false, out: false, shield: armourOf(save.worn, armourFor(this.level, this.hardness)), levels: 0, gained: 0, free: null, foe: null, armedFor: null,
     };
     if (save.health !== undefined && save.health < 1) c.hp = Math.max(1, Math.round(s.hpMax * save.health));      // they set out as hurt as they were
-    if (save.limber) c.atk = Math.round(c.atk * 1.05 * 10) / 10;
+    if (save.limber) { c.atk = Math.round(c.atk * 1.05 * 10) / 10; c.limber = true; }
     c.power = heroPower(save);
     return c;
   }
@@ -1441,7 +1442,7 @@ export class DungeonRun {
       if (m.timer <= 0) {
         m.state = 'leap'; m.timer = 0; m.fromX = m.x; m.toX = clamp(h.x - m.face * 1.15, m.span[0], m.span[1]);
         this.emit('leap', { id: m.id });
-        if (!h.attack && !h.act && h.web <= 0 && h.hurt <= 0 && this.rand() < 0.4) {       // the adventurer sees it coming
+        if (!h.attack && !h.act && !h.falling && !h.leap && !h.lifted && !h.downed && h.web <= 0 && h.hurt <= 0 && this.rand() < 0.4) {       // the adventurer sees it coming (not in mid-air: a dodge there dropped the way down and left them hanging for good)
           const span = this.nav.span(this.nav.nearestFloor(h.x, h.y));
           const to = clamp(h.x - m.face * 1.9, span[0], span[1]);
           if (Math.abs(to - m.toX) > 1.6) h.dodge = { t: 0, dur: 0.4, from: h.x, to, y: h.y };

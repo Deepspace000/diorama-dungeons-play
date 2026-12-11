@@ -2,6 +2,23 @@
 // by itself the first time it starts after an update. The first entry must be for the version in package.json
 // (tools/game-test.mjs checks). Write it for players: what they will notice, in a line or two each.
 export const NEWS = [
+  { version: '0.0.46', lines: [
+    "Every dungeon run now has 2 god strikes free: with Nudges on, click a creature and your own hand strikes it. The god hand from the trader adds one more strike a run for each level.",
+    "A god strike now lands with a flash, a burst and a big GOD STRIKE!, with the damage in large bold numbers.",
+    "God strikes hit harder for every level the adventurer has gained: 10% more each level.",
+    "The god strikes left are always shown over the pack, with a pink square for each one.",
+    "Fixed: an adventurer could get stuck in mid-air for good if they dodged a boss while jumping down to a ledge.",
+    "Fixed: gems brought home on a run with no gold were paid twice.",
+    "Fixed: a companion knocked out of a run lost what they had left at the dungeon's mouth last time.",
+    "Fixed: the decorations on settled dungeons in town vanished every 10 seconds.",
+    "Fixed: right-clicks and wheel-clicks in a dungeon counted as pointing, and used up god strikes.",
+    "Fixed: poison on a creature carried on after the adventurer went down a floor.",
+    "Fixed: the bonus from exercise was lost at the first level-up in a run.",
+    "Fixed: the Treasure found grade came out too high on Hard and above.",
+    "Fixed: if the computer's clock was put back, runs and rest stood still until it caught up.",
+    "Fixed: the moonlit windows of the Garnet Citadel glowed white, not blue.",
+    "The game frees more of the graphics card's memory as you play, and keeps drawing if one frame goes wrong.",
+  ] },
   { version: '0.0.45', lines: ['In the tavern, everyone at the bar or in bed has their own place. Two adventurers no longer stand on the same spot and flicker.'] },
   { version: '0.0.44', lines: ["The numbers on the loading screen now count up with the bar.", "Windows app: in a joined dungeon there are no more glowing holes between the floors, and no fade when the adventurer goes down. It is all one place.", "Windows app: going down to the next floor, the adventurer and their party slide down the rope, and the view follows them down."] },
   { version: '0.0.43', lines: ["The loading bar now keeps moving the whole time. It fills over about as long as the game took to load last time.", "Fixed: in the Windows app, dungeons opened from the town still showed one floor at a time. All their floors are now joined, as 0.0.42 meant them to be."] },

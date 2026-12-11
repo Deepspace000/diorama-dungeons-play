@@ -253,11 +253,11 @@ export class Game {
     this.works ||= {}; for (const w of Object.values(this.works)) w.left = Math.max(0, w.left - Math.max(0, gone) / BUILD.away);      // builders work on with the game closed, at their own pace
     this.worksAt = now;
     this.closed = gone > 60 ? { from: now - Math.min(gone, AWAY_CAP) * 1000, to: now } : null;      // the stretch counted while it was closed (not saved)
-    if (gone > AWAY_CAP) {
-      const shift = (gone - AWAY_CAP) * 1000;
+    if (gone > AWAY_CAP || gone < 0) {      // below 0: the computer's clock was put back; everything moves back with it, or runs and beds stood still until it caught up
+      const shift = (gone < 0 ? gone : gone - AWAY_CAP) * 1000, from = this.lastSeen + AWAY_CAP * 1000;
       for (const r of this.runs) r.startedAt += shift;
       for (const g of Object.values(this.folk.gardens)) g.at += shift;      // gardens too: time away counts for at most AWAY_CAP
-      for (const h of this.heroes) if (!h.runId && h.doing && h.doing.what === 'rest') { h.tired = Math.max(0, (h.tired || 0) - shift / 3600e3 * 100 / sleepNeed(h)); if (h.tired <= 0.01) { h.tired = 0; h.weary = false; } }      // sleep is real time: what the cap leaves out still counts in bed
+      for (const h of this.heroes) if (shift > 0 && !h.runId && h.doing && h.doing.what === 'rest') { const slept = Math.max(0, Math.min(h.doing.until, now) - from); h.tired = Math.max(0, (h.tired || 0) - slept / 3600e3 * 100 / sleepNeed(h)); if (h.tired <= 0.01) { h.tired = 0; h.weary = false; } }      // sleep is real time: what the cap leaves out still counts in bed
       for (const h of this.heroes) { h.moraleAt += shift; if (h.doing) h.doing.until += shift; if (h.tryingSince) h.tryingSince += shift; if (h.haul) { h.haul.since += shift; h.haul.until += shift; } }
     }
     this.lastSeen = now;
@@ -736,6 +736,7 @@ export class Game {
   // Take monsters off a dungeon's count, at once (pellets) or when a run ends (kills). Returns true if that settled it.
   lower(L, n, at) {
     this.mind(L, at);                                     // wages and traps up to now, under whatever defences stand
+    at = Math.max(at, (this.pop[L] || {}).at || 0);      // runs can end out of order: the count never goes back in time
     const was = popOf(this, L, at), gone = was.n - n < 1, left = gone ? 0 : was.n - n, settledNow = !was.settled && gone;      // less than one monster is none: a few creep back while a run is going on
     this.pop[L] = { n: left, at, settled: was.settled || settledNow, ...(was.once || settledNow ? { once: true } : {}) };
     return settledNow;
@@ -766,7 +767,8 @@ export class Game {
     hero.morale = Math.max(0, Math.min(100, hero.morale + change)); hero.moraleAt = at; this.mark(hero);
     hero.last = { runId: rec.id, levelId: rec.levelId, kind: 'failed', letter: null, at, morale: change, left: null, nowKnown: [], together: true };
     noteRun(hero, { at: Math.round(at), levelId: rec.levelId, kind: 'failed', letter: null, gold: 0, gems: 0, materials: {}, together: true });      // dropped out: a failed job in their record
-    hero.haul = null; hero.banked = null; hero.repeat = null; hero.doing = { what: 'rest', until: at + PATCH_UP * 1000, why: 'patch', retry: null, since: at };
+    hero.haul = hero.stash ? { gold: 0, gems: 0, ...hero.stash, materials: { ...(hero.stash.materials || {}) }, from: rec.levelId, since: at, until: at } : null; hero.stash = null;      // what they left at the mouth last time still comes home
+    hero.banked = null; hero.repeat = null; hero.doing = { what: 'rest', until: at + PATCH_UP * 1000, why: 'patch', retry: null, since: at };
     this.tire(hero, c.outAt || 0); if (hero.weary) this.sleepOff(hero, at);
   }
   finish(rec, result, at) {
@@ -820,7 +822,7 @@ export class Game {
       if (hero.weary) { this.sleepOff(hero, at + walk, solo && result.kind === 'won' ? hero.repeat || null : null); if (!hero.repeat) again = again && false; }      // a full bar: nothing more until they have slept
       if (lead) morale = change;
     });
-    if (!given) { this.gold += result.loot.gold; this.gems += result.loot.gems; }      // nobody left to carry it: it is found at the door
+    if (!crew.some(Boolean)) { this.gold += result.loot.gold; this.gems += result.loot.gems; }      // nobody left to carry it: it is found at the door
     const errands = (result.quests || []).filter((q) => q.got >= q.n).map((q) => q.title);
     const names = crew.filter(Boolean).map((h) => h.name);
     return { runId: rec.id, heroId: rec.heroId, heroName: names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : rec.hero.name, levelName: result.level.name, kind: result.kind, letter: result.letter, gold: result.loot.gold, fame, at,

@@ -149,6 +149,34 @@ export class Hud {
   }
   // ── things the game tells the HUD ──
   say(text, who = 0) { this.bubble = { text, who, lines: wrapText(text, 132), age: 0, hold: Math.max(2.4, 1.2 + text.length * 0.06) }; }      // who: which companion, 0 for the leader
+  strike(wx, wy, dmg) { (this.strikes ||= []).push({ wx, wy, dmg, age: 0 }); }      // the god hand came down: a burst, GOD STRIKE! and the damage, big
+  drawStrikes(c, at, dt, W, H) {
+    const bold = (text, x, y, color, s) => {      // thick letters: a dark edge all round, then the letter twice side by side
+      for (const [dx, dy] of [[-1, 0], [2, 0], [0, -1], [0, 1], [1, -1], [1, 1], [-1, 1], [2, 1]]) drawText(c, text, x + dx * s, y + dy * s, '#1a0820', s, false);
+      drawText(c, text, x, y, color, s, false); drawText(c, text, x + s, y, color, s, false);
+    };
+    for (let i = (this.strikes || []).length - 1; i >= 0; i--) {
+      const k = this.strikes[i]; k.age += dt; const a = k.age;
+      if (a > 1.5) { this.strikes.splice(i, 1); continue; }
+      const [sx, sy] = at(k.wx, k.wy);
+      if (a < 0.12) { c.fillStyle = `rgba(255,240,250,${0.45 * (1 - a / 0.12)})`; c.fillRect(0, 0, W, H); }      // the whole screen flashes
+      if (a < 0.6) {                                   // rays burst out from where it struck
+        const r = 10 + a * 150, fade = 1 - a / 0.6; c.save(); c.translate(sx, sy);
+        for (let n = 0; n < 14; n++) {
+          const ang = n / 14 * Math.PI * 2 + 0.2, len = r * (n % 2 ? 0.6 : 1), w = n % 2 ? 0.07 : 0.11;
+          c.fillStyle = n % 2 ? `rgba(255,90,180,${fade})` : `rgba(255,230,120,${fade})`;
+          c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(ang - w) * len, Math.sin(ang - w) * len); c.lineTo(Math.cos(ang + w) * len, Math.sin(ang + w) * len); c.closePath(); c.fill();
+        }
+        c.fillStyle = `rgba(255,255,255,${fade})`; c.beginPath(); c.arc(0, 0, 6 + a * 30, 0, Math.PI * 2); c.fill(); c.restore();
+      }
+      const show = a < 1.3 || Math.floor(a * 30) % 2, pop = a < 0.08 ? 4 : 3, lift = Math.round(a * 10);
+      if (!show) continue;
+      const t = 'GOD STRIKE!', tw = textWidth(t, pop), tx = Math.max(4, Math.min(W - tw - 6, sx - Math.round(tw / 2))), ty = Math.max(4, sy - 62 - lift);
+      bold(t, tx, ty, a < 0.08 ? '#ffffff' : '#ffd84a', pop);
+      const d = `-${k.dmg}`, ds = a < 0.1 ? 5 : 4, dw = textWidth(d, ds), dx = Math.max(4, Math.min(W - dw - 6, sx - Math.round(dw / 2)));
+      bold(d, dx, ty + 8 * pop + 4, a < 0.1 ? '#ffffff' : '#ff5ab4', ds);
+    }
+  }
   float(text, wx, wy, color, big = false) { this.floats.push({ text, wx: wx + (Math.random() - 0.5) * 0.3, wy, color, big, age: 0 }); }
   // notes: extra lines under the loot, each { text, color }
   showReport(result, buttons, notes = []) { this.report = { result, buttons, age: 0, shown: 0, notes: notes.flatMap((n) => wrapText(n.text, 222).map((text) => ({ text, color: n.color }))) }; }
@@ -157,7 +185,7 @@ export class Hud {
   // A box of advice that waits for any key. Hints are turned off in Settings, on the title screen.
   // floating: it sits near the top while the game carries on under it, types itself out, and closes itself after a while.
   showHint(text, prompt = touch.on ? 'Tap to start' : 'Press any key to start', floating = false) { this.hint = { text, prompt, floating, age: 0 }; }
-  startRun() { this.hint = null; if (this.shrink) { this.shrink = 0; this.resize(...this.css); } this.report = null; this.naming = null; this.titleT = 0; this.floats = []; this.bubble = null; this.gauges = {}; this.warnT = 0; }
+  startRun() { this.hint = null; if (this.shrink) { this.shrink = 0; this.resize(...this.css); } this.report = null; this.naming = null; this.titleT = 0; this.floats = []; this.strikes = []; this.bubble = null; this.gauges = {}; this.warnT = 0; }
   warn() { this.warnT = 6; }
   beaten() { this.streak = (this.streakT > 0 ? this.streak : 0) + 1; this.streakT = 2.6; }      // one more down, and how many that makes without a pause
   banner(text) { this.bannerText = text; this.bannerT = 3.2; }
@@ -322,6 +350,7 @@ export class Hud {
         const [sx, sy] = at(f.wx, f.wy + f.age * 0.9 + (f.age < 0.12 ? f.age * 2.5 : 0.3)), s = f.big ? 2 : 1;
         if (f.age < 0.95 || Math.floor(f.age * 30) % 2) drawText(c, f.text, sx - Math.round(textWidth(f.text, s) / 2), sy, f.color, s);
       }
+      this.drawStrikes(c, at, dt, W, H);
       if (view.tip && !this.report) this.creatureNote(view.tip, at, W, H);
       // what the adventurer is saying
       if (this.bubble) {
@@ -448,8 +477,17 @@ export class Hud {
     const full = items.length >= h.slots, label = `Pack ${Math.min(items.length, h.slots)}/${h.slots}`;
     drawText(c, label, x0, y - 10, full ? '#ff8a6a' : '#cfc8e8');
     if (can) { const text = h.auto ? 'auto' : 'by hand'; this.button('pack:auto', text, x0 - textWidth(text) - 12, y, h.auto ? undefined : { fill: 'rgba(90,60,20,0.92)', edge: '#ffcb52', color: '#fff2a8' }); }
-    if (tip) drawText(c, tip, Math.max(4, W - 8 - textWidth(tip)), y - 22, '#fff2a8');
-    else if (h.handsMax) { const t = `God hand ${h.hands}/${h.handsMax}`; drawText(c, t, Math.max(4, W - 8 - textWidth(t)), y - 22, h.hands ? '#ff8ad0' : '#8f88aa'); }      // strikes of the god hand left this run, on the line above the pack's own label
+    if (h.handsMax) {      // strikes of the god hand left this run, always shown on the line above the pack's label: a pink square for each one left
+      const t = `God hand ${h.hands} left`, pips = h.handsMax * 8, x = Math.max(4, W - 8 - pips - 5 - textWidth(t));
+      drawText(c, t, x, y - 22, h.hands ? '#ff8ad0' : '#8f88aa');
+      for (let i = 0; i < h.handsMax; i++) {
+        const px = x + textWidth(t) + 5 + i * 8, on = i < h.hands;
+        c.fillStyle = 'rgba(8,4,16,0.85)'; c.fillRect(px - 1, y - 23, 8, 9);
+        c.fillStyle = on ? '#ff5ab4' : '#4a3a5a'; c.fillRect(px, y - 22, 6, 7);
+        if (on) { c.fillStyle = 'rgba(255,255,255,0.45)'; c.fillRect(px, y - 22, 6, 2); }
+      }
+    }
+    if (tip) drawText(c, tip, Math.max(4, W - 8 - textWidth(tip)), h.handsMax ? y - 34 : y - 22, '#fff2a8');
   }
   // The note over a creature the pointer is on: its name and health, what hurts it most, what glances off it,
   // and whether this adventurer knows that and carries the weapon for it.

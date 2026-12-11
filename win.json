@@ -1,5 +1,5 @@
 {
- "version": "0.0.45",
+ "version": "0.0.46",
  "shell": 1,
  "files": {
   "boot.js": [
@@ -179,8 +179,8 @@
    1220
   ],
   "src/dungeon.js": [
-   "2807d72a6be6e095a2d089948a9349b376842cefbf2dfca59086d18bbf9dca3f",
-   54191
+   "bd629c3d8287886a230fe8e7af84aaa3346df03b26bc7750bb4e208948c97b8a",
+   54839
   ],
   "src/folkart.js": [
    "cbc67ac505214e0649eadea74695deff9cd0257e14507a43b36c27988253e688",
@@ -251,8 +251,8 @@
    5698
   ],
   "src/game/state.js": [
-   "095a6493c210a33e0db1753d9008adc569dbe8eef22cc92af07396b29fea43ea",
-   80819
+   "ed4485e17e50b0f60df58472b6aeba47a64d3dbddb5d938dc4d17fa09c881965",
+   81457
   ],
   "src/game/talk.js": [
    "99fb2e1049aea3f53487a561a02f1491abefcc29ed466c486de663113b7f58f4",
@@ -275,8 +275,8 @@
    2164
   ],
   "src/guide.js": [
-   "9465a80d5478095351d3b5ed346a771aa54d9b6c7493adf4d0ea0d1f80c00f01",
-   28974
+   "3eaed134020f441e128988355692a371d098dec7784571c8887257066357ed2a",
+   29183
   ],
   "src/guidewin.js": [
    "e40b0965ce5190c1fc19477ab13c692440207dbefa2bef980c7f39f8d52b04b9",
@@ -291,8 +291,8 @@
    22716
   ],
   "src/hud.js": [
-   "1632b1b1bc9ec37cd6cbc1ae6d070650364564b0e1893240afb38faa5549bafe",
-   51274
+   "3bd884bfd363d805e11458e63d1f8f79e4fcc7a3571632a0a85f5b8bde700f40",
+   54066
   ],
   "src/index.html": [
    "3ac94be2a4c1ef77e74b776d571581a648c27c5ddc718615ff98eb4377994d6f",
@@ -323,8 +323,8 @@
    3044
   ],
   "src/news.js": [
-   "14ec3eccd297630515c0698120374550faae74fd17e030786fcfe396d06d8473",
-   19471
+   "51d083de6a9f772a14fca1a200240a4e65baf142f835a8d59e05f9cbf2af0c28",
+   21012
   ],
   "src/pace.js": [
    "2e4309a8722cb878c8eb5332c2485377be660851686e4d7fd164f66e7f9b8d88",
@@ -363,8 +363,8 @@
    7369
   ],
   "src/sim/gear.js": [
-   "3856798914d18709f726450fcd7cbb8180ace16447bff3b5a1a36e7d4843476e",
-   28313
+   "c16b6c4b263db4032cefe5245e3734ec0ebb3221e5dae19da8d524b94be6fe8a",
+   28464
   ],
   "src/sim/gen.js": [
    "2124f2586a6fcbeaf86c50493b47e0cc59508c53e00ef2d136b68bc37d81488a",
@@ -383,8 +383,8 @@
    19954
   ],
   "src/sim/run.js": [
-   "819976334cb47183aa0ba732031a8b39ef0b9c0f6384c7e071ac82bf53450d6c",
-   129080
+   "4e6a84d20986d3c1b57dadcec6f68d4821bc1b809474f26db0a5597643739c4b",
+   129832
   ],
   "src/sprite.js": [
    "f9c64672e32ab053d824260416eb98c447e7dcba02fc4410a7242b6d9918ecdc",
@@ -423,16 +423,16 @@
    9850
   ],
   "src/townwin.js": [
-   "62a061138bee12720de85da26f893d942ad0fb5d907fc5a656942c96f274d894",
-   194935
+   "1708b9f8c7882d1ae52a43ccac6747c9e0057b64c505803cb6a98435865c8078",
+   195026
   ],
   "src/trapview.js": [
    "13faf86548eb9638b4de45cdd22a8ea1febb773ac040633bb565447a105d192b",
    7718
   ],
   "src/view.js": [
-   "ec85ea02b18a5d2d7daca63f2d63c7144fe7a9efa1691cf30e0183e53a72886f",
-   38258
+   "1906a094bba9d61a9d5ddffdfc0fa9bb4adaafa32bd4c60d5f7d1944a497671f",
+   38438
   ],
   "src/village.js": [
    "ec750894bc4b5091a165f5b76d5d5364e10930503169b27c7a2efba99d0b8a4a",
@@ -443,16 +443,16 @@
    1218
   ],
   "src/visit.js": [
-   "d34a3b92a140c8451ca89a49d10fe7251349063014f3b72661f12793e95b3778",
-   29601
+   "89ba93a049375edeb46cdb218da6e72ac592e9d86a857f434e79b482f4baf759",
+   29660
   ],
   "src/webdesk.js": [
    "c2a83d5d528d687aaa8b893476b75d3a7afb08d7776810f492b2f27520946e14",
    6371
   ],
   "src/world.js": [
-   "da2e2351b1e3f11fb69d44d6fa89b41f7c124f2fe2bd8eda44d6d2a33125e8a2",
-   51184
+   "9d7e40726a945f3898daf500734d94c6e55c97446a85d65b51cdd19fb79cd8c5",
+   51308
   ],
   "assets/blocks/bark.png": [
    "bcf6c4d5c6144ad92c7f04ffc3a08067e36b8bfcefb5e72c8ed62533363a3587",
@@ -3615,7 +3615,7 @@
    39153
   ],
   "package.json": [
-   "bc556cf04825f4c24246cfa5cee7f2709240aabb8a65b03fce64a019c16c7d56",
+   "b4aac523ba10c071ad773fb4bb7cf1cd20dd4b4620481487eb2431004b36784c",
    190
   ]
  }
