@@ -9,11 +9,13 @@ import { PITCHES } from './posters.js';
 import { SHOPS } from './buildings.js';
 import { WENT, STYLE, VOICE, KIN } from './conduct.js';
 import { TAVERN_TALK, HOME_AGAIN, AT_PLACE, THANKS, SAYINGS, TALES } from './talk.js';
+import { VISIT_TALK, VILLAGER_TALK, VISIT_VOICE } from './visittalk.js';
 import OWN from './ownscript.js';
 
 export const BOOKS = {
   barks: BARKS, voice: VOICE_LINES, kin: KIN_LINES, weak: WEAKNESS_LINES, town: { talk: TAVERN_TALK }, home: HOME_AGAIN, place: AT_PLACE, thanks: THANKS, say: SAYINGS,
   quest: QUESTS, giver: GIVERS, shop: SHOPS, poster: PITCHES, went: WENT, style: STYLE, manner: VOICE, folk: KIN, tale: TALES,
+  visit: VISIT_TALK, visitvoice: VISIT_VOICE, dungeonfolk: VILLAGER_TALK,      // on a visit to a settled dungeon
 };
 // single pieces of text, which can be changed but not added to
 const FIELDS = /^(say\/\w+|quest\/\w+\/(ask|thanks)|giver\/\w+\/none|shop\/\w+\/(hello|sold)|poster\/\w+\/[01]\/(head|body))$/;

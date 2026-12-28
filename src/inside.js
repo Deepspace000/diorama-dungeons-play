@@ -335,9 +335,9 @@ export function dressInside(c) {
   // order of allocation: big and narrow pieces first, then gardens in what is left
   const hubRun = order[0], onBusy = busy && hubRun;
   if (N >= 7) { const a = place(3.1, 3.2, 'piece', (r) => r.houses > 0 || !runs.some((q) => q.houses)); if (a) archway(a.x, a.y, -0.18, Math.min(2.0, clearOver(a.r, a.x) - 1.3)); }
-  if (N >= 5 && onBusy) { const a = place(1.8, 2.5, 'piece', (r) => r === hubRun || r.houses > 0); if (a) fountain(a.x, a.y); }
-  if (N >= 6) { const a = place(0.9, 2.4, 'piece', (r) => r.houses > 0 || !runs.some((q) => q.houses)); if (a) statue(a.x, a.y); }
-  if (N >= 4) { const nb = runs.some((r) => r.houses) ? 2 : 1; for (let i = 0; i < nb; i++) { const a = place(1.6, 1.4, 'piece'); if (a) { bench(a.x, a.y); const l = place(0.5, 2.0, 'piece', (r) => r === a.r); if (l) lampPost(l.x, l.y); } } for (let i = 0; i < 2; i++) { const l = place(0.5, 2.0); if (l) lampPost(l.x, l.y); } }
+  if (N >= 5 && onBusy) { const a = place(1.8, 2.5, 'piece', (r) => r === hubRun || r.houses > 0); if (a) { fountain(a.x, a.y); (c.things || []).push({ kind: 'fountain', x: a.x, y: a.y }); } }
+  if (N >= 6) { const a = place(0.9, 2.4, 'piece', (r) => r.houses > 0 || !runs.some((q) => q.houses)); if (a) { statue(a.x, a.y); (c.things || []).push({ kind: 'statue', x: a.x, y: a.y }); } }
+  if (N >= 4) { const nb = runs.some((r) => r.houses) ? 2 : 1; for (let i = 0; i < nb; i++) { const a = place(1.6, 1.4, 'piece'); if (a) { bench(a.x, a.y); (c.things || []).push({ kind: 'bench', x: a.x, y: a.y }); const l = place(0.5, 2.0, 'piece', (r) => r === a.r); if (l) lampPost(l.x, l.y); } } for (let i = 0; i < 2; i++) { const l = place(0.5, 2.0); if (l) lampPost(l.x, l.y); } }
   if (N >= 7) {
     for (const L of ladders) { const r = runs.find((q) => Math.abs(q.y - L.y) <= 1 && q.a <= L.x - 1 && q.b >= L.x + 1); if (!r || clearOver(r, L.x) < 2.6) continue; const lx = L.x; if (r.res.some((q) => lx + 1.05 > q[0] && lx - 1.05 < q[1])) continue; gateway(lx, r.y, -0.14, 2.1); r.res.push([lx - 1.3, lx + 1.3, 'gate']); }
     let ends = 0; for (const r of order) { if (ends > 1 || r.n < 4) continue; const gs = gapsOf(r, 2.6, 2.5, r.res); if (!gs.length) continue; const [s] = gs[0]; gateway(s + 1.3, r.y, -0.14, 2.1); r.res.push([s, s + 2.6, 'gate']); ends++; }

@@ -509,6 +509,13 @@ export class Game {
       if (hero.runId || this.gold < REWARD.cost || hero.morale >= 99.5 || rewardWait(hero, now) > 0) return false;
       this.gold -= REWARD.cost; hero.morale = Math.min(100, hero.morale + REWARD.morale); hero.rewardedAt = now; this.mark(hero); note(hero, now, `Was given ${REWARD.cost} gold as a reward. Cheered up.`); return true;
     }
+    // visit: (heroId, dungeon) off to look round a settled dungeon: health mends faster there than in bed, and morale goes up a little.   visithome: (heroId) back again
+    if (what === 'visit') {
+      const L = Number(args[1]); if (!DUNGEONS[L] || !popOf(this, L, now).settled || hero.runId || hero.haul || hero.weary) return false;
+      const d = hero.doing && hero.doing.until > now ? hero.doing : null; if (d && d.what !== 'rest' && !(d.what === 'visit' && d.where !== L)) return false;
+      hero.repeat = null; hero.treat = null; hero.doing = { what: 'visit', where: L, until: now + ACTIVITIES.visit.seconds * 1000, why: 'visit', retry: null, since: now }; return true;
+    }
+    if (what === 'visithome') { if (!hero.doing || hero.doing.what !== 'visit') return false; pastime(hero, hero.doing, now); hero.doing = null; return true; }
     if (what === 'treat') {
       if (hero.runId || hero.haul) return false;        // time off needs them here in town
       const d = hero.doing && hero.doing.until > now ? hero.doing : null;
@@ -555,7 +562,7 @@ export class Game {
     if (hero.runId) return { ok: false, why: `${hero.name} is already out.` };
     if (hero.haul && againWhy([hero], levelId, now)) return { ok: false, why: `${hero.name} is still on the way to the pot.` };      // but they may turn round and go back down the same dungeon
     const d = hero.doing;
-    if (d && d.until > now && d.what !== 'rest') return { ok: false, why: `${hero.name} is busy: ${ACTIVITIES[d.what].doing.toLowerCase()}.` };
+    if (d && d.until > now && d.what !== 'rest' && d.what !== 'visit') return { ok: false, why: `${hero.name} is busy: ${ACTIVITIES[d.what].doing.toLowerCase()}.` };
     if (hero.morale < MORALE.spent) return { ok: false, why: `${hero.name} is worn out and needs rest.` };
     if (hero.weary) { const h = sleepLeft(hero); return { ok: false, why: `${hero.name} is too tired, and must sleep for ${h >= 1 ? `${Math.ceil(h * 2) / 2} more hours` : `${Math.max(1, Math.ceil(h * 60))} more minutes`}.` }; }
     if (popOf(this, levelId, now).settled) return { ok: false, why: `${DUNGEONS[levelId].name} is settled. There are no monsters left to fight.` };
@@ -669,6 +676,7 @@ export class Game {
         if (now < hero.haul.until) { hero.moraleAt = now; break; }
         hero.moraleAt = Math.max(hero.moraleAt, hero.haul.until); this.bank(hero); continue;
       }
+      if (hero.doing && hero.doing.what === 'visit' && !popOf(this, hero.doing.where, now).settled) { pastime(hero, hero.doing, hero.moraleAt); hero.doing = null; }      // the monsters came back: everybody out
       const d = hero.doing, t = hero.moraleAt;
       if (d) {
         const end = Math.max(t, Math.min(now, d.until));

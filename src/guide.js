@@ -151,7 +151,9 @@ export const TOPICS = [
     }),
   ] },
   { id: 'settled', name: 'Settled dungeons', colour: '#5a8a2a', icon: 'fl:foxgloves', build: () => [
-    { t: 'A dungeon with no monsters left is settled. Nobody can be sent there. Villagers move in: press Visit on its card to see them at home.' },
+    { t: 'A dungeon with no monsters left is settled. There is nobody to fight there. Villagers move in: press Visit on its card to see them at home.' },
+    { t: `In the Visit window, press an adventurer\'s name to bring them along for ${mins(ACTIVITIES.visit.seconds)}. Their health comes back faster than in bed, and their morale goes up a little. Send home ends the visit.` },
+    { t: 'Visitors walk about by themselves. Click anything, such as a house, a shop, a villager, an animal, a flower or a ladder, and the nearest visitor goes over to look. Villagers and shopkeepers answer them.' },
     { t: `Monsters creep back in. Without defences a dungeon fills again in ${CREEP.perLevel} hours for each of its levels. Once ${pc(CREEP.overrun)} of them are back it is overrun and open again.` },
     { h: 'Defences' },
     { t: 'Bought on the dungeon\'s card. Dearer for the deeper dungeons.' },

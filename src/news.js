@@ -2,6 +2,12 @@
 // by itself the first time it starts after an update. The first entry must be for the version in package.json
 // (tools/game-test.mjs checks). Write it for players: what they will notice, in a line or two each.
 export const NEWS = [
+  { version: '0.0.48', lines: [
+    "Adventurers can visit settled dungeons. Open the dungeon's card, press Visit, then press an adventurer's name to bring them along for 5 minutes.",
+    "On a visit, health comes back faster than in bed, and morale goes up a little.",
+    "Visitors walk about and look at things. Click anything in the dungeon and the nearest visitor goes over to look at it.",
+    "Every village in a settled dungeon now has a shop: a bakery, hat shop, lamp shop, greengrocer or curio shop. Shopkeepers and villagers talk to visitors.",
+  ] },
   { version: '0.0.47', lines: ["Fixed: the game froze when an adventurer gained a level in a dungeon. This came in with 0.0.46.", "Fixed: god strikes did no harm and never ran out. They do now.", "Every dungeon run now has 3 god strikes free. Each level of the god hand from the trader adds one more."] },
   { version: '0.0.46', lines: [
     "Every dungeon run now has 2 god strikes free: with Nudges on, click a creature and your own hand strikes it. The god hand from the trader adds one more strike a run for each level.",

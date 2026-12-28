@@ -9,6 +9,7 @@ import { Bricks } from './town.js';
 import { rng } from './sim/rng.js';
 import { tone } from './country.js';
 import { dressInside } from './inside.js';
+import { DUNGEON_SHOPS, shopOn } from './game/visittalk.js';
 
 // Cool dungeons (teal, violet) get warm roofs and warm walls; warm ones (peach, rose, amber) get cool roofs and pale walls, so a house never melts into its stone
 const COOL = new Set(['cistern', 'lilac', 'glowcap', 'web', 'spore']);
@@ -60,10 +61,11 @@ export const villageFor = (spots, count, dungeonId, floorIndex, theme, extra = {
   const free = spots.filter((s) => !taken.some(([tx, ty]) => Math.abs(ty - s.y) < 1.5 && Math.abs(tx + 0.5 - s.x) < 2.4));
   return makeVillage(free.slice(0, count), dungeonId, floorIndex, theme, { ...extra, taken });
 };
+const clamp1 = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 export function makeVillage(spots, dungeonId, floorIndex, theme, extra = {}) {
   const N = extra.N || 0;
   const cool = COOL.has(theme), ROOFS = cool ? WARM_ROOFS : COOL_ROOFS, WALLS = cool ? WARM_WALLS : COOL_WALLS;
-  const R = rng(dungeonId * 977 + floorIndex * 31 + 11), B = new Bricks(R), glass = [], lights = [], halos = [], info = { houses: [], chimneys: [], runs: [] };
+  const R = rng(dungeonId * 977 + floorIndex * 31 + 11), B = new Bricks(R), glass = [], lights = [], halos = [], info = { houses: [], chimneys: [], runs: [], shop: null, things: [] };
   const put = (m, x, y, z, w, h, d, op) => B.add(m, x, y, z, w, h, d, op);
   const lamp = (hex, x, y, z, power, range, size) => { lights.push({ color: new THREE.Color(hex), x, y, z, power, range }); halos.push({ color: hex, x, y, z: z - 0.1, size }); };
   const bloom = (x, y, z, big = 1) => { const h = (0.14 + R() * 0.16) * big, c = BLOOM[Math.floor(R() * BLOOM.length)]; put('leaves_pale', x, y + h / 2, z, 0.05, h, 0.05, { plain: true, tint: dim(GREEN, R, 0.75) }); put('leaves_pale', x, y + h + 0.04, z, 0.13, 0.1, 0.13, { plain: true, tint: dim(c, R, 0.9) }); };
@@ -137,6 +139,16 @@ export function makeVillage(spots, dungeonId, floorIndex, theme, extra = {}) {
     }
     // flowers scattered along the front of the house
     for (let k = 0; k < 9; k++) { const fx = s.x - w / 2 - 0.2 + R() * (w + 0.4); if (fx > s.a + 0.15 && fx < s.b - 0.15 && Math.abs(fx - doorX) > 0.5) bloom(fx, y0, zf + 0.1 + R() * 0.26); }
+    if (n === 0 && extra.shop !== false) {                    // the first house on a floor is a shop: a striped awning over its window, a counter of goods, a board with its colours over the door
+      const id = shopOn(dungeonId, floorIndex), q = DUNGEON_SHOPS[id], wy = y0 + 0.1 + wh * (kind === 1 ? 0.28 : 0.58), cy = Math.min(wy + 0.42, top + 0.02);
+      for (let k = 0; k < 7; k++) for (let j = 0; j < 3; j++) put(q.awning[k % 2], winX - 0.6 + k * 0.2, cy - j * 0.07, zf + 0.12 + j * 0.16, 0.2, 0.05, 0.17, flat);
+      for (let k = 0; k < 7; k++) put(q.awning[k % 2], winX - 0.6 + k * 0.2, cy - 0.21, zf + 0.53, 0.2, 0.1, 0.03, flat);
+      put('planks', winX, y0 + 0.44, zf + 0.46, 1.25, 0.07, 0.4, { tint: [1.15, 0.95, 0.8] }); put('planks', winX, y0 + 0.21, zf + 0.46, 1.1, 0.4, 0.3, { tint: [0.9, 0.7, 0.55] });
+      for (let k = 0; k < 7; k++) { const h = 0.09 + (k % 3) * 0.035; put(q.goods[k % q.goods.length], winX - 0.48 + k * 0.16, y0 + 0.48 + h / 2, zf + 0.4 + (k % 2) * 0.13, 0.12, h, 0.12, flat); }
+      put(DARK, doorX, y0 + 1.36, zf + 0.12, 0.66, 0.24, 0.05, flat); for (let k = 0; k < 3; k++) put(q.goods[k], doorX - 0.18 + k * 0.18, y0 + 1.36, zf + 0.16, 0.12, 0.12, 0.03, flat);
+      lamp('#ffd9a0', winX, y0 + 0.75, zf + 0.9, 1.1, 3.4, 1.0);
+      info.shop = { id, name: q.name, x: winX, y: y0, keeperX: clamp1(winX + (doorX > winX ? 1 : -1) * 0.95, s.a + 0.4, s.b - 0.4) };
+    }
     info.houses.push({ x: s.x, y: y0, w, doorX, a: s.a + 0.4, b: s.b - 0.4, kind });
   });
   // between neighbouring houses on one floor: a lantern post with flowers round its foot, so the street reads as one place
@@ -151,6 +163,6 @@ export function makeVillage(spots, dungeonId, floorIndex, theme, extra = {}) {
     }
   }
   for (const r of new Map(spots.map((s) => [s.y * 1000 + s.a, s])).values()) info.runs.push({ y: r.y, a: r.a + 0.4, b: r.b - 0.4 });
-  if (extra.floor && extra.dress !== false) info.focus = dressInside({ put, lamp, glass, light: (col, x, y, z, power, range) => lights.push({ color: col, x, y, z, power, range }), floor: extra.floor, dungeonId, floorIndex, theme, houses: info.houses, taken: extra.taken || [], N, busy: !!extra.busy });
+  if (extra.floor && extra.dress !== false) info.focus = dressInside({ put, lamp, glass, light: (col, x, y, z, power, range) => lights.push({ color: col, x, y, z, power, range }), floor: extra.floor, dungeonId, floorIndex, theme, houses: info.houses, things: info.things, taken: extra.taken || [], N, busy: !!extra.busy });
   return { bricks: B, glass, lights, halos, info };
 }

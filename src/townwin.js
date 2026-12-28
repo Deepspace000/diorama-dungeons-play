@@ -172,6 +172,7 @@ function toYard(a) { const back = wayBack(a); a.spot = freeSpot(a); walk(a, [...
 const doingNow = (hero, now = Date.now()) => (hero && hero.doing && hero.doing.until > now ? hero.doing : null);
 // While you are buying for somebody with nothing else to do, they go along to the shop.
 const shoppingAt = (hero) => (hero && chosen && chosen.id === 'shop' && chosen.heroId === hero.id && state.built[chosen.shop] && !hero.runId && !hero.haul && !doingNow(hero) ? chosen.shop : null);
+const visiting = (hero, now = Date.now()) => { const d = doingNow(hero, now); return d && d.what === 'visit' && !hero.runId ? d : null; };      // off looking round a settled dungeon (src/visit.js), so not in town
 const placeOf = (d) => (d ? (ACTIVITIES[d.what] || ACTIVITIES.rest).at : null);
 function wanderTo(a, hero) {
   const likes = [...(LIKES[hero.voice] || []), ...(state.found || []).filter((k) => hero.voice !== 'scared' && town.strolls[k])].filter((k) => town.strolls[k] || (state.built && state.built[k] && town.places[k]));
@@ -197,6 +198,7 @@ function makeActor(hero, arriving) {
   const a = { id: hero.id, sprite, shadow, x: 0, z: 0, way: [], mode: 'home', spot: undefined, wait: 4 + Math.random() * 8, line: null, hidden: false, within: false, goal: null };
   a.spot = freeSpot(a);
   if (hero.runId) { a.mode = 'away'; a.hidden = true; [a.x, a.z] = town.wayToCave[3]; const r = state.runs.find((q) => q.id === hero.runId); a.dungeon = r ? r.levelId : 1; }
+  else if (visiting(hero)) { a.mode = 'away'; a.hidden = true; [a.x, a.z] = town.wayToCave[3]; a.dungeon = visiting(hero).where; }
   else if (hero.haul) { a.mode = 'hauling'; a.dungeon = hero.haul.from; }                              // on the trail home with what they found
   else if (arriving) { [a.x, a.z] = town.roadIn[0]; a.way = [...town.roadIn.slice(1).map((p) => p.slice()), town.spots[a.spot]]; a.mode = 'walking'; }      // new arrivals come up the road
   else {                                                                     // already here: wherever what they are doing has them
@@ -218,6 +220,7 @@ function say(a, words, idle = false) {
 function goTo(id) {
   const hero = state.heroes.find((h) => h.id === id), a = actors.get(id); if (!hero || !a) return;
   if (hero.runId) { openFrame(hero.runId, 'dock'); return; }
+  if (visiting(hero)) { const L = visiting(hero).where; openFrame('visit' + L, 'float', L); return; }
   if (a.within) { if (place !== 'inside') go('inside'); } else { if (place === 'inside') go('outside'); follow = id; zoomTo = Math.max(zoomTo, 2); }
   chosen = { ...person(id), top: false };
 }
@@ -240,14 +243,15 @@ function sync(first) {
   for (const id of [...actors.keys()]) if (!state.heroes.some((h) => h.id === id)) { const a = actors.get(id); scene.remove(a.sprite.group, a.shadow); actors.delete(id); }      // someone let go
   for (const hero of state.heroes) {
     const a = actors.get(hero.id) || makeActor(hero, !first);
-    if (hero.runId && a.mode !== 'away') {                                      // down the dungeon from the moment the run starts, so gone from here at once
-      const r = state.runs.find((q) => q.id === hero.runId); a.dungeon = r ? r.levelId : 1;
+    const out = visiting(hero);
+    if ((hero.runId || out) && a.mode !== 'away') {                                      // down the dungeon from the moment the run starts, so gone from here at once
+      const r = state.runs.find((q) => q.id === hero.runId); a.dungeon = r ? r.levelId : out ? out.where : 1;
       if (a.shown && place === 'outside') sparks.burst(a.x, 0.7, a.z, [1.1, 1.0, 0.8], { count: 12, speed: 1.1, up: 1.2, life: 0.7 });
       Object.assign(a, { mode: 'away', hidden: true, within: false, goal: null, roam: null, post: null, path: null, way: [], line: null });
     } else if (!hero.runId && hero.haul && a.mode !== 'hauling') {              // out of the dungeon: straight to the pot with what they carry
       a.mode = 'hauling'; a.hidden = false; a.within = false; a.goal = null; a.roam = null; a.post = null; a.way = []; a.path = null; a.dungeon = hero.haul.from;
       const pool = HOME_AGAIN[(hero.last && hero.last.kind) || 'won']; say(a, pool[Math.floor(Math.random() * pool.length)]);
-    } else if (!hero.runId && !hero.haul && a.mode === 'away') {    // home with nothing to carry (it was all tipped in while nobody watched)
+    } else if (!hero.runId && !hero.haul && !out && a.mode === 'away') {    // home with nothing to carry (it was all tipped in while nobody watched)
       a.hidden = false; a.within = false; a.goal = null; a.mode = 'walking'; a.roam = null; [a.x, a.z] = [town.pot.x + 0.95, town.pot.z + 0.55];
       a.spot = freeSpot(a); a.way = [town.spots[a.spot]];
     }
@@ -438,7 +442,7 @@ function statusOf(h, s, now) {
   let status = !a || a.within || a.goal === 'in' ? 'At the tavern' : a.post && SHOPS[a.post] ? `At the ${BUILDINGS[a.post].name.toLowerCase()}` : a.roam ? 'Out for a stroll' : 'In the yard', color = '#9fe8d8';
   if (runRec) { const t = Math.max(0, (now - runRec.startedAt) / 1000); status = t > 0 ? `${lead ? `With ${lead.name}: ` : ''}${DUNGEONS[runRec.levelId].name}  ${!lead && runRec.status && runRec.status.floors > 1 ? `${runRec.status.floor}/${runRec.status.floors}  ` : ''}${clock(t)}` : 'Getting ready'; color = '#ffcb52'; if (live && live.out) { status = 'Out of it: waiting up top'; color = '#ff8a8a'; } }
   else if (h.haul) { status = `${h.haul.gold ? `To the pot with ${h.haul.gold} ●` : 'Coming home empty-handed'}  ${clock(Math.max(0, h.haul.until - now) / 1000)}`; color = '#ffcb52'; }
-  else if (d) { status = `${h.weary ? 'Asleep, worn out' : d.why === 'patch' ? 'Being patched up' : d.why === 'mend' ? 'Recuperating' : (ACTIVITIES[d.what] || ACTIVITIES.rest).doing}  ${clock((d.until - now) / 1000)}`; color = '#c98bff'; }
+  else if (d) { status = `${h.weary ? 'Asleep, worn out' : d.why === 'patch' ? 'Being patched up' : d.why === 'mend' ? 'Recuperating' : d.what === 'visit' && DUNGEONS[d.where] ? `Visiting ${DUNGEONS[d.where].name}` : (ACTIVITIES[d.what] || ACTIVITIES.rest).doing}  ${clock((d.until - now) / 1000)}`; color = '#c98bff'; }
   else if (h.morale < MORALE.spent) { status = 'Worn out'; color = '#ff8a8a'; }
   else if (mending) { status = 'Recuperating'; color = '#7dffb0'; }
   if (!runRec && !h.haul && isDrunk(h, now)) status += `  drunk ${clock((h.drunkUntil - now) / 1000)}`;
@@ -1169,28 +1173,29 @@ class TownHud extends Hud {
     this.buttons.push({ id: 'nothing', x, y, w, h });
   }
   card(site, s, now, W, H, view) {
-    const c = this.ctx, w = site.id === 'pot' ? 196 : 270, lines = [], buttons = []; let who = null, crew = [], after = [], levels = null;
+    const c = this.ctx, w = site.id === 'pot' ? 196 : site.dungeon && popOf(s, site.dungeon, now).settled ? Math.max(270, Math.min(400, W - 210)) : 270, lines = [], buttons = []; let who = null, crew = [], after = [], levels = null;
     if (site.dungeon) {
       const L = DUNGEONS[site.dungeon], cl = s.clears[site.dungeon], P = ratingOf(L), open = hardestOpen(cl, s), set = hardOf(L.id), finds = Object.keys(FOUND_AT).filter((k) => FOUND_AT[k].includes(L.id));
       lines.push(...wrapText(L.blurb, w - 20));
       const pop = popOf(s, site.dungeon, now);
-      if (pop.settled) { lines.push(...wrapText(`Settled: no monsters left, so nobody can be sent. ${pop.tower ? (pop.eta === Infinity ? `The guards are keeping the monsters out. ${pop.back} are back.` : `Monsters are creeping back: ${pop.back} so far. At ${pop.overrunAt} it is overrun and can be cleared again, in about ${hoursText(pop.eta)}.`) : pop.guarded ? 'The guards are keeping the monsters out.' : 'Monsters are creeping back, but nobody is watching. A lookout tower would show how many.'}`, w - 20)); lines.push(...wrapText(villageLine(s, site.dungeon, now), w - 20)); }
+      if (pop.settled) { lines.push(...wrapText(`Settled: no monsters left to fight. ${pop.tower ? (pop.eta === Infinity ? `The guards are keeping the monsters out. ${pop.back} are back.` : `Monsters are creeping back: ${pop.back} so far. At ${pop.overrunAt} it is overrun and can be cleared again, in about ${hoursText(pop.eta)}.`) : pop.guarded ? 'The guards are keeping the monsters out.' : 'Monsters are creeping back, but nobody is watching. A lookout tower would show how many.'}`, w - 20)); lines.push(...wrapText(villageLine(s, site.dungeon, now), w - 20)); }
       else lines.push(...wrapText(`Monsters: ${pop.left} of ${pop.max}. Each one beaten is one fewer. At none the dungeon is settled.`, w - 20));
       if (pop.warn) lines.push([`Warning: overrun in about ${hoursText(pop.eta)}.`]);
-      lines.push(...wrapText(`Rated power ${P[0]} to ${P[1]}. Under ${P[0]} is hopeless.`, w - 20));
+      const fight = !pop.settled;      // what only matters to somebody going down to fight is left out of a settled dungeon's card
+      if (fight) lines.push(...wrapText(`Rated power ${P[0]} to ${P[1]}. Under ${P[0]} is hopeless.`, w - 20));
       const want = armourFor(L, set), fitted = (h) => ['head', 'hands', 'feet', 'back'].filter((p) => ((WORN[(h.worn || {})[p]] || {}).tier || 0) >= want).length;
-      lines.push(...wrapText(`The boss can beat anyone on a bad day. ${TIERS[want].name} armour (${TIERS[want].mark})${want < TIERS.length - 1 ? ' or better' : ''} softens its blows.`, w - 20));
-      lines.push(...wrapText(cl ? `Last trip took ${clock(cl.lastTime)}. Best grade ${cl.best ? cl.best.letter : '-'}. Cleared ${cl.count} time${cl.count === 1 ? '' : 's'}; going back pays and teaches less.` : sizeFeel(L.par), w - 20));
-      if (L.dangers) lines.push(...wrapText(`Dangers: ${L.dangers.map((k) => HARM_NAMES[k] || k).join(', ')}.`, w - 20));
+      if (fight) lines.push(...wrapText(`The boss can beat anyone on a bad day. ${TIERS[want].name} armour (${TIERS[want].mark})${want < TIERS.length - 1 ? ' or better' : ''} softens its blows.`, w - 20));
+      if (fight) lines.push(...wrapText(cl ? `Last trip took ${clock(cl.lastTime)}. Best grade ${cl.best ? cl.best.letter : '-'}. Cleared ${cl.count} time${cl.count === 1 ? '' : 's'}; going back pays and teaches less.` : sizeFeel(L.par), w - 20));
+      if (fight && L.dangers) lines.push(...wrapText(`Dangers: ${L.dangers.map((k) => HARM_NAMES[k] || k).join(', ')}.`, w - 20));
       if (finds.length) lines.push(...wrapText(`Found here: ${finds.map((k) => (k.endsWith('glass') || k.endsWith('silk') ? k : k + 's')).join(', ')}.`, w - 20));
       for (const e of wantedAt(L.id)) lines.push(...wrapText(`★ Quest: ${taskOf(QUESTS[e.id])}${QUESTS[e.id].n > 1 ? ` (${e.got} so far)` : ''}.`, w - 20).map((t) => [t]));
       levels = open ? HARD.map((q, n) => [q, n]) : null; if (levels) lines.push(...wrapText(set ? `${HARD[set].name}: everything is tougher. ${Math.round((HARD[set].pay - 1) * 100)}% more gold, and ${['', '', 'twice', 'three times', 'four times'][HARD[set].finds]} the finds.` : 'Beaten once, so it can be made harder for better pay.', w - 20));
-      if (!levels && cl && cl.count) lines.push(...wrapText('Harder settings open once every dungeon has been settled.', w - 20));
+      if (fight && !levels && cl && cl.count) lines.push(...wrapText('Harder settings open once every dungeon has been settled.', w - 20));
       if (levels && HARD[open + 1]) lines.push(...wrapText(`Beat it on ${HARD[open].name} to open ${HARD[open + 1].name}.`, w - 20));
       const there = s.runs.filter((r) => r.levelId === site.dungeon).flatMap((r) => [r.hero.name, ...(r.mates || []).map((m) => m.name)]); if (there.length) lines.push(...wrapText(`Down there now: ${there.join(', ')}.`, w - 20));
       const ready = s.heroes.filter((h) => free(h, now)); crew = (site.with || []).map((id) => ready.find((h) => h.id === id)).filter(Boolean); if (ready.length === 1) crew = ready;
       const pel = pelletOf(site.dungeon); if (!pop.settled && (s.built || {}).hunter && view.pot >= pel.cost) buttons.push([`pellet:${site.dungeon}`, `Use pellets: ${pel.amount} fewer monsters, ${pel.cost} gold`]);
-      if (pop.settled) buttons.push([`visit:${site.dungeon}`, 'Visit']);      // nothing to fight: look at the village instead (src/visit.js)
+      if (pop.settled) { const in_ = s.heroes.filter((h) => { const v = visiting(h, now); return v && v.where === site.dungeon; }).map((h) => h.name); lines.push(...wrapText(in_.length ? `Visiting now: ${in_.join(', ')}.` : 'Press Visit to bring adventurers here to heal.', w - 20)); buttons.push([`visit:${site.dungeon}`, 'Visit']); }      // nothing to fight: look at the village instead (src/visit.js)
       else if (!ready.length) lines.push('Nobody is free to go.');
       else if (ready.length === 1) buttons.push([`send:${ready[0].id}:${site.dungeon}`, `Send ${ready[0].name} (${powerOf(ready[0])})`]);
       else {
@@ -1203,7 +1208,7 @@ class TownHud extends Hud {
       const D = decorOf(s, site.dungeon, pop.settled);
       if (pop.settled) {
         lines.push(['Decorations'], ...wrapText(D.n ? `${D.n} of ${DECOR.length} placed, adding ${D.score} to the town score: ${D.placed.map((d) => d.name.toLowerCase()).join(', ')}.` : 'None yet. Settled dungeons can be dressed with flowers and gardens, and each one adds to the town score.', w - 20));
-        lines.push(...wrapText(`Flowers grow all through a settled dungeon. ${D.placed.length ? 'Inside, the decorations add: ' + D.placed.map((d) => d.inside).join(' ') : 'Each decoration below also dresses the inside, which you can see with Visit.'}`, w - 20));
+        lines.push(...wrapText(`Flowers grow all through a settled dungeon. ${D.placed.length ? 'Inside, the decorations add: ' + D.placed.map((d) => d.inside).join(' ') : 'Each decoration also shows inside.'}`, w - 20));
         if (!D.next) lines.push('Fully decorated. Nothing more to buy here.');
         else if (s.gold >= D.price) { lines.push(...wrapText(`Next: ${D.next.name}. ${D.next.blurb} Inside: ${D.next.inside} Score +${D.next.score}, ${D.price} gold.`, w - 20)); buttons.push([`decorate:${site.dungeon}`, `Buy ${D.next.name.toLowerCase()} (${D.price})`]); }
         else lines.push(...wrapText(`Next: ${D.next.name}. ${D.next.blurb} Inside: ${D.next.inside} Score +${D.next.score}, ${D.price} gold. ${D.price - s.gold} more gold needed.`, w - 20));

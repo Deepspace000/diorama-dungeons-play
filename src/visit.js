@@ -21,6 +21,10 @@ import { Hud, drawText, textWidth } from './hud.js';
 import { sfx, setMuted } from './audio.js';
 import { findSpots, villageFor, PER_FLOOR } from './village.js';
 import { viewOf, paintMult, firstName, SPECIES, FLOWERS, PET_NAMES, demoGame } from './game/folk.js';
+import { Visitors } from './visitors.js';
+import { DUNGEON_SHOPS } from './game/visittalk.js';
+import { ACTIVITIES } from './game/buildings.js';
+import { talkNow } from './sim/barks.js';
 import { personId, animalId, flowerId, FLYERS, VARIANTS } from './folkart.js';
 
 window.addEventListener('error', (e) => console.error('page error:', e.message));
@@ -49,9 +53,9 @@ const demo = params.has('demo');      // made-up dungeon folk, for pictures (dem
 if (demo) game = { ...(game || {}), ...demoGame(Number(params.get('dungeon') || 1), params), settings: (game && game.settings) || {} };
 if (game) useWords(game.settings);
 const levelId = Number(params.get('dungeon') || 1), level = getLevel(levelId);
-const FOLK = ['folk_farmer', 'folk_miller', 'folk_nan', 'folk_post', 'folk_hermit', 'folk_painter', 'folk_orchard', 'folk_captain', 'folk_bees'];
+const FOLK = ['folk_farmer', 'folk_miller', 'folk_nan', 'folk_post', 'folk_hermit', 'folk_painter', 'folk_orchard', 'folk_captain', 'folk_bees'], KEEPERS = Object.values(DUNGEON_SHOPS).map((q) => q.keeper);
 const LOOKS = ['hero2', 'hero3', 'hero5', 'hero6', 'hero9', 'hero10', 'hero11', 'hero13', 'hero14', 'hero15'];
-await loadSprites([...FOLK, ...LOOKS, 'goat1', 'goat2', 'goat3', 'goat4', 'goat5', 'goat6']);
+await loadSprites([...new Set([...FOLK, ...KEEPERS]), ...LOOKS, 'goat1', 'goat2', 'goat3', 'goat4', 'goat5', 'goat6']);
 const lens = new Lens(renderer), governor = new Governor(renderer, lens);
 const hud = new Hud(document.getElementById('hud'), { bigger: 0.4 });
 const sparks = new Sparks(scene);
@@ -139,7 +143,7 @@ function beastFrame(dt, t) {
     const spr = b.sprite;
     if (b.flying) {
       const k = t * b.sp + b.ph, x = b.cx + Math.sin(k) * b.rx, y = b.home.y + b.lift + Math.sin(k * 1.7) * 0.45, z = 0.5 + 0.35 * Math.sin(k * 0.8 + 1);
-      spr.face(x - b.x); b.x = x; spr.play('fly'); spr.update(dt); spr.group.position.set(x, y, z);
+      spr.face(x - b.x); b.x = x; b.y = y; b.z = z; spr.play('fly'); spr.update(dt); spr.group.position.set(x, y, z);
       if (b.glowMesh) { b.glowMesh.position.set(x - 0.15, y + 0.02, z + 0.05); b.glowMesh.scale.setScalar(0.7 + 0.45 * (0.5 + 0.5 * Math.sin(t * 2.2 + b.ph))); }
     } else {
       const h = b.home; b.t -= dt;
@@ -174,9 +178,17 @@ function showFloor(f) {
   relax();
   if (village && village.info.houses.length >= 2) {                                // and a goat, if the village is big enough to keep one
     const h = village.info.houses[0], sprite = new PixelSprite(levelId % 2 ? 'goat1' : 'goat3', { glow: 0 }), shadow = shadowOf(1.0, 0.5);
-    goat = { sprite, shadow, home: h, x: clamp(h.doorX + 1.2, h.a, h.b), y: h.y, z: 0.6, state: 'wait', t: 2, tx: 0, speed: 0.5 };
+    goat = { kind: 'goat', sprite, shadow, home: h, x: clamp(h.doorX + 1.2, h.a, h.b), y: h.y, z: 0.6, state: 'wait', t: 2, tx: 0, speed: 0.5 };
     sprite.group.scale.setScalar(0.85); people.add(sprite.group, shadow);
   }
+  const middle = village ? village.info.houses[0] : world.centre;
+  guests.setFloor(f, level.floors[f], village && { ...village.info, things: world.village.things }, {
+    folk: () => folk, beasts: () => (goat ? [...beasts, goat] : beasts),
+    keep: (shop) => {                               // the shopkeeper stays by the counter
+      const sprite = new PixelSprite(DUNGEON_SHOPS[shop.id].keeper, { glow: 1.4 }), shadow = shadowOf(0.9, 0.5), x = shop.keeperX;
+      folk.push({ sprite, shadow, home: { x, y: shop.y, a: x, b: x, doorX: x }, name: shop.name, shop, x, y: shop.y, z: 0.62, state: 'wait', t: 1e9, tx: x, speed: 0, walks: false }); sprite.group.scale.setScalar(SMALL); sprite.face(shop.x > x ? 1 : -1, true); people.add(sprite.group, shadow);
+    },
+  }, middle, dressed());
   // frame the busiest cluster of houses on this floor
   const hs = village ? village.info.houses : [], near = (a, c) => Math.abs(a.y - c.y) < 1.5 && Math.abs(a.x - c.x) <= 7;
   const lead = hs.length ? hs.map((h, i) => ({ h, i, n: hs.filter((o) => near(h, o)).length })).sort((p, q) => q.n - p.n || p.i - q.i)[Math.min(hs.length - 1, Number(params.get('focus') || 0))].h : null;
@@ -188,6 +200,7 @@ function showFloor(f) {
   cam.x = at; cam.y = atY; cam.toX = at; cam.toY = atY;
 }
 const cam = { x: 0, y: 0, toX: 0, toY: 0 };
+const guests = new Visitors({ root: people, project: (x, y, z) => project(x, y, z), sparks, light: (x, y, out) => world.spriteLight(x, y, out), shadowOf, talk: talkNow });
 let zoom = clamp(Number(params.get('zoom') ?? 1), 0, 1), zoomTo = zoom;
 
 // nobody stands shoulder to shoulder: push apart anyone closer than a body's width on the same floor
@@ -199,6 +212,7 @@ const crowded = (v, x) => [...folk, ...(goat ? [goat] : [])].some((o) => o !== v
 // ── what people do: wander along the floor, stop to chat, go in at the door and come out a while later ──
 function pace(v, dt, run) {
   const h = v.home;
+  if (v.shop) return;
   if (v.state === 'in') { v.t -= dt; if (v.t <= 0) { v.state = 'wait'; v.t = 1 + pool() * 3; if (v.sprite) { v.sprite.group.visible = true; v.shadow.visible = true; } } return; }
   if (v.state === 'wait') {
     v.t -= dt;
@@ -233,10 +247,17 @@ function peopleFrame(dt, t) {
   }
 }
 
+// ── adventurers on a visit (src/visitors.js) ──  Whoever is here is on the floor being looked at.
+const fakes = () => (params.get('with') || '').split(',').filter(Boolean).map((name, i) => ({ id: 900 + i, name, look: i * 3 + 1, voice: ['chatty', 'funny', 'scared'][i % 3], weapons: ['sword'], health: 0.6, morale: 55, doing: { what: 'visit', where: levelId, until: Date.now() + 200000 } }));      // with=Bram,Wren: made-up ones, for pictures
+const FAKES = fakes(), settledNow = () => !!game && popOf(game, levelId, Date.now()).settled;
+const heroesNow = () => (FAKES.length ? FAKES : (game && game.heroes) || []);
+const canCome = (h, now) => !h.runId && !h.haul && !h.weary && !(h.doing && h.doing.until > now && h.doing.what !== 'rest');
+
 // ── the picture, the camera, the hands ──
 const mouse = { x: 0, y: 0 }, focusPoint = new THREE.Vector3(), v3 = new THREE.Vector3();
 let aspect = 0, drag = null;
 function placeCamera(t, dt) {
+  const lead = !drag && guests.follow != null ? guests.list.get(guests.follow) : null; if (lead && lead.shown) { cam.toX = clamp(lead.x, 0, world.size.w); cam.toY = clamp(lead.y + 1.3, 0, world.size.h); }      // the view goes with the one who was asked, until it is dragged
   zoom += (zoomTo - zoom) * Math.min(1, dt * 2.2);
   cam.x += (cam.toX - cam.x) * Math.min(1, dt * 4); cam.y += (cam.toY - cam.y) * Math.min(1, dt * 4);
   const wideH = Math.max(world.size.h + 3, (world.size.w + 2) / camera.aspect), closeH = clamp((fitW + 5) / camera.aspect, 5.2, 10), viewH = lerp(wideH, closeH, zoom), dist = viewH / (2 * Math.tan(rad(FOV / 2)));
@@ -252,21 +273,32 @@ const project = (x, y, z = 0) => { v3.set(x, y, z).project(camera); return [(v3.
 window.addEventListener('wheel', (e) => { zoomTo = clamp(zoomTo - e.deltaY * 0.0012, 0, 1); }, { passive: true });
 window.addEventListener('pointermove', (e) => {
   if (e.pointerType !== 'touch') { mouse.x = e.clientX / window.innerWidth * 2 - 1; mouse.y = e.clientY / window.innerHeight * 2 - 1; }
-  if (drag) { const per = aspect / window.innerHeight; cam.toX = clamp(drag.x - (e.clientX - drag.cx) * per, 0, world.size.w); cam.toY = clamp(drag.y + (e.clientY - drag.cy) * per, 0, world.size.h); cam.x = cam.toX; cam.y = cam.toY; return; }
+  if (drag && !drag.moved && Math.hypot(e.clientX - drag.cx, e.clientY - drag.cy) < (e.pointerType === 'touch' ? 12 : 6)) return;      // a click, so far
+  if (drag) { drag.moved = true; guests.follow = null; const per = aspect / window.innerHeight; cam.toX = clamp(drag.x - (e.clientX - drag.cx) * per, 0, world.size.w); cam.toY = clamp(drag.y + (e.clientY - drag.cy) * per, 0, world.size.h); cam.x = cam.toX; cam.y = cam.toY; return; }
   if (e.pointerType !== 'touch') document.body.style.cursor = hud.hover(e.clientX, e.clientY) ? 'pointer' : 'default';
 });
+// where on the dungeon's cross-section the pointer is
+const ray = new THREE.Raycaster(), flat = new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.3), hitAt = new THREE.Vector3(), ndc = new THREE.Vector2();
+function pointAt(cx, cy) {
+  ndc.set(cx / window.innerWidth * 2 - 1, 1 - cy / window.innerHeight * 2); ray.setFromCamera(ndc, camera);
+  if (ray.ray.intersectPlane(flat, hitAt) && guests.point(cx, cy, hitAt.x, hitAt.y)) sfx('click');
+}
+async function ask(what, id) { if (!desk || demo) return; try { await desk.act(what, id, levelId); const s = await desk.state(); if (s && !gone) game = s; } catch (e) { console.error('visit:', e.message); } }
 function leave() { if (framed) window.parent.__closeFrame(window.frameElement); else if (window.desk) window.close(); else if (desk) desk.town(); }
 window.addEventListener('pointerdown', (e) => {
   if (e.pointerType === 'mouse' && e.button !== 0) return;
   const hit = e.pointerType === 'touch' ? hud.tap(e.clientX, e.clientY) : hud.click(e.clientX, e.clientY);
   if (hit) sfx('click');
   if (hit === 'close') leave(); else if (hit && hit.startsWith('floor:')) showFloor(Number(hit.slice(6)));
+  else if (hit && hit.startsWith('come:')) ask('visit', Number(hit.slice(5))); else if (hit && hit.startsWith('home:')) ask('visithome', Number(hit.slice(5)));
+  else if (hit && hit.startsWith('see:')) { guests.follow = Number(hit.slice(4)); guests.stick = true; }
   else if (!hit) drag = { cx: e.clientX, cy: e.clientY, x: cam.toX, y: cam.toY };
 });
-for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, () => { drag = null; });
+window.addEventListener('pointerup', (e) => { const d = drag; drag = null; if (d && !d.moved) pointAt(e.clientX, e.clientY); });
+window.addEventListener('pointercancel', () => { drag = null; });
 window.addEventListener('keydown', (e) => {
   const pan = { ArrowLeft: [-1.2, 0], ArrowRight: [1.2, 0], ArrowUp: [0, 1.2], ArrowDown: [0, -1.2] }[e.key];
-  if (pan) { cam.toX = clamp(cam.toX + pan[0], 0, world.size.w); cam.toY = clamp(cam.toY + pan[1], 0, world.size.h); }
+  if (pan) { guests.follow = null; cam.toX = clamp(cam.toX + pan[0], 0, world.size.w); cam.toY = clamp(cam.toY + pan[1], 0, world.size.h); }
   if (e.key === '+' || e.key === '=') zoomTo = clamp(zoomTo + 0.1, 0, 1); if (e.key === '-') zoomTo = clamp(zoomTo - 0.1, 0, 1);
   if (e.key === 'Escape') leave();
   if (/^[1-9]$/.test(e.key) && Number(e.key) <= level.floors.length) showFloor(Number(e.key) - 1);
@@ -287,7 +319,7 @@ if (desk) hear((s) => { if (!hud.sliding) { const l = lookOf(s.settings); if (JS
 progress(90); await painted();
 builtFolk = folkKey();
 showFloor(floorNow);
-window.__world = () => world; window.__village = () => village; window.__hud = hud; window.__floor = showFloor;      // testing aids
+window.__world = () => world; window.__village = () => village; window.__hud = hud; window.__floor = showFloor; window.__guests = guests; window.__point = pointAt; window.__project = project;      // testing aids
 
 // ── what is written over it ──
 const INK = '#3d2c22', SOFT = '#7a6a52';
@@ -300,24 +332,41 @@ function drawHud(dt) {
   lines.push(...gardenLines);
   const w = Math.max(textWidth(title, 2), ...lines.map((q) => textWidth(q))) + 22, h = 28 + 11 * lines.length + 8;
   hud.panel(8, 8, w, h); drawText(c, title, 18, 16, INK, 2, false); lines.forEach((q, i) => drawText(c, q, 18, 36 + i * 11, i ? SOFT : INK, 1, false));
-  hud.button('close', 'Close', W - textWidth('Close') - 16, 8);
+  hud.button('close', 'Close', W - textWidth('Close') - 16, 8); guestList(W);
   const placed = []; for (const v of nameTags()) { if (v.state === 'in') continue; const [sx, sy] = project(v.x, v.y + (v.tagH || 1.25), v.z), z = hud.zoom || 1, nm = v.name, tw = textWidth(nm); const tx = Math.round(sx / z - tw / 2); let ty = Math.round(sy / z); for (let k = 0; k < 6 && placed.some((q) => Math.abs(q[1] - ty) < 9 && tx < q[0] + q[2] && q[0] < tx + tw); k++) ty += 9; placed.push([tx, ty, tw]); drawText(c, nm, tx, ty, v.kind === 'dweller' ? '#c8f0a0' : v.kind === 'painter' ? '#ffc0e0' : v.kind === 'designer' ? '#b8e4ff' : '#fff2c8', 1, true); }
+  guests.draw(hud, W, H);
   if (level.floors.length > 1) {
     const labels = level.floors.map((_, i) => String(i + 1)), bw = labels.map((l) => textWidth(l) + 10), total = bw.reduce((a, b) => a + b + 3, -3);
     let x = Math.round((W - total) / 2); const y = H - 22; drawText(c, 'Floor', x - textWidth('Floor') - 8, y + 3, '#d6ccf2');
     labels.forEach((l, i) => { const mine = i === floorNow, homes = plan[i] > 0; x += hud.button(`floor:${i}`, l, x, y, mine ? { fill: 'rgba(90,60,20,0.92)', edge: '#ffcb52', color: '#fff2a8' } : homes ? { fill: 'rgba(60,40,20,0.85)', edge: '#c9a050', color: '#ffe9b0' } : undefined) + 3; });
   }
 }
+// Down the right-hand side: who is here on a visit and how they are, and who could come
+function guestList(W) {
+  const now = Date.now(), all = heroesNow(), here = all.filter((h) => guests.list.has(h.id)), free = settledNow() && !demo ? all.filter((h) => !guests.list.has(h.id) && canCome(h, now)) : [], c = hud.ctx;
+  let y = 28; const right = W - 8, dark = (x, yy, w, h) => { c.fillStyle = 'rgba(12,8,26,0.62)'; c.fillRect(x, yy, w, h); };
+  const line = (text, color) => { const w = textWidth(text); dark(right - w - 8, y - 2, w + 8, 12); drawText(c, text, right - w - 4, y, color); y += 12; };
+  for (const h of here) {
+    const left = Math.max(0, Math.ceil((h.doing.until - now) / 1000));
+    line(`${h.name}  ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`, '#fff2a8'); line(`Health ${Math.round((h.health ?? 1) * 100)}%  Morale ${Math.round(h.morale)}`, '#b6f08a');
+    const a = 'Send home', b = 'Show', wa = textWidth(a) + 8; hud.button(`home:${h.id}`, a, right - wa, y); hud.button(`see:${h.id}`, b, right - wa - textWidth(b) - 12, y); y += 19;
+  }
+  if (here.length) { line('Click anything and the', '#d6ccf2'); line('nearest one goes to look.', '#d6ccf2'); y += 5; }
+  if (free.length) { line('Bring along:', '#d6ccf2'); y += 1; for (const h of free.slice(0, 8)) { hud.button(`come:${h.id}`, h.name, right - textWidth(h.name) - 8, y); y += 15; } }
+  else if (!here.length && settledNow() && !demo) line('Nobody is free to visit.', '#d6ccf2');
+}
 function floorLine() { const n = plan[floorNow]; return level.floors.length > 1 ? `Floor ${floorNow + 1} of ${level.floors.length}: ${n ? `${n} ${n === 1 ? 'house' : 'houses'}, ${peopleOn(floorNow)} people` : 'nobody here'}.` : ''; }
 
 // ── every frame ──
-let last = performance.now(), t = 0, smoke = 0;
+let last = performance.now(), t = 0, smoke = 0, guestsIn = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   governor.frame((now - last) / 1000);
   const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;      // never backwards: the first frame after a long load can carry a time from before it
   t += dt;
   peopleFrame(dt, t); beastFrame(dt, t);
+  if ((guestsIn -= dt) <= 0) { guestsIn = 0.25; guests.sync(settledNow() || FAKES.length ? heroesNow() : [], levelId, Date.now()); }
+  guests.frame(dt, Date.now());
   smoke -= dt;
   if (smoke <= 0 && village) { smoke = 0.35; const k = village.info.chimneys[Math.floor(Math.random() * village.info.chimneys.length)]; if (k) sparks.burst(k.x, k.y, k.z, [0.16, 0.15, 0.18], { count: 1, speed: 0.12, up: 0.6, gravity: -0.3, life: 2.2, spread: 0.1, size: 1.1 }); }
   sparks.update(dt);

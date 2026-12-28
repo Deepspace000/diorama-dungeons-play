@@ -82,6 +82,7 @@ export const ACTIVITIES = {
   pet:      { at: 'park', name: 'Time with the park cat', doing: 'With the park cat', yes: 'Find the cat', cost: 4, seconds: 180, morale: 22 },
   shop:     { at: 'trader', name: 'Retail therapy', doing: 'Shopping', yes: 'Go shopping', cost: 25, seconds: 150, morale: 20 },
   sketch:   { at: 'green', name: 'Sketching outdoors', doing: 'Sketching', yes: 'Go and draw', cost: 2, seconds: 300, morale: 12, craft: true },
+  visit:    { at: 'dungeon', name: 'A visit to a settled dungeon', doing: 'Looking round', yes: 'Go and look', cost: 0, seconds: 300, morale: 12, health: 4 },      // in a settled dungeon (src/visit.js), not in town: health comes back faster than in bed, spirits a little
   read:     { at: 'library', name: 'Reading up on creatures', doing: 'Reading', yes: 'Go and read', cost: 10, seconds: 300, morale: 4, learn: 2 },
 };
 export const MATERIAL_PRICE = { glowcap: 4, 'crystal shard': 8, 'beetle shell': 10, 'bat wing': 10, 'spider silk': 12, 'spore cap': 12, 'wasp wing': 16, 'frog skin': 18, 'crab claw': 20, 'fire scale': 24, 'lamp glass': 28, 'golem brick': 34 };      // what the trader pays

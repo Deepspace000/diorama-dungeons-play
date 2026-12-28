@@ -2,6 +2,8 @@
 // that goes in their record (hero.antics, the newest ANTICS.keep). Nothing comes of it: it is there to be read.
 // Each personality has its own lines; ANY are for everybody. A line with `at` needs that building in the village.
 
+import { DUNGEONS } from '../levels.js';
+
 export const ANTICS = { keep: 150, gap: [4, 9], chance: 0.75, catchUp: 6 };      // gap: hours between chances; chance: that something happens
 
 const ANY = [
@@ -156,5 +158,6 @@ export function pastime(hero, d, at, extra = '') {
   if (d.what === 'rest') {
     const why = { treat: 'Sent to bed by you', patch: 'Came home hurt and was patched up in bed', recover: 'Worn out, went to bed', mend: 'Rested in bed between runs', sleep: 'Went to bed' }[d.why] || 'Went to bed';
     if (!long || at - d.since < 30000) return; note(hero, at, `${why}. Slept for ${long}.`);
-  } else if (PASTIME[d.what]) note(hero, at, `${PASTIME[d.what]}${long ? ` for ${long}` : ''}.${d.why === 'treat' ? ' You sent them.' : ''}${extra}`);
+  } else if (d.what === 'visit') note(hero, at, `Looked round ${DUNGEONS[d.where] ? DUNGEONS[d.where].name : 'a settled dungeon'}, now that it is settled${long ? `, for ${long}` : ''}.`);
+  else if (PASTIME[d.what]) note(hero, at, `${PASTIME[d.what]}${long ? ` for ${long}` : ''}.${d.why === 'treat' ? ' You sent them.' : ''}${extra}`);
 }
