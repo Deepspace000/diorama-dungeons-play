@@ -1,5 +1,5 @@
 {
- "version": "0.0.46",
+ "version": "0.0.47",
  "shell": 1,
  "files": {
   "boot.js": [
@@ -323,8 +323,8 @@
    3044
   ],
   "src/news.js": [
-   "51d083de6a9f772a14fca1a200240a4e65baf142f835a8d59e05f9cbf2af0c28",
-   21012
+   "eb61bc1cf7683204c5870db4922cbe8c25e9511f673d3876a20f4bffc5e9af24",
+   21318
   ],
   "src/pace.js": [
    "2e4309a8722cb878c8eb5332c2485377be660851686e4d7fd164f66e7f9b8d88",
@@ -363,8 +363,8 @@
    7369
   ],
   "src/sim/gear.js": [
-   "c16b6c4b263db4032cefe5245e3734ec0ebb3221e5dae19da8d524b94be6fe8a",
-   28464
+   "8b0ff62df8417c1282670ddf4853a0c504989c55f27113fd01db9c7d78c2c8b2",
+   28476
   ],
   "src/sim/gen.js": [
    "2124f2586a6fcbeaf86c50493b47e0cc59508c53e00ef2d136b68bc37d81488a",
@@ -383,8 +383,8 @@
    19954
   ],
   "src/sim/run.js": [
-   "4e6a84d20986d3c1b57dadcec6f68d4821bc1b809474f26db0a5597643739c4b",
-   129832
+   "fd77dad654106f3e93f5f1d7fa4b8e9585804ceea0ea67baa2468ccaf5d0e26d",
+   129844
   ],
   "src/sprite.js": [
    "f9c64672e32ab053d824260416eb98c447e7dcba02fc4410a7242b6d9918ecdc",
@@ -3615,7 +3615,7 @@
    39153
   ],
   "package.json": [
-   "b4aac523ba10c071ad773fb4bb7cf1cd20dd4b4620481487eb2431004b36784c",
+   "0cfe99ef7d22514ee5b7623c4faf5d2ef743c0729ced0c73241850cc61493d98",
    190
   ]
  }

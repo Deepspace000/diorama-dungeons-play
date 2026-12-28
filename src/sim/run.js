@@ -443,7 +443,8 @@ export class DungeonRun {
     let m = null, md = Infinity;
     for (const q of this.mobs) { if (q.dead) continue; const d = Math.hypot(q.x - x, (q.span ? q.y + q.r * 0.7 : q.y) - y); if (d < q.r + 0.7 && d < md) { md = d; m = q; } }
     if (m && h.hands > 0 && m.awake && !(m.safe > 0)) {      // the god hand comes down on it
-      const dmg = Math.max(2, Math.round(this.might(h) * GOD_HAND.hit * GOD_HAND.power(h.level)));      // stronger with every level the adventurer has gained h.hands--; m.hp -= dmg; m.flash = 0.2;
+      const dmg = Math.max(2, Math.round(this.might(h) * GOD_HAND.hit * GOD_HAND.power(h.level)));      // stronger with every level the adventurer has gained
+      h.hands--; m.hp -= dmg; m.flash = 0.2;
       this.emit('smite', { id: m.id, kind: m.kind, x: m.x, y: m.span ? m.y + m.r : m.y, dmg, left: h.hands });
       if (m.rank === 'boss' && !this.flags.bossHalf && m.hp > 0 && m.hp <= m.hpMax / 2) { this.flags.bossHalf = true; this.say('bossHalf'); } else this.say('smite');
       if (m.hp <= 0) this.kill(m);
@@ -683,7 +684,8 @@ export class DungeonRun {
     while (h.xp >= h.xpNext) {
       h.level++; this.stats.levels++;
       const s = heroStats(h.level, h.traits, h.kit, h.mood);
-      h.hpMax = s.hpMax; h.hp = s.hpMax; h.atk = this.limber ? Math.round(s.atk * 1.05 * 10) / 10 : s.atk; h.def = s.def; h.power = powerOf(s, h.weapons, h.potions, false, this.who);      // fresh from exercise still counts h.xpNext = s.xpNext; h.xpFrom = s.xpFrom;      // a new level also restores health
+      h.hpMax = s.hpMax; h.hp = s.hpMax; h.atk = this.limber ? Math.round(s.atk * 1.05 * 10) / 10 : s.atk; h.def = s.def; h.power = powerOf(s, h.weapons, h.potions, false, this.who);      // fresh from exercise still counts
+      h.xpNext = s.xpNext; h.xpFrom = s.xpFrom;      // a new level also restores health
       this.emit('levelUp', { level: h.level, x: h.x, y: h.y }); this.say('levelUp');
     }
     for (const c of this.mates) {

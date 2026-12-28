@@ -2,6 +2,7 @@
 // by itself the first time it starts after an update. The first entry must be for the version in package.json
 // (tools/game-test.mjs checks). Write it for players: what they will notice, in a line or two each.
 export const NEWS = [
+  { version: '0.0.47', lines: ["Fixed: the game froze when an adventurer gained a level in a dungeon. This came in with 0.0.46.", "Fixed: god strikes did no harm and never ran out. They do now.", "Every dungeon run now has 3 god strikes free. Each level of the god hand from the trader adds one more."] },
   { version: '0.0.46', lines: [
     "Every dungeon run now has 2 god strikes free: with Nudges on, click a creature and your own hand strikes it. The god hand from the trader adds one more strike a run for each level.",
     "A god strike now lands with a flash, a burst and a big GOD STRIKE!, with the damage in large bold numbers.",
